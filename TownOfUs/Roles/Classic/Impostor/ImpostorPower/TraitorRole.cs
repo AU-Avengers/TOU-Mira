@@ -1,5 +1,4 @@
-﻿using AmongUs.GameOptions;
-using Il2CppInterop.Runtime.Attributes;
+﻿using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Patches.Hud;
@@ -18,24 +17,24 @@ public sealed class TraitorRole(IntPtr cppPtr)
 
     // This is so the role can be guessed without requiring it to be enabled normally
     public bool CanBeGuessed =>
-        RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<TraitorRole>()) is ICustomRole customRole &&
-        (int)customRole.GetCount()! > 0 && (int)customRole.GetChance()! > 0 ||
-        (int)OptionGroupSingleton<AllianceModifierOptions>.Instance.CrewpostorChance > 0;
+        RoleManager.Instance.GetRole(RoleId.GetType<TraitorRole>()) is ICustomRole customRole &&
+        customRole.GetCount()! > 0 && customRole.GetChance()! > 0 ||
+        OptionGroupSingleton<AllianceModifierOptions>.Instance.CrewpostorChance > 0;
+    public bool? ForceShowRoleOnWiki => CanBeGuessed ? true : null;
     public bool CanSpawnOnCurrentMode() => false;
     [HideFromIl2Cpp] public List<RoleBehaviour> ChosenRoles { get; } = [];
     [HideFromIl2Cpp] public RoleBehaviour? RandomRole { get; set; }
     [HideFromIl2Cpp] public RoleBehaviour? SelectedRole { get; set; }
     public DoomableType DoomHintType => DoomableType.Trickster;
     public bool NoSpawn => true;
-    public string LocaleKey => "Traitor";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public bool IsDraftable => false;
+    public string IdPart => "Traitor";
+    public string RoleMedDescriptionLocale => $"TownOfUsMira.Role.{IdPart}.TabDescription";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -55,22 +54,24 @@ public sealed class TraitorRole(IntPtr cppPtr)
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Traitor, "TouMira.Role.Impostor.Traitor", 1.45f),
         MaxRoleCount = 1,
         OptionsScreenshot = TouBanners.ImpostorRoleBanner,
         Icon = TouRoleIcons.Traitor
     };
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}ChangeRole", "Change Role"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}ChangeRoleWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}ChangeRole", "Change Role"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Menu"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}ChangeRole.WikiDescription"),
                     TouImpAssets.TraitorSelect)
-            };
+            ];
         }
     }
 

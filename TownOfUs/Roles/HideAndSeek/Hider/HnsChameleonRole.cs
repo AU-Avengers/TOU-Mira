@@ -2,6 +2,7 @@
 using MiraAPI.Roles;
 using AmongUs.Data;
 using AmongUs.GameOptions;
+using MiraAPI.GameModes;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Utilities;
 using UnityEngine;
@@ -10,16 +11,18 @@ namespace TownOfUs.Roles.HideAndSeek.Hider;
 
 public sealed class HnsChameleonRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRole, IWikiDiscoverable
 {
-    public string LocaleKey => "Chameleon";
-    public string RoleName => TouLocale.Get($"HnsRole{LocaleKey}");
+    public string IdPart => "Chameleon";
+    public string IdPrefix => "TownOfUsMira.HideAndSeek.Role";
+    public string RoleName => MiraLocaleManager.Get($"TownOfUsMira.HideAndSeek.Role.{IdPart}");
     public string RoleDescription => "...";
-    public string RoleLongDescription => TouLocale.GetParsed($"HnsRole{LocaleKey}TabDescription");
-    public string RoleHintText => TouLocale.GetParsed($"HnsRole{LocaleKey}TabHint");
+    public string RoleLongDescription => MiraLocaleManager.Get($"TownOfUsMira.HideAndSeek.Role.{IdPart}.TabDescription");
+    public string RoleHintText => MiraLocaleManager.Get($"TownOfUsMira.HideAndSeek.Role.{IdPart}.TabHint");
+    [HideFromIl2Cpp] public bool IsHiddenFromList => MiscUtils.CurrentGamemode() is not TouGamemode.HideAndSeek;
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"HnsRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.HideAndSeek.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -28,15 +31,15 @@ public sealed class HnsChameleonRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITow
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"HnsRole{LocaleKey}Swoop", "Swoop"),
-                    TouLocale.GetParsed($"HnsRole{LocaleKey}SwoopWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.HideAndSeek.Role.{IdPart}Swoop", "Swoop"),
+                    MiraLocaleManager.Get($"TownOfUsMira.HideAndSeek.Role.{IdPart}Swoop.WikiDescription"),
                     TouCrewAssets.CrewSwoopSprite),
-                new(TouLocale.GetParsed($"HnsRole{LocaleKey}Unswoop", "Unswoop"),
-                    TouLocale.GetParsed($"HnsRole{LocaleKey}UnswoopWikiDescription"),
+                new(MiraLocaleManager.Get($"TownOfUsMira.HideAndSeek.Role.{IdPart}Unswoop", "Unswoop"),
+                    MiraLocaleManager.Get($"TownOfUsMira.HideAndSeek.Role.{IdPart}Unswoop.WikiDescription"),
                     TouCrewAssets.CrewUnswoopSprite)
-            };
+            ];
         }
     }
 
@@ -46,7 +49,8 @@ public sealed class HnsChameleonRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITow
 
     public CustomRoleConfiguration Configuration => new(this)
     {
-        /*HideSettings = MiscUtils.CurrentGamemode() is not TouGamemode.HideAndSeek,*/
+        AssociatedGameMode = typeof(HideAndSeekMode),
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Chameleon, "TouMira.Role.Crewmate.Chameleon", 1.45f),
         FreeplayFolder = "Hide n Seek",
         Icon = TouRoleIcons.Chameleon,
         RoleHintType = RoleHintType.TaskHint
@@ -61,13 +65,6 @@ public sealed class HnsChameleonRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITow
     {
         taskStringBuilder.AppendLine($"\n{RoleHintText}\n{RoleLongDescription}");
     }
-
-    [HideFromIl2Cpp] public bool IsHiddenFromList => MiscUtils.CurrentGamemode() is not TouGamemode.HideAndSeek;
-
-    public bool CanSpawnOnCurrentMode() => MiscUtils.CurrentGamemode() is TouGamemode.HideAndSeek;
-
-    [HideFromIl2Cpp]
-    Func<bool> ICustomRole.VisibleInSettings => () => MiscUtils.CurrentGamemode() is TouGamemode.HideAndSeek;
     public override bool IsAffectedByComms => false;
 
     private Vent currentTarget;
@@ -93,7 +90,7 @@ public sealed class HnsChameleonRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITow
         {
             return;
         }
-        if (base.isActiveAndEnabled && !IsCoolingDown)
+        if (isActiveAndEnabled && !IsCoolingDown)
         {
             inVentTimeRemaining = GetVentTime();
             bool flag3 = localPlayer.inVent && !localPlayer.walkingToVent;
@@ -150,7 +147,7 @@ public sealed class HnsChameleonRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITow
                 HudManager.Instance.AbilityButton.SetFillUp(inVentTimeRemaining, ventTime);
             }
 
-            if ((inVentTimeRemaining < 0f || base.CommsSabotaged) && base.isActiveAndEnabled && currentTarget &&
+            if ((inVentTimeRemaining < 0f || CommsSabotaged) && isActiveAndEnabled && currentTarget &&
                 !isExitVentQueued)
             {
                 Vent.currentVent.SetButtons(false);
@@ -217,21 +214,10 @@ public sealed class HnsChameleonRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITow
     private static readonly ContactFilter2D Filter = Helpers.CreateFilter(Constants.Usables);
     public Vent? GetTarget()
     {
-        var vent = PlayerControl.LocalPlayer.GetNearestObjectOfType<Vent>(GetAbilityDistance() / 4, Filter);
-        if (vent == null)
-        {
-            vent = PlayerControl.LocalPlayer.GetNearestObjectOfType<Vent>(GetAbilityDistance() / 3, Filter);
-        }
-
-        if (vent == null)
-        {
-            vent = PlayerControl.LocalPlayer.GetNearestObjectOfType<Vent>(GetAbilityDistance() / 2, Filter);
-        }
-
-        if (vent == null)
-        {
-            vent = PlayerControl.LocalPlayer.GetNearestObjectOfType<Vent>(GetAbilityDistance(), Filter);
-        }
+        var vent = PlayerControl.LocalPlayer.GetNearestObjectOfType<Vent>(GetAbilityDistance() / 4, Filter)
+                ?? PlayerControl.LocalPlayer.GetNearestObjectOfType<Vent>(GetAbilityDistance() / 3, Filter)
+                ?? PlayerControl.LocalPlayer.GetNearestObjectOfType<Vent>(GetAbilityDistance() / 2, Filter)
+                ?? PlayerControl.LocalPlayer.GetNearestObjectOfType<Vent>(GetAbilityDistance(), Filter);
 
         if (vent != null && PlayerControl.LocalPlayer.CanUseVent(vent))
         {

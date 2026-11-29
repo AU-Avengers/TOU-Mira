@@ -7,8 +7,8 @@ using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Utilities;
-using Reactor.Utilities.Extensions;
 using System.Text;
+using TownOfUs.Achievements;
 using TownOfUs.Events;
 using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Crewmate;
@@ -50,15 +50,12 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
     }
 
     public DoomableType DoomHintType => DoomableType.Insight;
-    public string LocaleKey => "Snitch";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Snitch";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -68,6 +65,7 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Snitch, "TouMira.Role.Crewmate.Snitch", 1.45f),
         Icon = TouRoleIcons.Snitch,
         OptionsScreenshot = TouBanners.SnitchRoleBanner,
         IntroSound = TouAudio.ToppatIntroSound
@@ -78,9 +76,9 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
     {
         var stringB = new StringBuilder();
         stringB.AppendLine(TownOfUsPlugin.Culture,
-            $"{RoleColor.ToTextColor()}{TouLocale.Get("YouAreA")}<b> {RoleName}.</b></color>");
+            $"{RoleColor.ToTextColor()}{MiraLocaleManager.Get("YouAreA")}<b> {this.GetRoleName()}.</b></color>");
         stringB.AppendLine(TownOfUsPlugin.Culture,
-            $"<size=60%>{TouLocale.Get("Alignment")}: <b>{MiscUtils.GetParsedRoleAlignment(RoleAlignment, true)}</b></size>");
+            $"<size=60%>{MiraLocaleManager.Get("Alignment")}: <b>{MiscUtils.GetParsedRoleAlignment(RoleAlignment, true)}</b></size>");
         stringB.Append("<size=70%>");
 
         var desc = CompletedAllTasks ? "CompletedTasks" : string.Empty;
@@ -89,7 +87,7 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
             desc += "Ego";
         }
 
-        var text = TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription{desc}");
+        var text = MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.TabDescription{desc}");
 
         stringB.AppendLine(TownOfUsPlugin.Culture, $"{text}");
 
@@ -177,6 +175,8 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         var textlog = $"Snitch Stage for '{Player.Data.PlayerName}': {stage.ToDisplayString()}";
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, textlog);
 
+        var isEgotist = Player.HasModifier<EgotistModifier>();
+
         if (stage is TaskStage.Revealed)
         {
             if (Player.AmOwner)
@@ -184,14 +184,14 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
                 if (!silent)
                 {
                     Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Snitch, alpha: 0.5f));
-                    var text = Player.HasModifier<EgotistModifier>()
-                        ? TouLocale.GetParsed("TouRoleSnitchSelfRevealedEgoFeedback")
-                        : TouLocale.GetParsed("TouRoleSnitchSelfRevealedFeedback");
+                    var text = isEgotist
+                        ? MiraLocaleManager.Get("TownOfUsMira.Role.SnitchSelfRevealedEgoFeedback")
+                        : MiraLocaleManager.Get("TownOfUsMira.Role.SnitchSelfRevealedFeedback");
 
                     var notif1 = Helpers.CreateAndShowNotification(
                         $"<b>{TownOfUsColors.Snitch.ToTextColor()}{text}</color></b>", Color.white,
                         new Vector3(0f, 1f, -20f),
-                        spr: TouRoleIcons.Snitch.LoadAsset());
+                        spr: TouRoleIcons.Snitch);
                     notif1.AdjustNotification();
                 }
             }
@@ -201,47 +201,54 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
                 if (!silent)
                 {
                     Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Snitch, alpha: 0.5f));
-                    var text = Player.HasModifier<EgotistModifier>()
-                        ? TouLocale.GetParsed("TouRoleSnitchImpRevealedEgoFeedback")
-                        : TouLocale.GetParsed("TouRoleSnitchImpRevealedFeedback");
+                    var text = isEgotist
+                        ? MiraLocaleManager.Get("TownOfUsMira.Role.SnitchImpRevealedEgoFeedback")
+                        : MiraLocaleManager.Get("TownOfUsMira.Role.SnitchImpRevealedFeedback");
 
                     var notif1 = Helpers.CreateAndShowNotification(
                         $"<b>{TownOfUsColors.Snitch.ToTextColor()}{text}</color></b>", Color.white,
                         new Vector3(0f, 1f, -20f),
-                        spr: TouRoleIcons.Snitch.LoadAsset());
+                        spr: TouRoleIcons.Snitch);
                     notif1.AdjustNotification();
                 }
             }
         }
         else if (stage is TaskStage.CompletedTasks)
         {
+            TouAchievementEvents.OnSnitchReveal(Player);
+            TouAchievementEvents.OnSnitchCompletedTasks(Player);
+
             if (Player.AmOwner)
             {
                 CreateSnitchArrows(silent);
                 if (!silent)
                 {
-                    var text = Player.HasModifier<EgotistModifier>()
-                        ? TouLocale.GetParsed("TouRoleSnitchSelfCompletedEgoFeedback")
-                        : TouLocale.GetParsed("TouRoleSnitchSelfCompletedFeedback");
+                    var text = isEgotist
+                        ? MiraLocaleManager.Get("TownOfUsMira.Role.SnitchSelfCompletedEgoFeedback")
+                        : MiraLocaleManager.Get("TownOfUsMira.Role.SnitchSelfCompletedFeedback");
 
                     var notif1 = Helpers.CreateAndShowNotification(
                         $"<b>{TownOfUsColors.Snitch.ToTextColor()}{text}</color></b>", Color.white,
                         new Vector3(0f, 1f, -20f),
-                        spr: TouRoleIcons.Snitch.LoadAsset());
+                        spr: TouRoleIcons.Snitch);
                     notif1.AdjustNotification();
                 }
             }
-            else if (IsTargetOfSnitch(PlayerControl.LocalPlayer) && !silent)
+            else if (IsTargetOfSnitch(PlayerControl.LocalPlayer))
             {
-                Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Snitch, alpha: 0.5f));
-                var text = Player.HasModifier<EgotistModifier>()
-                    ? TouLocale.GetParsed("TouRoleSnitchImpCompletedEgoFeedback")
-                    : TouLocale.GetParsed("TouRoleSnitchImpCompletedFeedback");
+                CreateRevealingArrow(silent: true);
+                if (!silent)
+                {
+                    Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Snitch, alpha: 0.5f));
+                    var text = isEgotist
+                        ? MiraLocaleManager.Get("TownOfUsMira.Role.SnitchImpCompletedEgoFeedback")
+                        : MiraLocaleManager.Get("TownOfUsMira.Role.SnitchImpCompletedFeedback");
 
-                var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Snitch.ToTextColor()}{text}</color></b>", Color.white,
-                    new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Snitch.LoadAsset());
-                notif1.AdjustNotification();
+                    var notif1 = Helpers.CreateAndShowNotification(
+                        $"<b>{TownOfUsColors.Snitch.ToTextColor()}{text}</color></b>", Color.white,
+                        new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Snitch);
+                    notif1.AdjustNotification();
+                }
             }
         }
     }
@@ -258,7 +265,7 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
         if (player.myTasks != null && player.myTasks.Count > 0)
         {
-            var tasks = player.myTasks.ToArray().Where(x => !PlayerTask.TaskIsEmergency(x) && !x.TryCast<ImportantTextTask>());
+            var tasks = player.myTasks.Where(x => !PlayerTask.TaskIsEmergency(x) && !x.TryCast<ImportantTextTask>());
             foreach (var t in tasks)
             {
                 total++;
@@ -316,7 +323,7 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
     {
         if (_snitchArrows != null && _snitchArrows.TryGetValue(playerId, out var arrow))
         {
-            arrow.gameObject.Destroy();
+            arrow.gameObject.DeepDestroy();
             _snitchArrows.Remove(playerId);
         }
     }
@@ -325,17 +332,13 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
     {
         if (_snitchArrows != null && _snitchArrows.Count > 0)
         {
-            _snitchArrows.ToList().ForEach(arrow => arrow.Value.gameObject.Destroy());
+            _snitchArrows.ToList().ForEach(arrow => arrow.Value.gameObject.DeepDestroy());
             _snitchArrows.Clear();
         }
         // Set to null so CreateSnitchArrowsSilent() can recreate arrows when needed
         _snitchArrows = null;
-
-        if (SnitchRevealArrow != null)
-        {
-            SnitchRevealArrow.gameObject.Destroy();
-            SnitchRevealArrow = null;
-        }
+        SnitchRevealArrow?.gameObject.DeepDestroy();
+        SnitchRevealArrow = null;
 
         // Remove modifiers from all players explicitly to ensure they're cleared on all clients
         foreach (var player in PlayerControl.AllPlayerControls)
@@ -348,13 +351,13 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
             var modifiers = player.GetModifiers<SnitchImpostorRevealModifier>().ToList();
             foreach (var mod in modifiers)
             {
-                player.GetModifierComponent()?.RemoveModifier(mod);
+                mod.RemoveSelf();
             }
 
             var playerMods = player.GetModifiers<SnitchPlayerRevealModifier>().ToList();
             foreach (var mod in playerMods)
             {
-                player.GetModifierComponent()?.RemoveModifier(mod);
+                mod.RemoveSelf();
             }
         }
     }
@@ -387,35 +390,30 @@ public sealed class SnitchRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         {
             Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Snitch, alpha: 0.5f));
         }
-        _snitchArrows = new Dictionary<byte, ArrowBehaviour>();
+        _snitchArrows = [];
         var imps = Helpers.GetAlivePlayers().Where(plr => plr.Data.Role.IsImpostor && !plr.IsTraitor());
         var traitor = Helpers.GetAlivePlayers().FirstOrDefault(plr => plr.IsTraitor());
-        imps.ToList().ForEach(imp =>
-        {
-            _snitchArrows.Add(imp.PlayerId, MiscUtils.CreateArrow(imp.transform, TownOfUsColors.Impostor));
-            PlayerNameColor.Set(imp);
-            imp.AddModifier<SnitchImpostorRevealModifier>();
-        });
+        imps.ToList().ForEach(imp => CreateSnitchArrow(imp, TownOfUsColors.Impostor));
 
         if (OptionGroupSingleton<SnitchOptions>.Instance.SnitchSeesTraitor && traitor != null)
         {
-            _snitchArrows.Add(traitor.PlayerId, MiscUtils.CreateArrow(traitor.transform, TownOfUsColors.Impostor));
-            PlayerNameColor.Set(traitor);
-            traitor.AddModifier<SnitchImpostorRevealModifier>();
+            CreateSnitchArrow(traitor, TownOfUsColors.Impostor);
         }
 
         if (OptionGroupSingleton<SnitchOptions>.Instance.SnitchNeutralRoles)
         {
             var neutrals = MiscUtils.GetRoles(RoleAlignment.NeutralKilling)
                 .Where(role => !role.Player.Data.IsDead && !role.Player.Data.Disconnected);
-            neutrals.ToList().ForEach(neutral =>
-            {
-                _snitchArrows.Add(neutral.Player.PlayerId,
-                    MiscUtils.CreateArrow(neutral.Player.transform, TownOfUsColors.Neutral));
-                PlayerNameColor.Set(neutral.Player);
-                neutral.Player.AddModifier<SnitchImpostorRevealModifier>();
-            });
+            neutrals.ToList().ForEach(neutral => CreateSnitchArrow(neutral.Player, TownOfUsColors.Neutral));
         }
+    }
+
+    private void CreateSnitchArrow(PlayerControl player, Color color)
+    {
+        var arrow = MiscUtils.CreateArrow(player.transform, color);
+        _snitchArrows!.Add(player.PlayerId, arrow);
+        PlayerNameColor.Set(player);
+        player.AddModifier<SnitchImpostorRevealModifier>();
     }
 
     public void AddSnitchTraitorArrows()

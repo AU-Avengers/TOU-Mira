@@ -1,36 +1,40 @@
-using AmongUs.GameOptions;
+using MiraAPI.GameModes;
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
+using UnityEngine;
 
 namespace TownOfUs.Options;
 
-public sealed class GameTimerOptions : AbstractOptionGroup
+public sealed class GameTimerOptions : AbstractOptionGroup<ClassicMode>
 {
-    public override Func<bool> GroupVisible => () =>
-        !(GameOptionsManager.Instance.CurrentGameOptions.GameMode is GameModes.HideNSeek
-            or GameModes.SeekFools);
-    public override string GroupName => "End Game Timer";
-    public override uint GroupPriority => 3;
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.GameTimer");
+    public override LoadableAsset<Sprite> Sprite => TouAssets.TimerImpSprite;
+    public override bool ShowInMatchInfoGuide => GameTimerEnabled;
+    public override uint GroupPriority => 5;
 
-    [ModdedToggleOption("Game Timer")] 
+    [ModdedToggleOption("TouOptionGameTimerEnabled")]
     public bool GameTimerEnabled { get; set; } = false;
 
     public ModdedNumberOption PauseInMeetings { get; } =
-        new("Pause Timer In Meetings", 5f, 1f, 10f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionGameTimerPauseInMeetings", 5f, 1f, 10f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<GameTimerOptions>.Instance.GameTimerEnabled
         };
 
-    public ModdedEnumOption TimerEndOption { get; } =
-        new("On Timer End", 1, typeof(GameTimerType), ["Impostor Win", "Game Draw"])
+    public ModdedEnumOption<GameTimerType> TimerEndOption { get; } =
+        new("TouOptionGameTimerEndOption", GameTimerType.GameDraw,
+        [
+            "TouOptionGameTimerEndEnumImpostorWin",
+            "TouOptionGameTimerEndEnumGameDraw"
+        ])
         {
             Visible = () => OptionGroupSingleton<GameTimerOptions>.Instance.GameTimerEnabled
         };
 
     public ModdedNumberOption GameTimeLimit { get; } =
-        new("Game Time Limit", 15f, 1f, 30f, 0.5f, MiraNumberSuffixes.None, "0.0m")
+        new("TouOptionGameTimerTimeLimit", 15f, 1f, 30f, 0.5f, MiraNumberSuffixes.None, "0.0m")
         {
             Visible = () => OptionGroupSingleton<GameTimerOptions>.Instance.GameTimerEnabled
         };

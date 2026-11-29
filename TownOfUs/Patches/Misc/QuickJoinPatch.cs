@@ -1,7 +1,7 @@
 using AmongUs.Data;
 using HarmonyLib;
 using InnerNet;
-using Reactor.Utilities.Extensions;
+using MiraAPI.Utilities;
 using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -76,7 +76,7 @@ public static class LobbyJoin
             Text.text = string.Empty;
             Text.alignment = TextAlignmentOptions.Center;
             LobbyText.transform.localPosition = new Vector3(1f, 0f, 0f);
-            LobbyText.transform.GetChild(0).gameObject.Destroy();
+            LobbyText.transform.GetChild(0).gameObject.DeepDestroy();
             LobbyText.SetActive(GameId != 0);
         }
 
@@ -135,9 +135,23 @@ public static class LobbyJoin
                 code = "******";
             }
 
-            Text.text = $"<size=110%>Prev Lobby:</size>"
-                        + $"\n<size=4.6f>({code})</size>"
-                        + $"\nPress Tab to\n<size=2.6f>attempt joining</size>";
+            var previousLobbyText = MiraLocaleManager.Get(
+                "TouQuickJoinPreviousLobby",
+                "Prev Lobby");
+
+            var pressTabText = MiraLocaleManager.Get(
+                "TouQuickJoinPressTab",
+                "Press Tab to");
+
+            var attemptJoiningText = MiraLocaleManager.Get(
+                "TouQuickJoinAttemptJoining",
+                "attempt joining");
+
+            Text.text =
+                $"<size=110%>{previousLobbyText}:</size>"
+                + $"\n<size=4.6f>({code})</size>"
+                + $"\n{pressTabText}"
+                + $"\n<size=2.6f>{attemptJoiningText}</size>";
         }
     }
 }

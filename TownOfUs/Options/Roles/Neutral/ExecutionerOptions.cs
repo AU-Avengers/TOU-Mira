@@ -1,21 +1,28 @@
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.Attributes;
+using MiraAPI.GameOptions.OptionTypes;
 using TownOfUs.Roles.Neutral;
 
 namespace TownOfUs.Options.Roles.Neutral;
 
-public sealed class ExecutionerOptions : AbstractOptionGroup<ExecutionerRole>
+public sealed class ExecutionerOptions : AbstractRoleOptionGroup<ExecutionerRole>
 {
-    public override string GroupName => TouLocale.Get("TouRoleExecutioner", "Executioner");
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Executioner", "Executioner");
 
-    [ModdedEnumOption("TouOptionExecutionerBecomesTargetDeath", typeof(BecomeOptions), ["CrewmateKeyword", "TouRoleAmnesiac", "TouRoleSurvivor", "TouRoleMercenary", "TouRoleJester"])]
+    [ModdedEnumOption<BecomeOptions>("TouOptionExecutionerBecomesTargetDeath", ["MiraApi.RoleTeam.Crewmate", "TownOfUsMira.Role.Amnesiac", "TownOfUsMira.Role.Survivor", "TownOfUsMira.Role.Mercenary", "TownOfUsMira.Role.Jester"])]
     public BecomeOptions OnTargetDeath { get; set; } = BecomeOptions.Jester;
 
-    [ModdedToggleOption("Executioner Can Button")]
+    [ModdedToggleOption("TouOptionExecutionerCanButton")]
     public bool CanButton { get; set; } = true;
 
-    [ModdedEnumOption("Executioner Win", typeof(ExeWinOptions), ["Ends Game", "Leaves & Torments", "Nothing"])]
+    [ModdedEnumOption<ExeWinOptions>("TouOptionExecutionerWin", ["TouOptionExecutionerWinEnumEndsGame", "TouOptionExecutionerWinEnumTorments", "TouOptionExecutionerWinEnumNothing"])]
     public ExeWinOptions ExeWin { get; set; } = ExeWinOptions.Torments;
+
+    public ModdedToggleOption ExeAnonymizeWin { get; set; } =
+        new("TouOptionNeutAnonymousVictoryWin", false)
+        {
+            Visible = () => OptionGroupSingleton<ExecutionerOptions>.Instance.ExeWin is not ExeWinOptions.EndsGame
+        };
 }
 
 public enum ExeWinOptions

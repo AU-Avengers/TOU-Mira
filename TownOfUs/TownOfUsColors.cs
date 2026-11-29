@@ -6,8 +6,9 @@ namespace TownOfUs;
 public static class TownOfUsColors
 {
     public static bool UseBasic { get; set; } =
-        LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance.UseCrewmateTeamColorToggle.Value;
+        LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance.UseCrewmateTeamColorToggle.Value;
 
+    public static Color HaunterRevealed => new Color32(150, 50, 50, 255);
     public static Color CrewmateWiki => new Color32(80, 225, 255, 255);
     public static Color ImpWiki => new Color32(214, 32, 32, 255);
     public static Color NeutralWiki => new Color32(155, 155, 155, 255);
@@ -15,7 +16,11 @@ public static class TownOfUsColors
     public static Color Impostor => Palette.ImpostorRed;
     public static Color ImpSoft => new Color32(214, 64, 66, 255);
     public static Color Neutral => Color.gray;
-    public static Color Other => Color.gray.DarkenColor();
+    public static Color Other => Color.gray.DarkenAbsolute(0.45f);
+    // Town of Polus Colors
+    public static Color PolusEngineer => UseBasic ? Palette.CrewmateBlue : new Color32(248, 191, 21, 255);
+    public static Color PolusSwooper => UseBasic ? Palette.ImpostorRed : new Color32(150, 150, 150, 255);
+    public static Color PolusSerialKiller => new Color32(255, 84, 124, 255);
 
     // Crew Colors
     public static Color Aurial => UseBasic ? Palette.CrewmateBlue : new Color32(179, 77, 153, 255);
@@ -70,6 +75,7 @@ public static class TownOfUsColors
     public static Color Haunter => UseBasic ? Palette.CrewmateBlue : new Color32(212, 212, 212, 255);
     public static Color GuardianAngel => UseBasic ? Palette.CrewmateBlue : new Color32(102, 170, 243, 255);
     // Neutral Colors
+    public static Color Admirer => new Color32(232, 65, 138, 255);
     public static Color Amnesiac => new Color32(128, 179, 255, 255);
     public static Color Fairy => new Color32(179, 255, 255, 255);
     public static Color Lawyer => new Color32(237, 179, 140, 255);
@@ -77,20 +83,26 @@ public static class TownOfUsColors
     public static Color Survivor => new Color32(255, 230, 77, 255);
     public static Color Shifter => new Color32(153, 153, 153, 255);
 
-    public static Color Chef => new Color32(218, 162, 103, 255);
     public static Color Doomsayer => new Color32(0, 255, 128, 255);
     public static Color Executioner => new Color32(99, 59, 31, 255);
-    public static Color Inquisitor => new Color32(217, 66, 145, 255);
     public static Color Jester => new Color32(255, 191, 204, 255);
+    public static Color SoulCollector => new Color32(153, 255, 204, 255);
+    public static Color Death => new Color32(76, 76, 84, 255);
+    public static Color Ghostwalker => new Color32(43, 86, 155, 255);
 
     public static Color Arsonist => new Color32(255, 77, 0, 255);
     public static Color Glitch => Color.green;
+    public static Color Martian => new Color32(133, 188, 110, 255);
     public static Color Juggernaut => new Color32(140, 0, 77, 255);
     public static Color Plaguebearer => new Color32(230, 255, 179, 255);
     public static Color Pestilence => new Color32(77, 77, 77, 255);
-    public static Color SoulCollector => new Color32(153, 255, 204, 255);
+    public static Color Medusa => new Color32(120, 62, 220, 255);
     public static Color Vampire => new Color32(163, 41, 41, 255);
     public static Color Werewolf => new Color32(168, 102, 41, 255);
+
+    public static Color Inquisitor => new Color32(217, 66, 145, 255);
+    public static Color Jackal => new Color32(82, 80, 100, 255);
+    public static Color Chef => new Color32(218, 162, 103, 255);
 
     public static Color Spectre => new Color32(102, 41, 97, 255);
 
@@ -100,6 +112,12 @@ public static class TownOfUsColors
     // Alliance Modifiers
     public static Color Egotist => new Color32(102, 153, 102, 255);
     public static Color Lover => new Color32(255, 102, 204, 255);
+
+    // Assailant Modifiers
+    public static Color Assassin => new Color32(161, 62, 83, 255);
+    public static Color DoubleShot => new Color32(126, 112, 143, 255);
+    public static Color Ricochet => new Color32(255, 178, 153, 255);
+    public static Color Overclocker => new Color32(252, 145, 46, 255);
 
     // Universal Modifiers
     public static Color ButtonBarry => new Color32(179, 51, 204, 255);

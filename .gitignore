@@ -5,7 +5,7 @@ riderModule.iml
 /_ReSharper.Caches/
 .idea/
 *.lock.json
-.vs/
+.vs*/
 *.user
 .qodo
 TownOfUs/Properties/

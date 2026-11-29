@@ -10,6 +10,7 @@ using Reactor.Networking.Attributes;
 using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
 using System.Text;
+using MiraAPI.Colors;
 using TownOfUs.Buttons.Neutral;
 using TownOfUs.Events.Neutral;
 using TownOfUs.Interfaces;
@@ -25,8 +26,108 @@ using UnityEngine;
 
 namespace TownOfUs.Roles.Neutral;
 
-public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, ICrewVariant, IContinuesGame, IUnlovable
+public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, ICrewVariant, IContinuesGame, IUnlovable, IProgressTally
 {
+    public void LobbyStart()
+    {
+        DisconnectedServings.Clear();
+    }
+    public void InitialSetup()
+    {
+        TmpSpriteUtils.CreateSpriteAsset(TouAssets.ChefProgressNone,
+            "TouMira.Role.Neutral.Chef.Ui.None", 1.45f);
+        TmpSpriteUtils.CreateSpriteAsset(TouAssets.ChefProgressBodyNormal,
+            "TouMira.Role.Neutral.Chef.Ui.BodyNormal", 1.45f);
+        TmpSpriteUtils.CreateSpriteAsset(TouAssets.ChefProgressBodyMini,
+            "TouMira.Role.Neutral.Chef.Ui.BodyMini", 1.45f);
+        TmpSpriteUtils.CreateSpriteAsset(TouAssets.ChefProgressBodyFlash,
+            "TouMira.Role.Neutral.Chef.Ui.BodyFlash", 1.45f);
+        TmpSpriteUtils.CreateSpriteAsset(TouAssets.ChefProgressBodyGiant,
+            "TouMira.Role.Neutral.Chef.Ui.BodyGiant", 1.45f);
+        TmpSpriteUtils.CreateSpriteAsset(TouAssets.ChefProgressFedUncolored,
+            "TouMira.Role.Neutral.Chef.Ui.PlayerUncolored", 1.45f);
+        TmpSpriteUtils.CreateSpriteAsset(TouAssets.ChefProgressFedRainbow,
+            "TouMira.Role.Neutral.Chef.Ui.PlayerRainbow", 1.45f);
+    }
+    private static string GetIcon(string name)
+    {
+        return $"<sprite name=\"{name}\">";
+    }
+    private static string GetIconColored(string name, string color)
+    {
+        return $"<sprite name=\"{name}\" color=#{color}>";
+    }
+    public string GetBodyTally()
+    {
+        var count = OptionGroupSingleton<ChefOptions>.Instance.ServingsNeeded;
+        var tally = new StringBuilder();
+        foreach (var pair in DisconnectedServings)
+        {
+            count--;
+            if (PaletteManager.IsVariable(pair.Value))
+            {
+                tally.Append(GetIcon(_uxIcons[6]));
+            }
+            else
+            {
+                tally.Append(GetIconColored(_uxIcons[5], Palette.TextColors[pair.Value].ToHtmlStringRGBA()));
+            }
+        }
+        var fedPlayers = ModifierUtils.GetPlayersWithModifier<ChefServedModifier>().ToList();
+        foreach (var plr in fedPlayers)
+        {
+            count--;
+            if (PaletteManager.IsVariable(plr.Data.DefaultOutfit.ColorId))
+            {
+                tally.Append(GetIcon(_uxIcons[6]));
+            }
+            else
+            {
+                tally.Append(GetIconColored(_uxIcons[5], Palette.TextColors[plr.Data.DefaultOutfit.ColorId].ToHtmlStringRGBA()));
+            }
+        }
+        foreach (var body in StoredBodies)
+        {
+            count--;
+            tally.Append(GetIcon(_uxIcons[(int)body.Value]));
+        }
+
+        while (count > 0)
+        {
+            count--;
+            tally.Append(GetIcon(_uxIcons[0]));
+        }
+
+        return $"({tally})";
+    }
+    public bool ProgressOnName(bool localDead, bool inMeeting, bool amOwner, out string progress)
+    {
+        if (amOwner || localDead)
+        {
+            progress = GetBodyTally();
+            return true;
+        }
+
+        progress = string.Empty;
+        return false;
+    }
+
+    public string ProgressOnSummaryNormal => string.Empty;
+
+    public string ProgressOnSummaryDetailed =>
+        string.Empty;
+
+    public TallyLocation TallyPlacement(bool inMeeting) => inMeeting ? TallyLocation.Auto : TallyLocation.AboveName;
+    private static string[] _uxIcons =
+    [
+        "TouMira.Role.Neutral.Chef.Ui.None",
+        "TouMira.Role.Neutral.Chef.Ui.BodyNormal",
+        "TouMira.Role.Neutral.Chef.Ui.BodyMini",
+        "TouMira.Role.Neutral.Chef.Ui.BodyFlash",
+        "TouMira.Role.Neutral.Chef.Ui.BodyGiant",
+        "TouMira.Role.Neutral.Chef.Ui.PlayerUncolored",
+        "TouMira.Role.Neutral.Chef.Ui.PlayerRainbow",
+    ];
     public override void SpawnTaskHeader(PlayerControl playerControl)
     {
         if (!playerControl.AmOwner)
@@ -34,7 +135,7 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
             return;
         }
         ImportantTextTask orCreateTask = PlayerTask.GetOrCreateTask<ImportantTextTask>(playerControl, 0);
-        orCreateTask.Text = $"{TownOfUsColors.Neutral.ToTextColor()}{TouLocale.GetParsed("NeutralOutlierTaskHeader")}</color>";
+        orCreateTask.Text = $"{TownOfUsColors.Neutral.ToTextColor()}{MiraLocaleManager.Get("NeutralOutlierTaskHeader")}</color>";
         orCreateTask.name = "NeutralRoleText";
     }
 
@@ -43,35 +144,35 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
     public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<ForensicRole>());
     public DoomableType DoomHintType => DoomableType.Death;
     [HideFromIl2Cpp] public List<KeyValuePair<int, PlatterType>> StoredBodies { get; set; } = [];
-    public string LocaleKey => "Chef";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
-    private static string _tabCounter = TouLocale.GetParsed("TouRoleChefTabCounter");
+    public string IdPart => "Chef";
+    private static string _tabCounter = MiraLocaleManager.Get("TownOfUsMira.Role.ChefTabCounter");
     public bool TargetsServed { get; set; }
     public int BodiesServed { get; set; }
+    public static Dictionary<byte, int> DisconnectedServings { get; set; } = [];
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Cook", "Cook"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}CookWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Cook", "Cook"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Cook.WikiDescription"),
                     TouNeutAssets.ChefCookSprite),
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Serve", "Serve"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}ServeWikiDescription"),
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Serve", "Serve"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Serve.WikiDescription"),
                     TouNeutAssets.ChefServeSprites.AsEnumerable().Random()!),
-            };
+            ];
         }
     }
 
@@ -81,6 +182,7 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Chef, "TouMira.Role.Neutral.Chef", 1.45f),
         IntroSound = TouAudio.ChefSound,
         Icon = TouRoleIcons.Chef,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
@@ -107,11 +209,11 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        _tabCounter = TouLocale.GetParsed("TouRoleChefTabCounter").Replace("<bodiesTotal>",
+        _tabCounter = MiraLocaleManager.Get("TownOfUsMira.Role.ChefTabCounter").Replace("<bodiesTotal>",
             $"{(int)OptionGroupSingleton<ChefOptions>.Instance.ServingsNeeded}");
 
         var serveMods = ModifierUtils.GetActiveModifiers<ChefServedModifier>().ToList();
-        BodiesServed = serveMods.Count;
+        BodiesServed = serveMods.Count + DisconnectedServings.Count;
         if (BodiesServed >= OptionGroupSingleton<ChefOptions>.Instance.ServingsNeeded)
         {
             TargetsServed = true;
@@ -126,8 +228,8 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
                 return;
             }
 
-            var deadBodies = UnityEngine.Object.FindObjectsOfType<DeadBody>().ToArray();
-            foreach (var deadPlayer in PlayerControl.AllPlayerControls.ToArray().Where(x => x.HasDied()))
+            var deadBodies = FindObjectsOfType<DeadBody>().ToArray();
+            foreach (var deadPlayer in PlayerControl.AllPlayerControls.Where(x => x.HasDied()))
             {
                 if (deadBodies.Select(x => x.ParentId).Contains(deadPlayer.PlayerId))
                 {
@@ -165,20 +267,20 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
     }
 
     [MethodRpc((uint)TownOfUsRpc.CookBody)]
-    public static void RpcCookBody(PlayerControl chef, DeadBody body)
+    public static void RpcCookBody(PlayerControl chef, DeadBody body, byte bodyId)
     {
         if (LobbyBehaviour.Instance)
         {
             MiscUtils.RunAnticheatWarning(chef);
             return;
         }
-        if (chef.Data.Role is not ChefRole role)
+        if (chef.Data.Role is not ChefRole { StoredBodies: var bodies })
         {
             Error("RpcCookBody - Invalid chef");
             return;
         }
 
-        var target = MiscUtils.PlayerById(body.ParentId);
+        var target = MiscUtils.PlayerById(bodyId);
         var platter = PlatterType.Salmon;
         if (target != null)
         {
@@ -195,24 +297,28 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
                 platter = PlatterType.Burger;
             }
         }
-        role.StoredBodies.Add(new KeyValuePair<int, PlatterType>(body.ParentId, platter));
+        bodies.Add(new KeyValuePair<int, PlatterType>(bodyId, platter));
 
+        if (body == null)
+        {
+            body = FindObjectsOfType<DeadBody>().FirstOrDefault(x => x.ParentId == bodyId)!;
+        }
         if (body != null)
         {
             // Record Chef cook event for Time Lord rewind system
-            var player = MiscUtils.PlayerById(body.ParentId);
+            var player = MiscUtils.PlayerById(bodyId);
             if (player != null)
             {
-                TownOfUs.Events.Crewmate.TimeLordEventHandlers.RecordChefCook(chef, body, platter);
+                Events.Crewmate.TimeLordEventHandlers.RecordChefCook(chef, body, platter);
             }
-            var destroyBody = (BodyVitalsMode)OptionGroupSingleton<GameMechanicOptions>.Instance.CleanedBodiesAppearance.Value;
+            var destroyBody = OptionGroupSingleton<GameMechanicOptions>.Instance.CleanedBodiesAppearance;
 
             if (OptionGroupSingleton<TimeLordOptions>.Instance.UncleanBodiesOnRewind)
             {
-                var bodyPlayer = MiscUtils.PlayerById(body.ParentId);
+                var bodyPlayer = MiscUtils.PlayerById(bodyId);
                 if (bodyPlayer != null)
                 {
-                    TownOfUs.Events.Crewmate.TimeLordEventHandlers.RecordBodyCleaned(chef, body, body.transform.position, 
+                    Events.Crewmate.TimeLordEventHandlers.RecordBodyCleaned(chef, body, body.transform.position,
                         TimeLordBodyManager.CleanedBodySource.Janitor);
                 }
                 Coroutines.Start(TimeLordBodyManager.CoHideBodyForTimeLord(body, destroyBody));
@@ -253,7 +359,7 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
 
         target.AddModifier<ChefServedModifier>(chef, (int)platter.Value, platter.Key);
 
-        TownOfUs.Events.Crewmate.TimeLordEventHandlers.RecordChefServe(chef, target, (byte)platter.Key, platter.Value);
+        Events.Crewmate.TimeLordEventHandlers.RecordChefServe(chef, target, (byte)platter.Key, platter.Value);
 
         role.StoredBodies.RemoveAt(0);
     }

@@ -1,9 +1,7 @@
 ﻿using MiraAPI.Events;
 using MiraAPI.GameOptions;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Events.TouEvents;
-using TownOfUs.Modules;
 using TownOfUs.Modules.Anims;
 using TownOfUs.Options;
 using TownOfUs.Options.Roles.Crewmate;
@@ -13,14 +11,13 @@ namespace TownOfUs.Modifiers.Crewmate;
 
 public sealed class MedicShieldModifier(PlayerControl medic) : BaseShieldModifier
 {
-    public override string ModifierName => TouLocale.Get("TouMedicShield", "Medic");
+    public override string ModifierName => MiraLocaleManager.Get("TouMedicShield", "Medic");
     public override LoadableAsset<Sprite>? ModifierIcon => TouRoleIcons.Medic;
 
     public override string ShieldDescription =>
-        $"You are shielded by a {TouLocale.Get("TouRoleMedic", "Medic")} !\nYou may not die to other players";
-
+        MiraLocaleManager.Get("TouMedicShieldDescription");
     public PlayerControl Medic { get; private set; } = medic;
-    public List<PlayerControl> AllMedics { get; } = new();
+    public List<PlayerControl> AllMedics { get; } = [];
     public GameObject MedicShield { get; set; }
     public bool ShowShield { get; set; }
 
@@ -52,7 +49,7 @@ public sealed class MedicShieldModifier(PlayerControl medic) : BaseShieldModifie
     public void RemoveMedic(PlayerControl med)
     {
         AllMedics.Remove(med);
-        if (Medic == med && AllMedics.HasAny())
+        if (Medic == med && AllMedics.Count != 0)
         {
             SetNewMedic(AllMedics[0]);
         }
@@ -63,7 +60,7 @@ public sealed class MedicShieldModifier(PlayerControl medic) : BaseShieldModifie
         get
         {
             var showShielded = OptionGroupSingleton<MedicOptions>.Instance.ShowShielded;
-            return !LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance.ShowShieldHudToggle.Value ||
+            return !LocalSettingsTabSingleton<TouLocalTabButtons>.Instance.ShowShieldHudToggle.Value ||
                    (showShielded is MedicOption.Medic or MedicOption.Nobody);
         }
     }
@@ -83,7 +80,7 @@ public sealed class MedicShieldModifier(PlayerControl medic) : BaseShieldModifie
     public override void OnActivate()
     {
         var touAbilityEvent = new TouAbilityEvent(AbilityType.MedicShield, Medic, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
         AllMedics.Add(Medic);
 
         var genOpt = OptionGroupSingleton<GeneralOptions>.Instance;
@@ -97,13 +94,12 @@ public sealed class MedicShieldModifier(PlayerControl medic) : BaseShieldModifie
 
         var body = UnityEngine.Object.FindObjectsOfType<DeadBody>().FirstOrDefault(x =>
             x.ParentId == PlayerControl.LocalPlayer.PlayerId && !TutorialManager.InstanceExists);
-        var fakePlayer = FakePlayer.FakePlayers.FirstOrDefault(x =>
-            x.PlayerId == PlayerControl.LocalPlayer.PlayerId && !TutorialManager.InstanceExists);
+        var fakePlayer = !TutorialManager.InstanceExists ? MiscUtils.GetFakePlayer(PlayerControl.LocalPlayer.PlayerId) : null;
 
         ShowShield = showShieldedEveryone || showShieldedSelf || showShieldedMedic ||
                      (PlayerControl.LocalPlayer.HasDied() && genOpt.TheDeadKnow && !body && !fakePlayer?.body);
 
-        MedicShield = AnimStore.SpawnAnimBody(Player, TouAssets.MedicShield.LoadAsset(), false, -1.1f, -0.1f, 1.5f)!;
+        MedicShield = AnimStore.SpawnAnimBody(Player, TouAssets.MedicShield, false, -1.1f, -0.1f, 1.5f)!;
     }
 
     public override void OnDeactivate()
@@ -117,9 +113,9 @@ public sealed class MedicShieldModifier(PlayerControl medic) : BaseShieldModifie
     public override void FixedUpdate()
     {
         base.FixedUpdate();
-        if (!Player || !AllMedics.HasAny())
+        if (!Player || AllMedics.Count == 0)
         {
-            ModifierComponent?.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 

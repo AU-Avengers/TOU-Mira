@@ -24,21 +24,20 @@ public sealed class TimeLordRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
     public bool IgnoredByRecording => false;
     public DoomableType DoomHintType => DoomableType.Perception;
 
-    public string LocaleKey => "TimeLord";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}", "Time Lord");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "TimeLord";
+    public string RoleName => MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}", "Time Lord");
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities =>
+    public List<AdvancedWikiAbilityDescription> WikiAbilities =>
     [
-        new(TouLocale.GetParsed($"TouRole{LocaleKey}Rewind", "Rewind"),
-            TouLocale.GetParsed($"TouRole{LocaleKey}RewindWikiDescription"),
+        new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Rewind", "Rewind"),
+            MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Rewind.WikiDescription"),
             TouCrewAssets.RewindSprite)
     ];
 
@@ -48,6 +47,7 @@ public sealed class TimeLordRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.TimeLord, "TouMira.Role.Crewmate.TimeLord", 1.45f),
         Icon = TouRoleIcons.TimeLord,
         OptionsScreenshot = TouBanners.CrewmateRoleBanner,
         MaxRoleCount = 1,
@@ -55,7 +55,7 @@ public sealed class TimeLordRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
     };
 
     [MethodRpc((uint)TownOfUsRpc.TimeLordRewind)]
-    public static void RpcStartRewind(PlayerControl timeLord)
+    public static void RpcStartRewind(PlayerControl timeLord, float duration)
     {
         if (LobbyBehaviour.Instance)
         {
@@ -81,21 +81,20 @@ public sealed class TimeLordRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
             try
             {
                 var notif = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.TimeLord.ToTextColor()}{TouLocale.GetParsed("TouRoleTimeLordRewindNotif", "Time is being rewound!")}</color></b>",
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.TimeLord.LoadAsset());
+                    $"<b>{TownOfUsColors.TimeLord.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.TimeLordRewindNotif", "Time is being rewound!")}</color></b>",
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.TimeLord);
                 notif.AdjustNotification();
+                notif.alphaTimer = duration + 1f;
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
-
-        const float duration = 3.5f;
         var history = Math.Clamp(OptionGroupSingleton<TimeLordOptions>.Instance.RewindHistorySeconds, 1f, 15f);
 
         if (AmongUsClient.Instance && AmongUsClient.Instance.AmHost &&
-OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind)
+OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind != RewindRevive.Disabled)
         {
             var now = DateTime.UtcNow;
             var cutoff = now - TimeSpan.FromSeconds(history);
@@ -144,7 +143,7 @@ OptionGroupSingleton<TimeLordOptions>.Instance.UndoTasksOnRewind)
         TimeLordRewindSystem.StartRewind(timeLord.PlayerId, duration);
 
         var touAbilityEvent = new TouAbilityEvent(AbilityType.TimeLordRewind, timeLord);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
     }
 
     [MethodRpc((uint)TownOfUsRpc.TimeLordRewindRevive)]
@@ -161,6 +160,9 @@ OptionGroupSingleton<TimeLordOptions>.Instance.UndoTasksOnRewind)
         }
 
         TimeLordRewindSystem.ReviveFromRewind(revived);
+
+        var touAbilityEvent = new TouAbilityEvent(AbilityType.TimeLordRevive, revived);
+        touAbilityEvent.InvokeEvent();
     }
 
     [MethodRpc((uint)TownOfUsRpc.TimeLordUndoTask)]

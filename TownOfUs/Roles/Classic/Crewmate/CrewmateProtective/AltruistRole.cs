@@ -22,41 +22,38 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
 {
     public override bool IsAffectedByComms => false;
     public DoomableType DoomHintType => DoomableType.Death;
-    public string LocaleKey => "Altruist";
+    public string IdPart => "Altruist";
     public static bool IsReviveInProgress { get; private set; }
     public static string ReviveString()
     {
-        switch ((ReviveType)OptionGroupSingleton<AltruistOptions>.Instance.ReviveMode.Value)
+        return OptionGroupSingleton<AltruistOptions>.Instance.ReviveMode.Value switch
         {
-            case ReviveType.Sacrifice:
-                return "Sacrifice";
-            case ReviveType.GroupSacrifice:
-                return "GroupSacrifice";
-        }
-        return string.Empty;
+            ReviveType.Sacrifice => ".Sacrifice",
+            ReviveType.GroupSacrifice => ".GroupSacrifice",
+            _ => string.Empty,
+        };
     }
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription{ReviveString()}");
+    public string RoleLongDescription => MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.TabDescription{ReviveString()}");
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Revive", "Revive"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}Revive{ReviveString()}WikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Revive", "Revive"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Revive{ReviveString()}.WikiDescription"),
                     TouCrewAssets.ReviveSprite)
-            };
+            ];
         }
     }
 
@@ -66,6 +63,7 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Altruist, "TouMira.Role.Crewmate.Altruist", 1.45f),
         IntroSound = TouAudio.AltruistReviveSound,
         OptionsScreenshot = TouBanners.CrewmateRoleBanner,
         Icon = TouRoleIcons.Altruist
@@ -101,7 +99,7 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
 
         ClearArrows();
-        
+
         // Reset RevivedInRound when role is deinitialized to fix edge case
         CustomButtonSingleton<AltruistReviveButton>.Instance.RevivedInRound = false;
         CustomButtonSingleton<AltruistSacrificeButton>.Instance.RevivedInRound = false;
@@ -128,8 +126,8 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
     {
         IsReviveInProgress = true;
         var roleWhenAlive = dead.GetRoleWhenAlive();
-        var freezeAltruist = OptionGroupSingleton<AltruistOptions>.Instance.FreezeDuringRevive.Value;
-        var killOnStart = OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive.Value;
+        var freezeAltruist = OptionGroupSingleton<AltruistOptions>.Instance.FreezeDuringRevive;
+        var killOnStart = OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive;
 
         //if (roleWhenAlive == null)
         //{
@@ -171,8 +169,8 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
 
         if (!MeetingHud.Instance && (!Player.HasDied() || killOnStart))
         {
-            var revivedText = TouLocale.GetParsed("TouRoleAltruistRevivedNotif");
-            var successText = TouLocale.GetParsed("TouRoleAltruistReviveSuccessNotif")
+            var revivedText = MiraLocaleManager.Get("TownOfUsMira.Role.AltruistRevivedNotif");
+            var successText = MiraLocaleManager.Get("TownOfUsMira.Role.AltruistReviveSuccessNotif")
                 .Replace("<player>", dead.Data.PlayerName);
 
             ReviveUtilities.RevivePlayer(
@@ -183,7 +181,7 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
                 flashColor: TownOfUsColors.Altruist,
                 revivedOwnerNotificationText: revivedText,
                 reviverOwnerNotificationText: successText,
-                notificationIcon: TouRoleIcons.Altruist.LoadAsset());
+                notificationIcon: TouRoleIcons.Altruist);
 
             body = FindObjectsOfType<DeadBody>().FirstOrDefault(b => b.ParentId == dead.PlayerId);
             if (!OptionGroupSingleton<AltruistOptions>.Instance.HideAtBeginningOfRevive && body != null)
@@ -201,13 +199,10 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
                 }
             }
 
-            var opts = (InformedKillers)OptionGroupSingleton<AltruistOptions>.Instance.KillersAlertedAtEnd.Value;
+            var opts = OptionGroupSingleton<AltruistOptions>.Instance.KillersAlertedAtEnd.Value;
             if (opts.ToDisplayString().Contains("Impostors") && PlayerControl.LocalPlayer.IsImpostorAligned() || opts.ToDisplayString().Contains("Neutrals") && PlayerControl.LocalPlayer.Is(RoleAlignment.NeutralKilling))
             {
-                if (Player.HasModifier<AltruistArrowModifier>())
-                {
-                    Player.RemoveModifier<AltruistArrowModifier>();
-                }
+                Player.TryRemoveModifier<AltruistArrowModifier>();
 
                 if (!dead.HasModifier<AltruistArrowModifier>() && !dead.AmOwner)
                 {
@@ -238,7 +233,7 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
             return;
         }
 
-        var opts = (InformedKillers)OptionGroupSingleton<AltruistOptions>.Instance.KillersAlertedAtStart.Value;
+        var opts = OptionGroupSingleton<AltruistOptions>.Instance.KillersAlertedAtStart.Value;
         if (opts.ToDisplayString().Contains("Impostors") && PlayerControl.LocalPlayer.IsImpostorAligned() || opts.ToDisplayString().Contains("Neutrals") && PlayerControl.LocalPlayer.Is(RoleAlignment.NeutralKilling))
         {
             Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Altruist));
@@ -250,7 +245,7 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
         }
 
         var touAbilityEvent = new TouAbilityEvent(AbilityType.AltruistRevive, alt, target);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
 
         Coroutines.Start(role.CoRevivePlayer(target));
     }

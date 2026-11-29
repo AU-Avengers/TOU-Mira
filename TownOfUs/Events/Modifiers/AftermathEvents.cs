@@ -9,6 +9,7 @@ using UnityEngine;
 
 namespace TownOfUs.Events.Modifiers;
 
+[RegisterEventContainer]
 public static class AftermathEvents
 {
     [RegisterEvent]
@@ -28,11 +29,11 @@ public static class AftermathEvents
             return;
         }
 
-        var text = TouLocale.GetParsed("TouModifierAftermathTriggeredNotif").Replace("<player>", @event.Target.Data.PlayerName);
+        var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.AftermathTriggeredNotif").Replace("<player>", @event.Target.Data.PlayerName);
 
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{text.Replace("<modifier>", $"{TownOfUsColors.Aftermath.ToTextColor()}{TouLocale.Get("TouModifierAftermath")}</color>")}</b>",
-            Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Aftermath.LoadAsset());
+            $"<b>{text.Replace("<modifier>", $"{TownOfUsColors.Aftermath.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Modifier.Aftermath")}</color>")}</b>",
+            Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Aftermath);
 
         notif1.AdjustNotification();
 

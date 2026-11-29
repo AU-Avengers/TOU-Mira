@@ -10,10 +10,11 @@ using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class OracleEvents
 {
     [RegisterEvent]
-    public static void StartMeetingEventHandler(StartMeetingEvent @event)
+    public static void StartMeetingEventHandler(StartMeetingEvent _)
     {
         CustomRoleUtils.GetActiveRolesOfType<OracleRole>().Do(x => x.ReportOnConfession());
     }

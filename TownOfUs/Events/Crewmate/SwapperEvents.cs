@@ -1,5 +1,4 @@
 ﻿using System.Collections;
-using HarmonyLib;
 using MiraAPI.Events;
 using MiraAPI.Events.Vanilla.Meeting.Voting;
 using MiraAPI.Roles;
@@ -12,6 +11,7 @@ using UnityEngine;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class SwapperEvents
 {
     // lower number higher priority
@@ -19,29 +19,22 @@ public static class SwapperEvents
     public static void ProcessVotesEventHandler(ProcessVotesEvent @event)
     {
         // Error($"SwapperEvents.ProcessVotesEventHandler");
-        CustomRoleUtils.GetActiveRolesOfType<SwapperRole>().Do(x => SwapVotes(@event, x));
-    }
-
-    [RegisterEvent]
-    public static void VotingCompleteEventHandler(VotingCompleteEvent @event)
-    {
-        if (!CustomRoleUtils.GetActiveRolesOfType<SwapperRole>().HasAny())
+        var swapper = CustomRoleUtils.GetActiveRolesOfType<SwapperRole>().FirstOrDefault(swapper => !swapper.Player.HasDied() && swapper.Swap1 && swapper.Swap2);
+        if (swapper == null)
         {
             return;
         }
 
-        Coroutines.Start(PerformSwaps());
-    }
+        var prosecutor = CustomRoleUtils.GetActiveRolesOfType<ProsecutorRole>()
+            .FirstOrDefault(x => !x.Player.HasDied() && x.HasProsecuted && x.ProsecuteVictim != byte.MaxValue);
 
-    private static void SwapVotes(ProcessVotesEvent @event, SwapperRole swapper)
-    {
-        if (!swapper || swapper.Player.HasDied() || !swapper.Swap1 || !swapper.Swap2)
+        if (prosecutor != null)
         {
             return;
         }
 
-        var swap1 = swapper.Swap1!.TargetPlayerId;
-        var swap2 = swapper.Swap2!.TargetPlayerId;
+        var swap1 = swapper.Swap1.PlayerId;
+        var swap2 = swapper.Swap2.PlayerId;
 
         var originalVoteList = @event.Votes.ToList();
 
@@ -50,6 +43,7 @@ public static class SwapperEvents
             originalVoteList.Add(TiebreakerEvents.TiebreakingVote.Value);
         }
 
+        @event.Votes.Clear();
         var voteList = new List<CustomVote>();
 
         foreach (var vote in originalVoteList)
@@ -57,20 +51,81 @@ public static class SwapperEvents
             if (vote.Suspect == swap1)
             {
                 voteList.Add(new CustomVote(vote.Voter, swap2));
+                @event.Votes.Add(new CustomVote(vote.Voter, swap2));
             }
             else if (vote.Suspect == swap2)
             {
                 voteList.Add(new CustomVote(vote.Voter, swap1));
+                @event.Votes.Add(new CustomVote(vote.Voter, swap1));
             }
             else
             {
                 voteList.Add(vote);
+                @event.Votes.Add(vote);
             }
         }
 
         if (@event.ExiledPlayer != null)
         {
             @event.ExiledPlayer = VotingUtils.GetExiled(voteList, out _);
+        }
+    }
+
+    [RegisterEvent]
+    public static void VotingCompleteEventHandler(VotingCompleteEvent _)
+    {
+        if (!CustomRoleUtils.GetActiveRolesOfType<SwapperRole>().Any())
+        {
+            return;
+        }
+
+        var prosecutor = CustomRoleUtils.GetActiveRolesOfType<ProsecutorRole>()
+            .FirstOrDefault(x => !x.Player.HasDied() && x.HasProsecuted && x.ProsecuteVictim != byte.MaxValue);
+
+        if (prosecutor != null)
+        {
+            return;
+        }
+        Coroutines.Start(PerformSwaps());
+    }
+
+    // This visually "undoes" the initial swap, otherwise Swapper looks funky as hell
+    [RegisterEvent]
+    public static void PopulateResultsEventHandler(PopulateResultsEvent @event)
+    {
+        var swapper = CustomRoleUtils.GetActiveRolesOfType<SwapperRole>().FirstOrDefault(swapper => !swapper.Player.HasDied() && swapper.Swap1 && swapper.Swap2);
+        if (swapper == null)
+        {
+            return;
+        }
+
+        var prosecutor = CustomRoleUtils.GetActiveRolesOfType<ProsecutorRole>()
+            .FirstOrDefault(x => !x.Player.HasDied() && x.HasProsecuted && x.ProsecuteVictim != byte.MaxValue);
+
+        if (prosecutor != null)
+        {
+            return;
+        }
+        var swap1 = swapper.Swap1.PlayerId;
+        var swap2 = swapper.Swap2.PlayerId;
+
+        var originalVoteList = @event.Votes.ToList();
+        @event.Votes.Clear();
+
+        foreach (var vote in originalVoteList)
+        {
+            if (vote.Suspect == swap1)
+            {
+                @event.Votes.Add(new CustomVote(vote.Voter, swap2));
+            }
+            else if (vote.Suspect == swap2)
+            {
+                @event.Votes.Add(new CustomVote(vote.Voter, swap1));
+            }
+            else
+            {
+                @event.Votes.Add(vote);
+            }
         }
     }
 
@@ -82,7 +137,7 @@ public static class SwapperEvents
 
         foreach (var role in swapperRoles)
         {
-            if (role == null || role.Player.HasDied() || role.Swap1 == null || role.Swap2 == null)
+            if (role == null || role.Player.HasDied() || !role.Swap1 || !role.Swap2)
             {
                 yield break;
             }

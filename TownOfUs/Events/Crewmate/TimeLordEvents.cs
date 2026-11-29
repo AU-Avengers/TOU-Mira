@@ -5,13 +5,19 @@ using MiraAPI.Events.Vanilla.Player;
 using MiraAPI.Events.Vanilla.Usables;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
+using MiraAPI.Modifiers;
+using MiraAPI.Utilities;
 using TownOfUs.Buttons.Crewmate;
+using TownOfUs.Modifiers;
+using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modules;
+using TownOfUs.Networking;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class TimeLordEvents
 {
     private static int ActiveRewindTaskCount;
@@ -22,6 +28,28 @@ public static class TimeLordEvents
     {
         if (!@event.TriggeredByIntro)
         {
+            var temporaryRevives = ModifierUtils.GetPlayersWithModifier<TimeLordTempReviveModifier>().ToList();
+            var timeLord = ModifierUtils.GetActiveModifiers<TimeLordTempReviveModifier>().FirstOrDefault()?.TimeLord;
+            if (temporaryRevives.Count > 0)
+            {
+                var players = new List<PlayerControl>();
+                foreach (var temp in temporaryRevives)
+                {
+                    if (!temp.HasModifier<InvulnerabilityModifier>() && !temp.HasDied())
+                    {
+                        players.Add(temp);
+                    }
+                    temp.RemoveModifier<TimeLordTempReviveModifier>();
+                }
+
+                if (PlayerControl.LocalPlayer.IsHost())
+                {
+                    foreach (var player in players)
+                    {
+                        player.RpcSelfMurder(player, timeLord ?? player, true, true, false, false, false, false, "TempRevive");
+                    }
+                }
+            }
             return;
         }
 
@@ -40,7 +68,7 @@ public static class TimeLordEvents
         }
 
         var btn = CustomButtonSingleton<TimeLordRewindButton>.Instance;
-        btn.SetUses((int)OptionGroupSingleton<TimeLordOptions>.Instance.MaxUses.Value);
+        btn.SetUses(OptionGroupSingleton<TimeLordOptions>.Instance.MaxUses);
         if (!btn.LimitedUses)
         {
             btn.Button?.usesRemainingText.gameObject.SetActive(false);
@@ -89,7 +117,7 @@ public static class TimeLordEvents
 
         var opt = OptionGroupSingleton<TimeLordOptions>.Instance;
         var btn = CustomButtonSingleton<TimeLordRewindButton>.Instance;
-        if (btn.LimitedUses && opt.UsesPerTasks.Value != 0 && opt.UsesPerTasks.Value <= ActiveRewindTaskCount)
+        if (btn.LimitedUses && opt.UsesPerTasks != 0 && opt.UsesPerTasks <= ActiveRewindTaskCount)
         {
             ++btn.UsesLeft;
             btn.SetUses(btn.UsesLeft);
@@ -126,7 +154,7 @@ public static class TimeLordEvents
     }
 
     [RegisterEvent]
-    public static void StartMeetingEventHandler(StartMeetingEvent @event)
+    public static void StartMeetingEventHandler(StartMeetingEvent _)
     {
         TimeLordRewindSystem.CancelRewindForMeeting();
     }

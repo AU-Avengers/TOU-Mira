@@ -4,13 +4,13 @@ using MiraAPI.Events.Vanilla.Gameplay;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
-using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Impostor.Herbalist;
 using TownOfUs.Options;
 using TownOfUs.Roles.Impostor;
 
 namespace TownOfUs.Events.Impostor;
 
+[RegisterEventContainer]
 public static class HerbalistEvents
 {
     [RegisterEvent(-800)]
@@ -62,10 +62,11 @@ public static class HerbalistEvents
             return false;
         }
 
-        if (!target.TryGetModifier<HerbalistProtectionModifier>(out var protectMod) ||
-            protectMod.Herbalist.PlayerId == source.PlayerId ||
+        if (!target.TryGetModifier<HerbalistProtectionModifier>(out var protectMod,
+                x => x.Herbalist.PlayerId != source.PlayerId) ||
             target.PlayerId == source.PlayerId ||
-            (source.TryGetModifier<IndirectAttackerModifier>(out var indirect) && indirect.IgnoreShield))
+            @event is BeforeMurderEvent { IgnoreDefense: true } ||
+            @event is ExtendedMiraButtonClickEvent { IgnoreDefense: true })
         {
             return false;
         }
@@ -73,7 +74,7 @@ public static class HerbalistEvents
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, $"{target.Data.PlayerName} has herbalist protection, stopping an interaction from {source.Data.PlayerName}!");
         @event.Cancel();
 
-        var cleric = target.GetModifier<HerbalistProtectionModifier>()?.Herbalist.GetRole<HerbalistRole>();
+        var cleric = protectMod.Herbalist.GetRole<HerbalistRole>();
 
         if (cleric != null && (TutorialManager.InstanceExists || source.AmOwner))
         {

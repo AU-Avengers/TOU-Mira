@@ -1,19 +1,18 @@
 ﻿using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Buttons.Neutral;
 
-public sealed class MercenaryBribeButton : TownOfUsRoleButton<MercenaryRole, PlayerControl>
+public sealed class MercenaryBribeButton : TownOfUsRoleButton<MercenaryRole, PlayerControl>, ILegacyCapable
 {
-    public override string Name => TouLocale.GetParsed("TouRoleMercenaryBribe", "Bribe");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.MercenaryBribe", "Bribe");
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Mercenary;
     public override float Cooldown => Math.Clamp(MapCooldown, 0.001f, 120f);
-    public override LoadableAsset<Sprite> Sprite => TouNeutAssets.BribeSprite;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyNeutAssets.BribeSprite : TouNeutAssets.BribeSprite;
 
     public override bool CanUse()
     {
@@ -29,9 +28,14 @@ public sealed class MercenaryBribeButton : TownOfUsRoleButton<MercenaryRole, Pla
         }
 
         Target.RpcAddModifier<MercenaryBribedModifier>(PlayerControl.LocalPlayer);
+        var notificationText = MiraLocaleManager.Get(
+                "TownOfUsMira.Role.MercenaryBribeSuccess",
+                "If <player> wins, you will win as well.")
+            .Replace("<player>", Target.Data.PlayerName);
+
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>If {Target.Data.PlayerName} wins, you will win as well.</b>", Color.white, new Vector3(0f, 1f, -20f),
-            spr: TouRoleIcons.Mercenary.LoadAsset());
+            $"<b>{notificationText}</b>", Color.white, new Vector3(0f, 1f, -20f),
+            spr: TouRoleIcons.Mercenary);
         notif1.AdjustNotification();
 
         Role.Gold -= MercenaryRole.BrideCost;

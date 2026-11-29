@@ -1,9 +1,11 @@
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
 using System.Text;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Patches.Roles;
 using UnityEngine;
@@ -12,31 +14,30 @@ namespace TownOfUs.Roles.Crewmate;
 
 public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable
 {
-    public string LocaleKey => "Sentry";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Sentry";
     public DoomableType DoomHintType => DoomableType.Insight;
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            var abilities = new List<CustomButtonWikiDescription>
+            var abilities = new List<AdvancedWikiAbilityDescription>
             {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}PlaceCamera", "Deploy"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}PlaceCameraWikiDescription"),
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}PlaceCamera", "Deploy"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}PlaceCamera.WikiDescription"),
                     TouCrewAssets.DeployCamSprite),
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}PortableCamera", "View"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}PortableCameraWikiDescription"),
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}PortableCamera", "View"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}PortableCamera.WikiDescription"),
                     TouAssets.CameraSprite)
             };
 
@@ -50,8 +51,10 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Sentry, "TouMira.Role.Crewmate.Sentry", 1.45f),
         Icon = TouRoleIcons.Sentry,
         OptionsScreenshot = TouBanners.SentryRoleBanner,
+        IntroSound = TouAudio.SentryIntro,
     };
 
     [HideFromIl2Cpp] public static List<KeyValuePair<SurvCamera, int>> Cameras { get; set; } = [];
@@ -60,7 +63,7 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
     [HideFromIl2Cpp] public bool PortableCamsUnlockedNotified { get; set; }
 
-    [HideFromIl2Cpp] public static HashSet<byte> PortableCamsUsers { get; } = new();
+    [HideFromIl2Cpp] public static HashSet<byte> PortableCamsUsers { get; } = [];
 
     [HideFromIl2Cpp]
     public static bool AnyPortableCamsInUse => PortableCamsUsers.Count > 0;
@@ -90,19 +93,29 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         var portableImmediate = opts.PortableCamerasMode is SentryPortableCamerasMode.Immediately ||
                                 (opts.PortableCamerasMode is SentryPortableCamerasMode.OnMapsWithoutCameras && mapWithoutCameras);
         var portableLine = portableImmediate
-            ? TouLocale.GetParsed("TouRoleSentryPortableAvailableImmediately", "Portable Cameras are available immediately.")
-            : TouLocale.GetParsed("TouRoleSentryPortableAvailableAfterTasks", "Portable Cameras are available after tasks.");
+            ? MiraLocaleManager.Get("TownOfUsMira.Role.SentryPortableAvailableImmediately", "Portable Cameras are available immediately.")
+            : MiraLocaleManager.Get("TownOfUsMira.Role.SentryPortableAvailableAfterTasks", "Portable Cameras are available after tasks.");
         stringB.AppendLine(TownOfUsPlugin.Culture, $"<size=60%><color=#BFBFBF>{portableLine}</color></size>");
 
         var deployedVis = OptionGroupSingleton<SentryOptions>.Instance.DeployedCamerasVisibility;
         if (deployedVis is SentryDeployedCamerasVisibility.AfterMeeting)
         {
-            var canMove = OptionGroupSingleton<SentryOptions>.Instance.CanMoveWhilePlacingCameras.Value;
+            var canMove = OptionGroupSingleton<SentryOptions>.Instance.CanMoveWhilePlacingCameras;
             if (!canMove)
             {
-                stringB.AppendLine($"<b><color=#FFAA00>Stand still to deploy sentry-only cameras</color></b>");
+                var standStillText = MiraLocaleManager.Get(
+                    "TownOfUsMira.Role.SentryStandStillToDeploy",
+                    "Stand still to deploy sentry-only cameras");
+
+                stringB.AppendLine(TownOfUsPlugin.Culture,
+                    $"<b><color=#FFAA00>{standStillText}</color></b>");
             }
-            stringB.AppendLine($"<size=60%><color=#BFBFBF>Cameras become public after the next meeting.</color></size>");
+            var publicCamerasText = MiraLocaleManager.Get(
+                "TownOfUsMira.Role.SentryCamerasPublicAfterMeeting",
+                "Cameras become public after the next meeting.");
+
+            stringB.AppendLine(TownOfUsPlugin.Culture,
+                $"<size=60%><color=#BFBFBF>{publicCamerasText}</color></size>");
         }
         if (Cameras.Count > 0 || FutureCameras.Count > 0)
         {
@@ -110,8 +123,8 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
             var maxCameras = (int)options.MaxCamerasPlaced;
             var currentCount = Cameras.Count;
             var camerasHeader = maxCameras > 0
-                ? TouLocale.GetParsed("TouRoleSentryCamerasHeader", "Cameras") + $" ({currentCount}/{maxCameras})"
-                : TouLocale.GetParsed("TouRoleSentryCamerasHeader", "Cameras");
+                ? MiraLocaleManager.Get("TownOfUsMira.Role.SentryCamerasHeader", "Cameras") + $" ({currentCount}/{maxCameras})"
+                : MiraLocaleManager.Get("TownOfUsMira.Role.SentryCamerasHeader", "Cameras");
             stringB.AppendLine(TownOfUsPlugin.Culture, $"\n<b>{camerasHeader}</b>");
 
             if (Cameras.Count > 0)
@@ -126,10 +139,17 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
                         continue;
                     }
 
-                    var sr = cam.gameObject != null ? cam.gameObject.GetComponent<SpriteRenderer>() : null;
+                    var sr = cam.gameObject?.GetComponent<SpriteRenderer>();
                     var isPending = (sr != null && sr.color.a < 0.99f);
 
-                    var remainingText = duration == 0 ? string.Empty : $" ({duration} rounds)";
+                    var remainingText = duration == 0
+                    ? string.Empty
+                    : MiraLocaleManager.Get("TownOfUsMira.Role.SentryCameraRounds",
+                            " (<rounds> rounds)")
+                        .Replace(
+                            "<rounds>",
+                            duration.ToString(TownOfUsPlugin.Culture));
+
                     var cameraPos = cam.transform != null ? cam.transform.position : Vector3.zero;
                     var roomName = cam.NewName != StringNames.None
                         ? TranslationController.Instance.GetString(cam.NewName)
@@ -140,10 +160,19 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
                     }
 
                     var status = isPending
-                        ? $" <size=60%><color=#BFBFBF>{TouLocale.GetParsed("TouRoleSentrySentryOnly", "(Sentry-only)")}</color></size>"
+                        ? $" <size=60%><color=#BFBFBF>{MiraLocaleManager.Get("TownOfUsMira.Role.SentrySentryOnly", "(Sentry-only)")}</color></size>"
                         : string.Empty;
-                    stringB.AppendLine(TownOfUsPlugin.Culture, 
-                        $"• <b>Cam {idx}</b>: {roomName}{remainingText}{status}");
+
+                    var cameraLabel = MiraLocaleManager.Get(
+                        "TownOfUsMira.Role.SentryCameraLabel",
+                        "Cam <number>")
+                    .Replace(
+                        "<number>",
+                        idx.ToString(TownOfUsPlugin.Culture));
+
+                    stringB.AppendLine(
+                        TownOfUsPlugin.Culture,
+                        $"• <b>{cameraLabel}</b>: {roomName}{remainingText}{status}");
                     idx++;
                 }
             }
@@ -157,8 +186,8 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
                     {
                         room = $"({pos.x:0.0}, {pos.y:0.0})";
                     }
-                    var placingText = TouLocale.GetParsed("TouRoleSentryPlacing", "(Placing...)");
-                    stringB.AppendLine(TownOfUsPlugin.Culture, 
+                    var placingText = MiraLocaleManager.Get("TownOfUsMira.Role.SentryPlacing", "(Placing...)");
+                    stringB.AppendLine(TownOfUsPlugin.Culture,
                         $"• <color=#BFBFBF>{room} <size=60%>{placingText}</size></color>");
                 }
             }
@@ -166,7 +195,7 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
         if (CompletedAllTasks)
         {
-            var unlockedText = TouLocale.GetParsed("TouRoleSentryPortableCameraUnlocked", "Portable Cameras Unlocked!");
+            var unlockedText = MiraLocaleManager.Get("TownOfUsMira.Role.SentryPortableCameraUnlocked", "Portable Cameras Unlocked!");
             stringB.AppendLine(TownOfUsPlugin.Culture, $"\n<b><color=#00FF00>{unlockedText}</color></b>");
         }
 
@@ -253,12 +282,12 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
             MiscUtils.RunAnticheatWarning(player);
             return;
         }
-        if (player.Data.Role is not SentryRole sentry)
+        if (player.Data.Role is not SentryRole { FutureCameras: var cameras })
         {
             return;
         }
 
-        sentry.FutureCameras.Add(position);
+        cameras.Add(position);
     }
 
     [MethodRpc((uint)TownOfUsRpc.SentryRevealCamera)]
@@ -269,17 +298,17 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
             MiscUtils.RunAnticheatWarning(player);
             return;
         }
-        if (player.Data.Role is not SentryRole sentry)
+        if (player.Data.Role is not SentryRole { FutureCameras: var cameras })
         {
             return;
         }
 
-        if (!sentry.FutureCameras.Contains(position))
+        if (!cameras.Contains(position))
         {
             return;
         }
 
-        sentry.FutureCameras.Remove(position);
+        cameras.Remove(position);
 
         var newPos = new Vector3(position.x, position.y, zAxis);
         var camera = SentryCameraUtilities.CreateCameraAtPosition(newPos, player);
@@ -292,6 +321,9 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         Cameras.Add(new(camera, rounds));
 
         SentryCameraUtilities.EnsureSubmergedUsesPolusSurveillanceIfSentryCamsExist();
+
+        var touAbilityEvent = new TouAbilityEvent(AbilityType.SentryPlaceCam, player, camera);
+        touAbilityEvent.InvokeEvent();
 
         SentryCameraPortablePatch.ApplyPortableBlinkState();
     }
@@ -308,7 +340,7 @@ public sealed class SentryRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
         if (player.myTasks != null && player.myTasks.Count > 0)
         {
-            var tasks = player.myTasks.ToArray().Where(x => !PlayerTask.TaskIsEmergency(x) && !x.TryCast<ImportantTextTask>());
+            var tasks = player.myTasks.Where(x => !PlayerTask.TaskIsEmergency(x) && !x.TryCast<ImportantTextTask>());
             foreach (var t in tasks)
             {
                 total++;

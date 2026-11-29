@@ -1,5 +1,4 @@
 ﻿using MiraAPI.GameOptions;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Options.Modifiers;
 using TownOfUs.Options.Modifiers.Universal;
 using TownOfUs.Utilities.Appearances;
@@ -9,8 +8,12 @@ namespace TownOfUs.Modifiers.Game.Universal;
 
 public sealed class FlashModifier : UniversalGameModifier, IWikiDiscoverable, IVisualAppearance
 {
-    public override string LocaleKey => "Flash";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Flash,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Flash,
+            "TouMira.Modifier.Universal.Flash", 1.45f));
+    public override string IdPart => "Flash";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.Flash;
 
     public override ModifierFaction FactionType => ModifierFaction.UniversalVisibility;
@@ -25,13 +28,13 @@ public sealed class FlashModifier : UniversalGameModifier, IWikiDiscoverable, IV
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription").Replace("<flashSpeed>",
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription").Replace("<flashSpeed>",
             $"{Math.Round(OptionGroupSingleton<FlashOptions>.Instance.FlashSpeed, 2)}");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription").Replace("<flashSpeed>",
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription").Replace("<flashSpeed>",
                    $"{Math.Round(OptionGroupSingleton<FlashOptions>.Instance.FlashSpeed, 2)}") +
                MiscUtils.AppendOptionsText(GetType());
     }
@@ -40,12 +43,12 @@ public sealed class FlashModifier : UniversalGameModifier, IWikiDiscoverable, IV
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.FlashChance;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.FlashChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.FlashAmount;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.FlashAmount;
     }
 
     public override void OnActivate()

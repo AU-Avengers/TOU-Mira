@@ -1,9 +1,11 @@
 ﻿using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modules;
+using TownOfUs.Options.Roles.Crewmate;
 using UnityEngine;
 
 namespace TownOfUs.Roles.Crewmate;
@@ -12,15 +14,14 @@ public sealed class LookoutRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUs
 {
     public override bool IsAffectedByComms => false;
     public DoomableType DoomHintType => DoomableType.Hunter;
-    public string LocaleKey => "Lookout";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Lookout";
+    public static string ReworkString => OptionGroupSingleton<LookoutOptions>.Instance.WatchType.Value is LookoutView.Players ? "Alt" : string.Empty;
+    public string RoleLongDescription => MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.{ReworkString}TabDescription");
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -30,24 +31,24 @@ public sealed class LookoutRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUs
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Lookout, "TouMira.Role.Crewmate.Lookout", 1.45f),
         Icon = TouRoleIcons.Lookout,
         OptionsScreenshot = TouBanners.LookoutRoleBanner,
-        IntroSound = TouAudio.QuestionSound
+        IntroSound = TouAudio.SuspenseIntro,
     };
 
-
-
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Watch", "Watch"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}WatchWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Watch", "Watch"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Watch.WikiDescription"),
                     TouCrewAssets.WatchSprite)
-            };
+            ];
         }
     }
 
@@ -68,16 +69,12 @@ public sealed class LookoutRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUs
         // Fixes desync for when a player dies while interacting.
         var role = source.GetRoleWhenAlive();
 
-        var cachedMod = source.GetModifiers<BaseModifier>().FirstOrDefault(x => x is ICachedRole) as ICachedRole;
-        if (cachedMod != null)
+        if (source.TryGetModifierOfType<ICachedRole>(out var cachedMod))
         {
             role = cachedMod.CachedRole;
         }
 
         // Prevents duplicate role entries
-        if (!mod.SeenPlayers.Contains(role))
-        {
-            mod.SeenPlayers.Add(role);
-        }
+        mod.SeenPlayers.TryAdd(source, role);
     }
 }

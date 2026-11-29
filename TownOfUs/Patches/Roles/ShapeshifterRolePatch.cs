@@ -46,9 +46,9 @@ public static class ShapeshifterRolePatch
             return false;
         }
 
-        var trueTargetPlayer = targetPlayer == null ? __instance : targetPlayer;
+        var trueTargetPlayer = targetPlayer ?? __instance;
 
-        Action changeOutfit = delegate()
+        void changeOutfit()
         {
             if (trueTargetPlayer.Data.PlayerId == __instance.Data.PlayerId)
             {
@@ -70,7 +70,7 @@ public static class ShapeshifterRolePatch
                     string.Format(TownOfUsPlugin.Culture, "Player {0} is shapeshifting into {1}", __instance.PlayerId,
                         trueTargetPlayer.PlayerId),
                     null);
-                __instance.shapeshiftTargetPlayerId = (int)trueTargetPlayer.PlayerId;
+                __instance.shapeshiftTargetPlayerId = trueTargetPlayer.PlayerId;
                 if (__instance.AmOwner)
                 {
                     HudManager.Instance.AbilityButton.OverrideText(
@@ -78,7 +78,7 @@ public static class ShapeshifterRolePatch
                             StringNames.ShapeshiftAbilityUndo));
                 }
             }
-        };
+        }
         Action animationDelegate = delegate()
         {
             changeOutfit();

@@ -3,7 +3,6 @@ using AmongUs.Data;
 using InnerNet;
 using Reactor.Utilities.Attributes;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace TownOfUs.Modules.AutoRejoin;
 
@@ -27,7 +26,7 @@ public class RejoinBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
     public void StartRejoin()
     {
         _gameCode = GameCode.IntToGameName(SavedGameId);
-        _timer = LocalSettingsTabSingleton<TownOfUsLocalMiscSettings>.Instance.AutoRejoinDelay.Value;
+        _timer = LocalSettingsTabSingleton<TouLocalTabPreferences>.Instance.AutoRejoinDelay.Value;
         _lastShown = -1;
         _running = true;
         _isStreamer = DataManager.Settings.Gameplay.StreamerMode;
@@ -51,7 +50,16 @@ public class RejoinBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
         if (secs != _lastShown)
         {
             _lastShown = secs;
-            ScreenText = $"[AutoRejoin]  Rejoining in {secs}s";
+            var rejoiningText = MiraLocaleManager.Get(
+                "TouAutoRejoinCountdown",
+                "Rejoining in <seconds>");
+
+            rejoiningText = rejoiningText.Replace(
+                "<seconds>",
+                secs.ToString(TownOfUsPlugin.Culture));
+
+            ScreenText = $"[AutoRejoin]  {rejoiningText}s";
+
             if (!_isStreamer)
             {
                 ScreenText += $" ({_gameCode})";
@@ -71,7 +79,7 @@ public class RejoinBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
     {
         Info("[AutoRejoin] Looking for PlayAgainButton...");
 
-        var buttons = Object.FindObjectsOfType<PassiveButton>();
+        var buttons = FindObjectsOfType<PassiveButton>();
         foreach (var btn in buttons)
         {
             if (btn.gameObject.name == "PlayAgainButton")
@@ -82,7 +90,7 @@ public class RejoinBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
                     btn.OnClick.Invoke();
                     Info("[AutoRejoin] Clicked! Waiting for host...");
                 }
-                catch (System.Exception ex)
+                catch (Exception ex)
                 {
                     Warning($"[AutoRejoin] Click failed: {ex.Message}");
                     // Fallback
@@ -115,7 +123,7 @@ public class RejoinBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
                 Instance = go.AddComponent<RejoinBehaviour>();
                 Info("[AutoRejoin] RejoinBehaviour created.");
             }
-            catch (System.Exception ex)
+            catch (Exception ex)
             {
                 Error($"[AutoRejoin] Failed to create RejoinBehaviour: {ex.Message}");
                 return;
@@ -127,9 +135,9 @@ public class RejoinBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
     public static void CancelRejoin()
     {
         Instance?.Cancel();
-        PendingRejoin         = false;
-        SavedGameId           = -1;
+        PendingRejoin = false;
+        SavedGameId = -1;
         CurrentEndGameManager = null;
-        ScreenText            = "";
+        ScreenText = "";
     }
 }

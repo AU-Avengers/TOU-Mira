@@ -12,7 +12,7 @@ public static class FreeplayDebugState
 {
     private sealed record BaselineSnapshot(ushort RoleType, List<Type> ModifierTypes);
 
-    private static readonly Dictionary<byte, BaselineSnapshot> Baseline = new();
+    private static readonly Dictionary<byte, BaselineSnapshot> Baseline = [];
     private static bool _captured;
 
     public static void CaptureBaselineIfNeeded()
@@ -65,7 +65,7 @@ public static class FreeplayDebugState
             {
                 foreach (var mod in player.GetModifiers<BaseModifier>().ToList())
                 {
-                    modComp.RemoveModifier(mod);
+                    mod.RemoveSelf();
                 }
             }
 
@@ -84,15 +84,12 @@ public static class FreeplayDebugState
                             continue;
                         }
 
-                        if (player.GetModifiers<BaseModifier>().Any(x => x.GetType() == modType))
+                        if (player.HasModifier<BaseModifier>(x => x.GetType() == modType))
                         {
                             continue;
                         }
 
-                        if (Activator.CreateInstance(modType) is BaseModifier instance)
-                        {
-                            modComp.AddModifier(instance);
-                        }
+                        modComp.AddModifier(modType);
                     }
                 }
             }

@@ -2,7 +2,6 @@
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Events;
@@ -19,25 +18,30 @@ using UnityEngine;
 
 namespace TownOfUs.Modifiers.Game.Alliance;
 
-public sealed class CrewpostorModifier : AllianceGameModifier, IWikiDiscoverable, IAssignableTargets
+public sealed class CrewpostorModifier : AllianceGameModifier, IWikiDiscoverable, IAssignableTargets, IContinuesGame
 {
-    public override string LocaleKey => "Crewpostor";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
-    public string ShortName => TouLocale.Get($"TouModifier{LocaleKey}ShortName");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    // If Crewpostor remains as a crewmate, and no impostors are alive, everything should halt.
+    public bool ContinuesGame => Player.IsCrewmate() && !Helpers.GetAlivePlayers().Any(x => x.IsImpostor());
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Impostor,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Crewpostor.LoadAsset(),
+            "TouMira.Modifier.Alliance.Crewpostor", 1.45f));
+    public override string IdPart => "Crewpostor";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public string ShortName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}ShortName");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     public override string Symbol => "*";
-    public override float IntroSize => 4f;
     public override bool DoesTasks => false;
     public override bool GetsPunished => false;
     public override bool CrewContinuesGame => false;
@@ -54,7 +58,7 @@ public sealed class CrewpostorModifier : AllianceGameModifier, IWikiDiscoverable
 
     public void AssignTargets()
     {
-        if (!OptionGroupSingleton<RoleOptions>.Instance.IsClassicRoleAssignment)
+        if (!RoleOptions.IsClassicRoleAssignment)
         {
             return;
         }
@@ -80,10 +84,10 @@ public sealed class CrewpostorModifier : AllianceGameModifier, IWikiDiscoverable
 
             var randomTarget = filtered[rnd.Next(0, filtered.Count)];
 
-            var imps = Helpers.GetAlivePlayers().Where(x => x.IsImpostor()).ToList();
-            if (OptionGroupSingleton<CrewpostorOptions>.Instance.CrewpostorReplacesImpostor.Value && imps.Count > 1)
+            var imps = Helpers.GetAlivePlayers().Where(x => x.IsImpostor());
+            if (OptionGroupSingleton<CrewpostorOptions>.Instance.CrewpostorReplacesImpostor.Value && imps.Count() > 1)
             {
-                var textlognotfound = $"Replacing an impostor with a crewmate. Impostors: {imps.Count}.";
+                var textlognotfound = $"Replacing an impostor with a crewmate. Impostors: {imps.Count()}.";
                 MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, textlognotfound);
                 var discardedImp = imps.Where(x => x.Data.Role is not ISpawnChange).Random();
                 var curAlignment = MiscUtils.GetRoleAlignment(discardedImp!.Data.Role);
@@ -164,7 +168,7 @@ public sealed class CrewpostorModifier : AllianceGameModifier, IWikiDiscoverable
             else
             {
                 var textlognotfound =
-                    $"Could not replace an impostor with a crewmate. | Can Replace: {OptionGroupSingleton<CrewpostorOptions>.Instance.CrewpostorReplacesImpostor.Value}, Enough Impostors: {imps.Count > 1}";
+                    $"Could not replace an impostor with a crewmate. | Can Replace: {OptionGroupSingleton<CrewpostorOptions>.Instance.CrewpostorReplacesImpostor.Value}, Enough Impostors: {imps.Count() > 1}";
                 MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, textlognotfound);
                 RpcSetUpCrewpostor(randomTarget, randomTarget, RoleTypes.Crewmate);
             }
@@ -184,7 +188,7 @@ public sealed class CrewpostorModifier : AllianceGameModifier, IWikiDiscoverable
             var faction = mod.FactionType.ToString();
             if (faction.Contains("Impostor") && !faction.Contains("Non"))
             {
-                discardedImp.RemoveModifier(mod);
+                mod.RemoveSelf();
             }
         }
 
@@ -217,14 +221,11 @@ public sealed class CrewpostorModifier : AllianceGameModifier, IWikiDiscoverable
             Player.AddModifier<BasicGhostModifier>();
         }
 
-        if (Player.HasModifier<ToBecomeTraitorModifier>())
-        {
-            Player.RemoveModifier<ToBecomeTraitorModifier>();
-        }
+        Player.TryRemoveModifier<ToBecomeTraitorModifier>();
     }
 
-    public override int CustomAmount => (int)OptionGroupSingleton<AllianceModifierOptions>.Instance.CrewpostorChance != 0 ? 1 : 0;
-    public override int CustomChance => (int)OptionGroupSingleton<AllianceModifierOptions>.Instance.CrewpostorChance;
+    public override int CustomAmount => (int)OptionGroupSingleton<AllianceModifierOptions>.Instance.CrewpostorChance.Value != 0 ? 1 : 0;
+    public override int CustomChance => (int)OptionGroupSingleton<AllianceModifierOptions>.Instance.CrewpostorChance.Value;
 
     public static bool CrewpostorVisibilityFlag(PlayerControl player)
     {

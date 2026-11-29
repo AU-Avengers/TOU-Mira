@@ -1,7 +1,6 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options.Modifiers.Alliance;
 using TownOfUs.Options.Roles.Crewmate;
@@ -10,15 +9,15 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons.Crewmate;
 
-public sealed class HunterStalkButton : TownOfUsRoleButton<HunterRole, PlayerControl>
+public sealed class HunterStalkButton : TownOfUsRoleButton<HunterRole, PlayerControl>, ILegacyCapable
 {
-    public override string Name => TouLocale.GetParsed("TouRoleHunterStalk", "Stalk");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.HunterStalk", "Stalk");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Hunter;
     public override float Cooldown => Math.Clamp(OptionGroupSingleton<HunterOptions>.Instance.HunterStalkCooldown + MapCooldown, 5f, 120f);
     public override float EffectDuration => OptionGroupSingleton<HunterOptions>.Instance.HunterStalkDuration;
-    public override int MaxUses => (int)OptionGroupSingleton<HunterOptions>.Instance.StalkUses;
-    public override LoadableAsset<Sprite> Sprite => TouCrewAssets.StalkButtonSprite;
+    public override int MaxUses => OptionGroupSingleton<HunterOptions>.Instance.StalkUses;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyCrewAssets.StalkButtonSprite : TouCrewAssets.StalkButtonSprite;
     public int ExtraUses { get; set; }
 
     protected override void OnClick()
@@ -30,17 +29,17 @@ public sealed class HunterStalkButton : TownOfUsRoleButton<HunterRole, PlayerCon
         }
 
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{TouLocale.GetParsed("TouRoleHunterStalkNotif").Replace("<player>", Target.Data.PlayerName)}</b>",
-            Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Hunter.LoadAsset());
+            $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.HunterStalkNotif").Replace("<player>", Target.Data.PlayerName)}</b>",
+            Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Hunter);
         notif1.AdjustNotification();
 
         Target.RpcAddModifier<HunterStalkedModifier>(PlayerControl.LocalPlayer);
-        OverrideName(TouLocale.Get("TouRoleHunterStalking", "Stalking"));
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.HunterStalking", "Stalking"));
     }
 
     public override void OnEffectEnd()
     {
-        OverrideName(TouLocale.Get("TouRoleHunterStalk", "Stalk"));
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.HunterStalk", "Stalk"));
     }
 
     public override PlayerControl? GetTarget()

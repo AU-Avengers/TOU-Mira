@@ -6,7 +6,6 @@ using TownOfUs.Modifiers.Game.Alliance;
 using TownOfUs.Options;
 using TownOfUs.Roles.Other;
 using UnityEngine;
-using Object = Il2CppSystem.Object;
 
 namespace TownOfUs.Patches;
 
@@ -21,7 +20,7 @@ public static class IntroScenePatches
         {
             foreach (var player in PlayerControl.AllPlayerControls)
             {
-                if (SpectatorRole.TrackedSpectators.Contains(player.Data.PlayerName))
+                if (SpectatorRole.TrackedSpectators.Contains(player.GetBestPlayerDenomination()))
                 {
                     teamToDisplay.Remove(player);
                 }
@@ -60,7 +59,7 @@ public static class IntroScenePatches
         }
 
         __instance.TeamTitle.text =
-            TranslationController.Instance.GetString(StringNames.Impostor, Array.Empty<Object>());
+            TranslationController.Instance.GetString(StringNames.Impostor);
         __instance.TeamTitle.color = Palette.ImpostorRed;
 
         var player = __instance.CreatePlayer(0, 1, PlayerControl.LocalPlayer.Data, true);
@@ -78,15 +77,14 @@ public static class IntroScenePatches
         if (PlayerControl.LocalPlayer.HasModifier<CrewpostorModifier>())
         {
             __instance.TeamTitle.text =
-                TranslationController.Instance.GetString(StringNames.Impostor,
-                    Array.Empty<Object>());
+                TranslationController.Instance.GetString(StringNames.Impostor);
             __instance.TeamTitle.color = Palette.ImpostorRed;
             __instance.ImpostorText.gameObject.SetActive(false);
         }
 
         foreach (var spec in PlayerControl.AllPlayerControls)
         {
-            if (!spec || !SpectatorRole.TrackedSpectators.Contains(spec.Data.PlayerName))
+            if (!spec || !SpectatorRole.TrackedSpectators.Contains(spec.GetBestPlayerDenomination()))
             {
                 continue;
             }
@@ -113,7 +111,7 @@ public static class IntroScenePatches
         int num2 = (i + 1) / 2;
         float num3 = (i == 0) ? -8 : -1;
         PoolablePlayer poolablePlayer =
-            UnityEngine.Object.Instantiate<PoolablePlayer>(__instance.PlayerPrefab, __instance.transform);
+            UnityEngine.Object.Instantiate(__instance.PlayerPrefab, __instance.transform);
         poolablePlayer.name = pData.PlayerName + "Dummy";
         poolablePlayer.SetFlipX(i % 2 == 0);
         if (impostorPositioning)
@@ -158,7 +156,7 @@ public static class IntroScenePatches
                 amount == 1 ? StringNames.NumImpostorsS : StringNames.NumImpostorsP, amount);
         __instance.ImpostorText.text = __instance.ImpostorText.text.Replace("[FF1919FF]", "<color=#FF1919FF>");
         __instance.ImpostorText.text = __instance.ImpostorText.text.Replace("[]", "</color>");
-        var assignmentType = (RoleSelectionMode)OptionGroupSingleton<RoleOptions>.Instance.RoleAssignmentType.Value;
+        var assignmentType = OptionGroupSingleton<RoleOptions>.Instance.RoleAssignmentType.Value;
 
         if (assignmentType is not RoleSelectionMode.RoleList)
         {
@@ -174,30 +172,12 @@ public static class IntroScenePatches
 
         var list = OptionGroupSingleton<RoleOptions>.Instance;
 
-        int maxSlots = players < 15 ? players : 15;
-
         List<RoleListOption> buckets = [];
-        for (int i = 0; i < maxSlots; i++)
+        for (int i = 0; i < Math.Min(players, list.Slots.Count); i++)
         {
-            RoleListOption slotValue = i switch
-            {
-                0 => list.Slot1.Value,
-                1 => list.Slot2.Value,
-                2 => list.Slot3.Value,
-                3 => list.Slot4.Value,
-                4 => list.Slot5.Value,
-                5 => list.Slot6.Value,
-                6 => list.Slot7.Value,
-                7 => list.Slot8.Value,
-                8 => list.Slot9.Value,
-                9 => list.Slot10.Value,
-                10 => list.Slot11.Value,
-                11 => list.Slot12.Value,
-                12 => list.Slot13.Value,
-                13 => list.Slot14.Value,
-                14 => list.Slot15.Value,
-                _ => (RoleListOption)(-1)
-            };
+            RoleListOption slotValue = i >= list.Slots.Count
+                                       ? (RoleListOption)(-1)
+                                       : list.Slots[i];
 
             buckets.Add(slotValue);
         }

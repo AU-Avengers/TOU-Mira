@@ -5,6 +5,7 @@ using MiraAPI.Hud;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
+using TownOfUs.Achievements;
 using TownOfUs.Buttons;
 using TownOfUs.Events.TouEvents;
 using TownOfUs.Modules;
@@ -17,30 +18,28 @@ public sealed class EngineerTouRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
 {
     public override bool IsAffectedByComms => false;
     public DoomableType DoomHintType => DoomableType.Protective;
-    public string LocaleKey => "Engineer";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Engineer";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Fix", "Fix"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}FixWikiDescription").Replace("<engiMaxFixes>",
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Fix", "Fix"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Fix.WikiDescription").Replace("<engiMaxFixes>",
                         $"{(int)OptionGroupSingleton<EngineerOptions>.Instance.MaxFixes}"),
                     TouCrewAssets.FixButtonSprite)
-            };
+            ];
         }
     }
 
@@ -50,7 +49,8 @@ public sealed class EngineerTouRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
 
     public CustomRoleConfiguration Configuration => new(this)
     {
-        // CanUseVent = true,
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Engineer, "TouMira.Role.Crewmate.Engineer", 1.45f),
+        GetsVentData = true,
         Icon = TouRoleIcons.Engineer,
         OptionsScreenshot = TouBanners.EngineerRoleBanner,
         IntroSound = TouAudio.EngineerIntroSound
@@ -78,7 +78,7 @@ public sealed class EngineerTouRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
 
     public static void EngineerFix(PlayerControl engineer)
     {
-        switch ((ExpandedMapNames)GameOptionsManager.Instance.currentGameOptions.MapId)
+        switch ((ExpandedMapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId)
         {
             case ExpandedMapNames.Skeld or ExpandedMapNames.Dleks:
                 var comms1 = ShipStatus.Instance.Systems[SystemTypes.Comms].Cast<HudOverrideSystemType>();
@@ -271,6 +271,7 @@ public sealed class EngineerTouRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
 
     private static void FixAirshipReactor()
     {
+        TouAchievementEvents.OnEngineerCriticalFix(PlayerControl.LocalPlayer);
         ShipStatus.Instance.RpcUpdateSystem(SystemTypes.HeliSabotage, 16 | 0);
         ShipStatus.Instance.RpcUpdateSystem(SystemTypes.HeliSabotage, 16 | 1);
         RpcEngineerEventFix(PlayerControl.LocalPlayer);
@@ -278,12 +279,14 @@ public sealed class EngineerTouRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
 
     private static void FixReactor(SystemTypes system)
     {
+        TouAchievementEvents.OnEngineerCriticalFix(PlayerControl.LocalPlayer);
         ShipStatus.Instance.RpcUpdateSystem(system, 16);
         RpcEngineerEventFix(PlayerControl.LocalPlayer);
     }
 
     private static void FixOxygen()
     {
+        TouAchievementEvents.OnEngineerCriticalFix(PlayerControl.LocalPlayer);
         ShipStatus.Instance.RpcUpdateSystem(SystemTypes.LifeSupp, 16);
         RpcEngineerEventFix(PlayerControl.LocalPlayer);
     }
@@ -314,7 +317,7 @@ public sealed class EngineerTouRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
         }
 
         var touAbilityEvent = new TouAbilityEvent(AbilityType.EngineerFix, engineer);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
     }
 
     [MethodRpc((uint)TownOfUsRpc.EngineerEventFix)]
@@ -331,7 +334,7 @@ public sealed class EngineerTouRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
             return;
         }
 
-        var touAbilityEvent = new TouAbilityEvent(AbilityType.EngineerFix, engi);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        var touAbilityEvent = new TouAbilityEvent(AbilityType.EngineerFix, "Critical", engi);
+        touAbilityEvent.InvokeEvent();
     }
 }

@@ -1,34 +1,25 @@
 ﻿using System.Text;
 using AmongUs.GameOptions;
 using HarmonyLib;
-using InnerNet;
 using MiraAPI;
 using MiraAPI.GameOptions;
+using MiraAPI.Hud;
 using MiraAPI.Modifiers;
-using MiraAPI.Modifiers.ModifierDisplay;
 using MiraAPI.Modifiers.Types;
 using MiraAPI.PluginLoading;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
-using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
 using TMPro;
-using TownOfUs.Modifiers;
-using TownOfUs.Modifiers.Crewmate;
-using TownOfUs.Modifiers.Game.Universal;
-using TownOfUs.Modifiers.Impostor;
-using TownOfUs.Modifiers.Impostor.Venerer;
-using TownOfUs.Modifiers.Neutral;
-using TownOfUs.Modules;
+using TownOfUs.Achievements;
+using TownOfUs.Modules.Components;
+using TownOfUs.Modules.DraftMode;
 using TownOfUs.Options;
 using TownOfUs.Options.Maps;
-using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Patches.Options;
 using TownOfUs.Roles;
-using TownOfUs.Roles.Crewmate;
 using TownOfUs.Roles.Neutral;
 using TownOfUs.Roles.Other;
-using TownOfUs.Utilities.Appearances;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
@@ -41,29 +32,30 @@ namespace TownOfUs.Patches;
 [HarmonyPatch]
 public static class HudManagerPatches
 {
+    public static ProgressTracking PlayerNameProgress = ProgressTracking.Always;
+    public static NameStyle RoleNameStyle = NameStyle.TopSmall;
+    public static bool UseVanillaWiki;
+    public static bool RoleOnTop => RoleNameStyle is NameStyle.Top or NameStyle.TopSmall;
+    public static bool RoleIsSmall => RoleNameStyle is NameStyle.BottomSmall or NameStyle.TopSmall;
+    public static bool IconOnRoleName;
     public static GameObject ZoomButton;
     public static GameObject WikiButton;
-    public static GameObject ModifierDisplayObject;
-    public static bool ModifierDisplayOnRight;
-    public static GameObject ClonedChatButton;
-    public static GameObject ExtraUiTopRight;
-    public static GridArrange ExtraUiGrid;
-    public static AspectPosition ExtraUiAspectPos;
-    public static GameObject UiTopRight;
-    public static GridArrange UiGrid;
-    public static AspectPosition UiAspectPos;
+    public static GameObject OldVanillaWikiButton;
     public static GameObject RoleList;
     public static string RoleListPrefixText = string.Empty;
     public static TextMeshPro RoleListTextComp;
-    public static GameObject SubmergedFloorButton;
-    public static SpriteRenderer SubmergedFloorButtonRenderer;
-    public static SpriteRenderer SubmergedFloorButtonRendererHover;
     public static bool IsHoveringRoleList;
+    public static int DisplayedRoleListSlots { get; private set; }
+    public static bool HasAdjustedSubButton;
 
     public static bool Zooming;
     public static bool CamouflageCommsEnabled;
 
-    private static readonly Dictionary<byte, Vector3> _colorBlindBasePos = new();
+    private static readonly Dictionary<byte, string> LastNameplateTexts = new();
+    private static readonly StringBuilder RoleListBuilder = new();
+    private static string? _lastRoleListText;
+    private static float _lastRoleListUpdateTime;
+    private const float RoleListUpdateInterval = 1f;
 
     private static void RefreshUIAnchors()
     {
@@ -86,11 +78,9 @@ public static class HudManagerPatches
         }
 
         var instance = HudManager.Instance;
-        if (Camera.main != null)
-            Camera.main.orthographicSize = size;
+        Camera.main?.orthographicSize = size;
 
-        if (instance.UICamera != null)
-            instance.UICamera.orthographicSize = size;
+        instance.UICamera?.orthographicSize = size;
 
         if (size <= 3f)
         {
@@ -104,9 +94,9 @@ public static class HudManagerPatches
         }
 
         ZoomButton.transform.Find("Inactive").GetComponent<SpriteRenderer>().sprite =
-            Zooming ? TouAssets.ZoomPlus.LoadAsset() : TouAssets.ZoomMinus.LoadAsset();
+            Zooming ? TouAssets.ZoomPlus : TouAssets.ZoomMinus;
         ZoomButton.transform.Find("Active").GetComponent<SpriteRenderer>().sprite =
-            Zooming ? TouAssets.ZoomPlusActive.LoadAsset() : TouAssets.ZoomMinusActive.LoadAsset();
+            Zooming ? TouAssets.ZoomPlusActive : TouAssets.ZoomMinusActive;
 
         RefreshUIAnchors();
     }
@@ -122,7 +112,7 @@ public static class HudManagerPatches
         AdjustCameraSize(!Zooming ? 12f : 3f);
     }
 
-    public static void ScrollZoom(bool zoomOut = false)
+    public static void ScrollZoom(bool zoomOut = false, float mult = 1.25f)
     {
         if (MeetingHud.Instance || ExileController.Instance)
         {
@@ -131,7 +121,7 @@ public static class HudManagerPatches
         }
 
         var size = Camera.main!.orthographicSize;
-        size = zoomOut ? size * 1.25f : size / 1.25f;
+        size = zoomOut ? size * mult : size / mult;
         size = Mathf.Clamp(size, 3, 15);
         if (Camera.main!.orthographicSize == size)
         {
@@ -152,11 +142,11 @@ public static class HudManagerPatches
         var scrollWheel = Input.GetAxis("Mouse ScrollWheel");
         var axisRaw = ConsoleJoystick.player.GetAxisRaw(55);
 
-        if (scrollWheel == 0 && Input.touchCount < 2 && axisRaw == 0)
+        if (scrollWheel == 0 && Input.touchCount < 3 && axisRaw == 0)
         {
             return;
         }
-        if (Input.touchCount == 2)
+        if (Input.touchCount == 3)
         {
             Touch touch0 = Input.GetTouch(0);
             Touch touch1 = Input.GetTouch(1);
@@ -171,15 +161,15 @@ public static class HudManagerPatches
             switch (deltaMagnitudeDiff)
             {
                 case > 0:
-                {
-                    ScrollZoom();
-                    break;
-                }
+                    {
+                        ScrollZoom(false, 1.05f);
+                        break;
+                    }
                 case < 0:
-                {
-                    ScrollZoom(true);
-                    break;
-                }
+                    {
+                        ScrollZoom(true, 1.05f);
+                        break;
+                    }
             }
         }
 
@@ -198,7 +188,7 @@ public static class HudManagerPatches
         TeamChatPatches.TeamChatManager.RegisterBuiltInChats();
 
         var availableChats = TeamChatPatches.TeamChatManager.GetAllAvailableChats();
-        var isValid = MeetingHud.Instance && availableChats.Count > 0;
+        var isValid = MeetingHud.Instance && (availableChats.Count > 0 || TeamChatPatches.LocalPlayerDeadKnows);
 
         if (!TeamChatPatches.TeamChatButton)
         {
@@ -235,527 +225,11 @@ public static class HudManagerPatches
         return isActive;
     }
 
-    public static void UpdateCamouflageComms()
-    {
-        var isActive = CommsSaboActive();
-        if (PlayerControl.LocalPlayer.IsHysteria())
-        {
-            return;
-        }
-
-        foreach (var player in PlayerControl.AllPlayerControls)
-        {
-            var appearanceType = player.GetAppearanceType();
-            if (isActive)
-            {
-                if (player.Data.Role is IGhostRole)
-                {
-                    continue;
-                }
-
-                if (appearanceType != TownOfUsAppearances.Swooper && appearanceType != TownOfUsAppearances.Camouflage)
-                {
-                    player.SetCamouflage();
-                }
-            }
-            else
-            {
-                if (appearanceType == TownOfUsAppearances.Camouflage &&
-                    !player.HasModifier<VenererCamouflageModifier>())
-                {
-                    player.SetCamouflage(false);
-                }
-            }
-        }
-
-        if (isActive)
-        {
-            CamouflageCommsEnabled = true;
-
-            foreach (var fakePlayer in FakePlayer.FakePlayers)
-            {
-                fakePlayer.Camo();
-            }
-
-            return;
-        }
-
-        if (CamouflageCommsEnabled)
-        {
-            CamouflageCommsEnabled = false;
-            FakePlayer.FakePlayers.Do(x => x.UnCamo());
-        }
-    }
-
-    public static void UpdateRoleNameText()
-    {
-        var genOpt = OptionGroupSingleton<GeneralOptions>.Instance;
-        var taskOpt = OptionGroupSingleton<TaskTrackingOptions>.Instance;
-
-        static PlayerControl GetDisguiseTargetOrSelf(PlayerControl player)
-        {
-            if (player.TryGetModifier<MorphlingMorphModifier>(out var morph) && morph.Target != null)
-            {
-                return morph.Target;
-            }
-
-            if (player.TryGetModifier<GlitchMimicModifier>(out var mimic) && mimic.Target != null)
-            {
-                return mimic.Target;
-            }
-
-            return player;
-        }
-
-        static string GetDiedR1ExtraNameTextForDisplayedIdentity(PlayerControl player)
-        {
-            var displayPlayer = GetDisguiseTargetOrSelf(player);
-            var mod = displayPlayer.GetModifiers<BaseRevealModifier>()
-                .FirstOrDefault(x => x.Visible && x is FirstRoundIndicator && x.ExtraNameText != string.Empty);
-            return mod?.ExtraNameText ?? string.Empty;
-        }
-
-        var colorPlayerNames = LocalSettingsTabSingleton<TownOfUsLocalSettings>.Instance.ColorPlayerNameToggle.Value;
-        var localDead = PlayerControl.LocalPlayer.HasDied();
-        var localGhost = localDead && genOpt.TheDeadKnow;
-        var localImp = PlayerControl.LocalPlayer.IsImpostorAligned() &&
-                       genOpt is
-                           { ImpsKnowRoles.Value: true, FFAImpostorMode: false };
-        var localVamp = PlayerControl.LocalPlayer.GetRoleWhenAlive() is VampireRole;
-        var useMiraApiChecks =
-            !localDead && (!PlayerControl.LocalPlayer.IsImpostorAligned() || !genOpt.FFAImpostorMode);
-
-        if (MeetingHud.Instance)
-        {
-            foreach (var playerVA in MeetingHud.Instance.playerStates)
-            {
-                if (!playerVA.gameObject.active)
-                {
-                    continue;
-                }
-                var player = MiscUtils.PlayerById(playerVA.TargetPlayerId);
-                playerVA.ColorBlindName.transform.localPosition = new Vector3(-0.93f, -0.2f, -0.1f);
-
-                if (player == null || player.Data == null || player.Data.Role == null)
-                {
-                    var data = EndGamePatches.ContainedMeetingData.PlayerMeetingRecords.FirstOrDefault(x => x.PlayerId == playerVA.TargetPlayerId);
-                    if (data != null)
-                    {
-                        EndGamePatches.ContainedMeetingData.DisplayRecordData(playerVA.NameText, data, colorPlayerNames, localGhost);
-                    }
-                    continue;
-                }
-
-                var revealMods = player.GetModifiers<BaseRevealModifier>().ToList();
-
-                var playerName = player.GetDefaultAppearance().PlayerName ?? "Unknown";
-                var playerColor = Color.white;
-
-                if (colorPlayerNames && PlayerControl.LocalPlayer.IsImpostorAligned() && player.IsImpostorAligned() &&
-                    !player.AmOwner && !genOpt.FFAImpostorMode)
-                {
-                    playerColor = Color.red;
-                }
-
-                playerColor = playerColor.UpdateTargetColor(player);
-                playerName = playerName.UpdateTargetSymbols(player);
-                playerName = playerName.UpdateProtectionSymbols(player);
-                playerName = playerName.UpdateAllianceSymbols(player);
-                playerName = playerName.UpdateStatusSymbols(player);
-
-                var role = player.Data.Role;
-                var customRole = player.Data.Role as ICustomRole;
-
-                if (role == null)
-                {
-                    continue;
-                }
-
-                var color = role.TeamColor;
-
-                if (HaunterRole.HaunterVisibilityFlag(player))
-                {
-                    playerColor = color;
-                }
-
-                color = Color.white;
-
-                var roleName = "";
-
-                var impostorBuddy = localImp && player.IsImpostorAligned();
-                var vampBuddy = localVamp && role is VampireRole;
-                var revealed = revealMods.Any(x => x.Visible && x.RevealRole);
-                var localFairy = FairyRole.FairySeesRoleVisibilityFlag(player);
-                var localSleuth = SleuthModifier.SleuthVisibilityFlag(player);
-                if (player.AmOwner || vampBuddy || impostorBuddy || revealed || localGhost || localFairy || localSleuth || useMiraApiChecks && customRole != null && customRole.CanLocalPlayerSeeRole(player))
-                {
-                    color = role.TeamColor;
-                    roleName = $"<size=80%>{color.ToTextColor()}{player.Data.Role.GetRoleName()}</color></size>";
-
-                    var revealedRole = revealMods.FirstOrDefault(x => x.Visible && x.RevealRole && x.ShownRole != null);
-                    if (revealedRole != null)
-                    {
-                        color = revealedRole.ShownRole!.TeamColor;
-                        roleName =
-                            $"<size=80%>{color.ToTextColor()}{revealedRole.ShownRole!.GetRoleName()}</color></size>";
-                    }
-
-                    if (!player.HasModifier<VampireBittenModifier>() && role is VampireRole && (vampBuddy || localGhost))
-                    {
-                        roleName += "<size=80%><color=#FFFFFF> (<color=#A22929>OG</color>)</color></size>";
-                    }
-
-                    if (player.HasModifier<AmbassadorRetrainedModifier>() && (impostorBuddy || localGhost))
-                    {
-                        roleName += "<size=80%><color=#FFFFFF> (<color=#D63F42>Retrained</color>)</color></size>";
-                    }
-
-                    var cachedMod = player.GetModifiers<BaseModifier>().FirstOrDefault(x => x is ICachedRole);
-                    if (cachedMod is ICachedRole cache && cache.Visible &&
-                        player.Data.Role.GetType() != cache.CachedRole.GetType())
-                    {
-                        var cachedName = cache.CachedRoleName == "" ? cache.CachedRole.GetRoleName() : cache
-                            .CachedRoleName;
-                        roleName = cache.ShowCurrentRoleFirst
-                            ? $"<size=80%>{color.ToTextColor()}{player.Data.Role.GetRoleName()}</color> ({cache.CachedRole.TeamColor.ToTextColor()}{cachedName}</color>)</size>"
-                            : $"<size=80%>{cache.CachedRole.TeamColor.ToTextColor()}{cachedName}</color> ({color.ToTextColor()}{player.Data.Role.GetRoleName()}</color>)</size>";
-                    }
-
-                    if (player.Data.IsDead && role is GuardianAngelRole gaRole)
-                    {
-                        roleName = $"<size=80%>{gaRole.TeamColor.ToTextColor()}{TranslationController.Instance.GetString(StringNames.GuardianAngelRole)}</color></size>";
-                    }
-
-                    if (localSleuth || (player.Data.IsDead &&
-                                        role.Role is RoleTypes.CrewmateGhost
-                                            or RoleTypes.ImpostorGhost))
-                    {
-                        var roleWhenAlive = player.GetRoleWhenAlive();
-                        color = roleWhenAlive.TeamColor;
-
-                        roleName = $"<size=80%>{color.ToTextColor()}{roleWhenAlive.GetRoleName()}</color></size>";
-                        if (localDead && !player.HasModifier<VampireBittenModifier>() &&
-                            roleWhenAlive is VampireRole)
-                        {
-                            roleName += "<size=80%><color=#FFFFFF> (<color=#A22929>OG</color>)</color></size>";
-                        }
-
-                        if (player.HasModifier<AmbassadorRetrainedModifier>() && player.IsImpostorAligned())
-                        {
-                            roleName += "<size=80%><color=#FFFFFF> (<color=#D63F42>Retrained</color>)</color></size>";
-                        }
-                    }
-
-                    if (localDead &&
-                        player.TryGetModifier<DeathHandlerModifier>(out var deathMod))
-                    {
-                        var deathReason =
-                            $"<size=60%>『{Color.yellow.ToTextColor()}{deathMod.CauseOfDeath}</color>』</size>\n";
-
-                        roleName = $"{deathReason}{roleName}";
-                    }
-                }
-
-                var revealedColorMod = revealMods.FirstOrDefault(x => x.Visible && x.NameColor != null);
-                if (revealedColorMod != null)
-                {
-                    playerColor = (Color)revealedColorMod.NameColor!;
-                    playerName = $"{playerColor.ToTextColor()}{playerName}</color>";
-                }
-
-                var addedRoleNameText = revealMods.FirstOrDefault(x => x.Visible && x.ExtraRoleText != string.Empty);
-                if (addedRoleNameText != null)
-                {
-                    roleName += $"<size=80%>{addedRoleNameText.ExtraRoleText}</size>";
-                }
-
-                if (((taskOpt.ShowTaskInMeetings && player.AmOwner) ||
-                     (localDead && taskOpt.ShowTaskDead)) &&
-                    (player.IsCrewmate() || player.Data.Role is SpectreRole))
-                {
-                    if (roleName != string.Empty)
-                    {
-                        roleName += " ";
-                    }
-
-                    roleName += $"<size=80%>{player.TaskInfo()}</size>";
-                }
-
-                if (player.TryGetModifier<OracleConfessModifier>(out var confess, x => x.ConfessToAll))
-                {
-                    var accuracy = OptionGroupSingleton<OracleOptions>.Instance.RevealAccuracyPercentage;
-                    var revealText = confess.RevealedFaction switch
-                    {
-                        ModdedRoleTeams.Crewmate =>
-                            $"\n<size=75%>{Palette.CrewmateBlue.ToTextColor()}({accuracy}% Crew) </color></size>",
-                        ModdedRoleTeams.Custom =>
-                            $"\n<size=75%>{TownOfUsColors.Neutral.ToTextColor()}({accuracy}% Neut) </color></size>",
-                        ModdedRoleTeams.Impostor =>
-                            $"\n<size=75%>{TownOfUsColors.ImpSoft.ToTextColor()}({accuracy}% Imp) </color></size>",
-                        _ => string.Empty
-                    };
-
-                    playerName += revealText;
-                }
-
-                var addedPlayerNameText = revealMods.FirstOrDefault(x =>
-                    x.Visible && x.ExtraNameText != string.Empty && x is not FirstRoundIndicator);
-                if (addedPlayerNameText != null)
-                {
-                    playerName += addedPlayerNameText.ExtraNameText;
-                }
-
-                var diedR1Text = GetDiedR1ExtraNameTextForDisplayedIdentity(player);
-                if (!string.IsNullOrEmpty(diedR1Text))
-                {
-                    playerName += diedR1Text;
-                }
-
-                if (player.Data?.Disconnected == true)
-                {
-                    EndGamePatches.ContainedMeetingData.AddPlayerData(player);
-                    // don't wanna leak info!
-                    continue;
-                }
-
-                if (!string.IsNullOrEmpty(roleName))
-                {
-                    if (colorPlayerNames)
-                    {
-                        playerName = $"{roleName}\n{color.ToTextColor()}<size=92%>{playerName}</size></color>";
-                    }
-                    else
-                    {
-                        playerName = $"{roleName}\n<size=92%>{playerName}</size>";
-                    }
-                }
-
-                playerVA.NameText.text = playerName;
-                playerVA.NameText.color = playerColor;
-            }
-        }
-        else
-        {
-            var isVisible = (PlayerControl.LocalPlayer.TryGetModifier<DeathHandlerModifier>(out var deathHandler) &&
-                             !deathHandler.DiedThisRound) || TutorialManager.InstanceExists;
-            if (localGhost)
-            {
-                localGhost = isVisible;
-            }
-            foreach (var player in PlayerControl.AllPlayerControls)
-            {
-                if (player == null || player.Data == null || player.Data.Role == null)
-                {
-                    continue;
-                }
-
-                var revealMods = player.GetModifiers<BaseRevealModifier>().ToList();
-
-                var playerName = player.GetAppearance().PlayerName ?? "Unknown";
-                var playerColor = Color.white;
-
-                if (colorPlayerNames && PlayerControl.LocalPlayer.IsImpostorAligned() && player.IsImpostorAligned() &&
-                    !player.AmOwner && !genOpt.FFAImpostorMode)
-                {
-                    playerColor = Color.red;
-                }
-
-                playerColor = playerColor.UpdateTargetColor(player, !isVisible);
-                playerName = playerName.UpdateTargetSymbols(player, !isVisible);
-                playerName = playerName.UpdateProtectionSymbols(player, !isVisible);
-                playerName = playerName.UpdateAllianceSymbols(player, !isVisible);
-                playerName = playerName.UpdateStatusSymbols(player, !isVisible);
-
-                var role = player.Data.Role;
-                var customRole = player.Data.Role as ICustomRole;
-                var color = Color.white;
-
-                if (role == null)
-                {
-                    continue;
-                }
-
-                var roleName = "";
-                var canSeeDeathReason = false;
-                var impostorBuddy = localImp && player.IsImpostorAligned();
-                var vampBuddy = localVamp && role is VampireRole;
-                var revealed = revealMods.Any(x => x.Visible && x.RevealRole);
-                var localFairy = FairyRole.FairySeesRoleVisibilityFlag(player);
-                var localSleuth = SleuthModifier.SleuthVisibilityFlag(player);
-                if (player.AmOwner || vampBuddy || impostorBuddy || revealed || localGhost || localFairy || localSleuth || useMiraApiChecks && customRole != null && customRole.CanLocalPlayerSeeRole(player))
-                {
-                    color = role.TeamColor;
-                    roleName = $"<size=80%>{color.ToTextColor()}{player.Data.Role.GetRoleName()}</color></size>";
-
-                    var revealedRole = revealMods.FirstOrDefault(x => x.Visible && x.RevealRole && x.ShownRole != null);
-                    if (revealedRole != null)
-                    {
-                        color = revealedRole.ShownRole!.TeamColor;
-                        roleName =
-                            $"<size=80%>{color.ToTextColor()}{revealedRole.ShownRole!.GetRoleName()}</color></size>";
-                    }
-
-                    if (!player.HasModifier<VampireBittenModifier>() && role is VampireRole && (vampBuddy || localGhost))
-                    {
-                        roleName += "<size=80%><color=#FFFFFF> (<color=#A22929>OG</color>)</color></size>";
-                    }
-
-                    if (player.HasModifier<AmbassadorRetrainedModifier>() && (impostorBuddy || localGhost))
-                    {
-                        roleName += "<size=80%><color=#FFFFFF> (<color=#D63F42>Retrained</color>)</color></size>";
-                    }
-
-                    var cachedMod = player.GetModifiers<BaseModifier>().FirstOrDefault(x => x is ICachedRole);
-                    if (cachedMod is ICachedRole cache && cache.Visible &&
-                        player.Data.Role.GetType() != cache.CachedRole.GetType())
-                    {
-                        var cachedName = cache.CachedRoleName == "" ? cache.CachedRole.GetRoleName() : cache
-                            .CachedRoleName;
-                        roleName = cache.ShowCurrentRoleFirst
-                            ? $"<size=80%>{color.ToTextColor()}{player.Data.Role.GetRoleName()}</color> ({cache.CachedRole.TeamColor.ToTextColor()}{cachedName}</color>)</size>"
-                            : $"<size=80%>{cache.CachedRole.TeamColor.ToTextColor()}{cachedName}</color> ({color.ToTextColor()}{player.Data.Role.GetRoleName()}</color>)</size>";
-                    }
-
-                    if (player.Data.IsDead && role is GuardianAngelRole gaRole)
-                    {
-                        roleName = $"<size=80%>{gaRole.TeamColor.ToTextColor()}{TranslationController.Instance.GetString(StringNames.GuardianAngelRole)}</color></size>";
-                    }
-
-                    if (localSleuth || (player.Data.IsDead &&
-                                        role.Role is RoleTypes.CrewmateGhost
-                                            or RoleTypes.ImpostorGhost))
-                    {
-                        var roleWhenAlive = player.GetRoleWhenAlive();
-                        color = roleWhenAlive.TeamColor;
-
-                        roleName = $"<size=80%>{color.ToTextColor()}{roleWhenAlive.GetRoleName()}</color></size>";
-                        if (!player.HasModifier<VampireBittenModifier>() && roleWhenAlive is VampireRole)
-                        {
-                            roleName += "<size=80%><color=#FFFFFF> (<color=#A22929>OG</color>)</color></size>";
-                        }
-
-                        if (player.HasModifier<AmbassadorRetrainedModifier>() && player.IsImpostorAligned())
-                        {
-                            roleName += "<size=80%><color=#FFFFFF> (<color=#D63F42>Retrained</color>)</color></size>";
-                        }
-                    }
-
-                    if (localDead && isVisible &&
-                        player.TryGetModifier<DeathHandlerModifier>(out var deathMod))
-                    {
-                        var deathReason =
-                            $"<size=75%>『{Color.yellow.ToTextColor()}{deathMod.CauseOfDeath}</color>』</size>\n";
-
-                        roleName = $"{deathReason}{roleName}";
-                        canSeeDeathReason = true;
-                    }
-                }
-
-                var revealedColorMod = revealMods.FirstOrDefault(x => x.Visible && x.NameColor != null);
-                if (revealedColorMod != null)
-                {
-                    playerColor = (Color)revealedColorMod.NameColor!;
-                    playerName = $"{playerColor.ToTextColor()}{playerName}</color>";
-                }
-
-                var addedRoleNameText = revealMods.FirstOrDefault(x => x.Visible && x.ExtraRoleText != string.Empty);
-                if (addedRoleNameText != null)
-                {
-                    roleName += $"<size=80%>{addedRoleNameText.ExtraRoleText}</size>";
-                }
-
-                if (((taskOpt.ShowTaskRound && player.AmOwner) || (localDead &&
-                                                                   taskOpt.ShowTaskDead && isVisible)) &&
-                    (player.IsCrewmate() ||
-                     player.Data.Role is SpectreRole))
-                {
-                    if (roleName != string.Empty)
-                    {
-                        roleName += " ";
-                    }
-
-                    roleName += $"<size=80%>{player.TaskInfo()}</size>";
-                }
-
-                if (player.AmOwner && player.TryGetModifier<ScatterModifier>(out var scatter) && !player.HasDied())
-                {
-                    roleName += $" - {scatter.GetDescription()}";
-                }
-
-                var addedPlayerNameText = revealMods.FirstOrDefault(x =>
-                    x.Visible && x.ExtraNameText != string.Empty && x is not FirstRoundIndicator);
-                if (addedPlayerNameText != null)
-                {
-                    playerName += addedPlayerNameText.ExtraNameText;
-                }
-
-                var diedR1Text = GetDiedR1ExtraNameTextForDisplayedIdentity(player);
-                if (!string.IsNullOrEmpty(diedR1Text))
-                {
-                    playerName += diedR1Text;
-                }
-
-                if (canSeeDeathReason)
-                {
-                    playerName += $"\n<size=75%> </size>";
-                }
-
-                if (player.AmOwner && player.Data.Role is IGhostRole { GhostActive: true })
-                {
-                    playerColor = Color.clear;
-                }
-
-                if (!string.IsNullOrEmpty(roleName))
-                {
-                    playerName = colorPlayerNames
-                        ? $"{roleName}\n{color.ToTextColor()}{playerName}</color>"
-                        : $"{roleName}\n{playerName}";
-                }
-
-                player.cosmetics.nameText.text = playerName;
-                player.cosmetics.nameText.color = playerColor;
-
-                player.cosmetics.nameText.transform.localPosition = new Vector3(0f, 0.15f, -0.5f);
-
-                var cbId = player.PlayerId;
-                var cbCurrent = player.cosmetics.colorBlindText.transform.localPosition;
-                var cbOffset = Vector3.down * 0.12f;
-
-                if (!_colorBlindBasePos.TryGetValue(cbId, out var cbBase))
-                {
-                    cbBase = string.IsNullOrEmpty(diedR1Text) ? cbCurrent : cbCurrent - cbOffset;
-                    _colorBlindBasePos[cbId] = cbBase;
-                }
-                else if (string.IsNullOrEmpty(diedR1Text))
-                {
-                    var cbExpectedNoR1 = cbBase;
-                    var cbExpectedR1 = cbBase + cbOffset;
-                    if ((cbCurrent - cbExpectedNoR1).sqrMagnitude > 0.0001f &&
-                        (cbCurrent - cbExpectedR1).sqrMagnitude > 0.0001f)
-                    {
-                        cbBase = cbCurrent;
-                        _colorBlindBasePos[cbId] = cbBase;
-                    }
-                }
-
-                player.cosmetics.colorBlindText.transform.localPosition =
-                    string.IsNullOrEmpty(diedR1Text) ? cbBase : cbBase + cbOffset;
-            }
-        }
-
-        if (HudManager.Instance.TaskPanel != null)
-        {
-            var tabText = HudManager.Instance.TaskPanel.tab.transform.FindChild("TabText_TMP")
-                .GetComponent<TextMeshPro>();
-            tabText.SetText($"{StoredTasksText} {PlayerControl.LocalPlayer.TaskInfo()}");
-        }
-    }
-
     public static string GetRoleForSlot(RoleListOption slotValue)
     {
         var newVal = (int)slotValue;
-        var roleListText = RoleOptions.OptionStrings;
-        if (newVal >= 0 && newVal < roleListText.Length)
+        var roleListText = StoredRoleBuckets;
+        if (newVal >= 0 && newVal < roleListText.Count)
         {
             return roleListText[newVal];
         }
@@ -765,8 +239,8 @@ public static class HudManagerPatches
 
     public static string GetRoleForSlot(int slotValue)
     {
-        var roleListText = RoleOptions.OptionStrings;
-        if (slotValue >= 0 && slotValue < roleListText.Length)
+        var roleListText = StoredRoleBuckets;
+        if (slotValue >= 0 && slotValue < roleListText.Count)
         {
             return roleListText[slotValue];
         }
@@ -783,6 +257,7 @@ public static class HudManagerPatches
                 RoleList.SetActive(false);
             }
 
+            LastNameplateTexts.Clear();
             return;
         }
 
@@ -802,9 +277,9 @@ public static class HudManagerPatches
             }
 
             var playerName = player.Data.PlayerName ?? "Unknown";
-            
+
             var isHost = player.IsHost();
-            var isTrackedSpectator = SpectatorRole.TrackedSpectators.Contains(playerName);
+            var isTrackedSpectator = SpectatorRole.TrackedSpectators.Contains(player.GetBestPlayerDenomination());
 
             if (isHost || isTrackedSpectator)
             {
@@ -829,7 +304,7 @@ public static class HudManagerPatches
                 }
 
                 if (isHost)
-                { 
+                {
                     playerInfoSb.Append("</color>");
                 }
                 playerInfoSb.Append("</size>\n");
@@ -840,15 +315,20 @@ public static class HudManagerPatches
 
             var playerColor = Color.white;
 
-            player.cosmetics.nameText.text = playerName;
-            player.cosmetics.nameText.color = playerColor;
-            player.cosmetics.nameText.transform.localPosition = new Vector3(0f, 0.15f, -0.5f);
+            if (!LastNameplateTexts.TryGetValue(player.PlayerId, out var lastText) || lastText != playerName)
+            {
+                player.cosmetics.nameText.text = playerName;
+                player.cosmetics.nameText.color = playerColor;
+                player.cosmetics.nameText.alignment = TextAlignmentOptions.Bottom;
+                LastNameplateTexts[player.PlayerId] = playerName;
+            }
         }
 
         if (!RoleList)
         {
             var pingTracker = Object.FindObjectOfType<PingTracker>(true);
             RoleList = Object.Instantiate(pingTracker.gameObject, instance.transform);
+            RoleList.GetComponent<PingTracker>().Destroy();
             RoleList.name = "RoleListText";
             var pos = RoleList.gameObject.GetComponent<AspectPosition>();
             pos.Alignment = AspectPosition.EdgeAlignments.LeftTop;
@@ -858,6 +338,9 @@ public static class HudManagerPatches
             RoleListTextComp.alignment = TextAlignmentOptions.TopLeft;
             RoleListTextComp.verticalAlignment = VerticalAlignmentOptions.Top;
             RoleListTextComp.fontSize = RoleListTextComp.fontSizeMin = RoleListTextComp.fontSizeMax = 3f;
+            RoleListTextComp.text = string.Empty;
+            _lastRoleListText = null;
+            _lastRoleListUpdateTime = 0f;
             RoleList.SetActive(false);
             var hoverComp = instance.gameObject.GetComponent<RoleListHoverComponent>()
                          ?? instance.gameObject.AddComponent<RoleListHoverComponent>();
@@ -865,129 +348,250 @@ public static class HudManagerPatches
         }
         else
         {
-            RoleList.SetActive(false);
-            if (roleAssignmentType is not RoleDistribution.RoleList && roleAssignmentType is not RoleDistribution.MinMaxList)
+            if (MiscUtils.CurrentGamemode() is TouGamemode.HideAndSeek or TouGamemode.Other || roleAssignmentType is not RoleDistribution.RoleList && roleAssignmentType is not RoleDistribution.MinMaxList && roleAssignmentType is not RoleDistribution.Draft)
             {
+                RoleList.SetActive(false);
                 return;
             }
 
-            var rolelistBuilder = new StringBuilder("<color=#FFD700>");
+            if (!DraftSidebarManager.IsActive &&
+                Time.time - _lastRoleListUpdateTime < RoleListUpdateInterval)
+            {
+                RoleList.SetActive(true);
+                return;
+            }
+
+            _lastRoleListUpdateTime = Time.time;
+            RoleListBuilder.Clear();
+            RoleListBuilder.Append("<color=#FFD700>");
             var players = GameData.Instance.PlayerCount - SpectatorRole.TrackedSpectators.Count;
-            var maxSlots = players < 15 ? players : 15;
 
             var list = OptionGroupSingleton<RoleOptions>.Instance;
+            var maxSlots = Math.Min(players, list.Slots.Count);
+            DisplayedRoleListSlots = maxSlots;
+
             switch (roleAssignmentType)
             {
                 case RoleDistribution.RoleList:
-                    rolelistBuilder.Append(RoleListPrefixText);
-                    rolelistBuilder.Append(StoredRoleList);
-                    rolelistBuilder.Append(":</color>\n");
+                    RoleListBuilder.Append(RoleListPrefixText);
+                    RoleListBuilder.Append(StoredRoleList);
+                    RoleListBuilder.Append(":</color>\n");
                     for (var i = 0; i < maxSlots; i++)
                     {
-                        var slotValue = i switch
-                        {
-                            0 => list.Slot1.Value,
-                            1 => list.Slot2.Value,
-                            2 => list.Slot3.Value,
-                            3 => list.Slot4.Value,
-                            4 => list.Slot5.Value,
-                            5 => list.Slot6.Value,
-                            6 => list.Slot7.Value,
-                            7 => list.Slot8.Value,
-                            8 => list.Slot9.Value,
-                            9 => list.Slot10.Value,
-                            10 => list.Slot11.Value,
-                            11 => list.Slot12.Value,
-                            12 => list.Slot13.Value,
-                            13 => list.Slot14.Value,
-                            14 => list.Slot15.Value,
-                            _ => (RoleListOption)(-1)
-                        };
+                        var slotValue = i >= list.Slots.Count
+                            ? (RoleListOption)(-1)
+                            : list.Slots[i];
 
-                        rolelistBuilder.AppendLine(GetRoleForSlot(slotValue));
+                        RoleListBuilder.AppendLine(GetRoleForSlot(slotValue));
                     }
 
+                    AppendExclusiveRoles(RoleListBuilder);
                     break;
                 case RoleDistribution.MinMaxList:
-                    rolelistBuilder.Append(StoredFactionList);
-                    rolelistBuilder.Append(":</color>\n");
-                    var minMaxData = new (string Label, float Min, float Max)[]
+                    RoleListBuilder.Append(StoredFactionList);
+                    RoleListBuilder.Append(":</color>\n");
+                    AppendMinMaxLine(list.MinNeutralBenign.Value, list.MaxNeutralBenign.Value, NeutralBenigns);
+                    AppendMinMaxLine(list.MinNeutralEvil.Value, list.MaxNeutralEvil.Value, NeutralEvils);
+                    AppendMinMaxLine(list.MinNeutralKiller.Value, list.MaxNeutralKiller.Value, NeutralKillers);
+                    AppendMinMaxLine(list.MinNeutralOutlier.Value, list.MaxNeutralOutlier.Value, NeutralOutliers);
+                    AppendExclusiveRoles(RoleListBuilder);
+                    break;
+                case RoleDistribution.Draft:
+                    if (!DraftSidebarManager.IsActive)
                     {
-                        (NeutralBenigns, list.MinNeutralBenign.Value, list.MaxNeutralBenign.Value),
-                        (NeutralEvils, list.MinNeutralEvil.Value, list.MaxNeutralEvil.Value),
-                        (NeutralKillers, list.MinNeutralKiller.Value, list.MaxNeutralKiller.Value),
-                        (NeutralOutliers, list.MinNeutralOutlier.Value, list.MaxNeutralOutlier.Value)
-                    };
-                    
-                    foreach (var (label, min, max) in minMaxData)
-                    {
-                        rolelistBuilder.Append(label);
-                        rolelistBuilder.Append(": ");
-                        rolelistBuilder.Append(min);
-                        rolelistBuilder.Append(' ');
-                        rolelistBuilder.Append(StoredMinimum);
-                        rolelistBuilder.Append(", ");
-                        rolelistBuilder.Append(max);
-                        rolelistBuilder.Append(' ');
-                        rolelistBuilder.AppendLine(StoredMaximum);
+                        var draftOpts = OptionGroupSingleton<RoleDraftRoleListOptions>.Instance;
+                        var draftCrewOpts = OptionGroupSingleton<RoleDraftCrewOptions>.Instance;
+                        var draftImpOpts = OptionGroupSingleton<RoleDraftImpOptions>.Instance;
+                        var draftNeutOpts = OptionGroupSingleton<RoleDraftNeutOptions>.Instance;
+                        RoleListBuilder.Append(StoredDraftTitle);
+                        RoleListBuilder.Append(":</color>\n");
+                        if (list.UseRoleListForPool)
+                        {
+                            for (var i = 0; i < maxSlots; i++)
+                            {
+                                var slotValue = i >= draftOpts.Slots.Count
+                                                ? (RoleListOption)(-1)
+                                                : draftOpts.Slots[i];
+
+                                RoleListBuilder.AppendLine(GetRoleForSlot(slotValue));
+                            }
+                        }
+                        else
+                        {
+                            var crewInvestigative = MiraLocaleManager.Get("CrewInvestigative.Colored");
+                            var crewKilling = MiraLocaleManager.Get("CrewKilling.Colored");
+                            var crewPower = MiraLocaleManager.Get("CrewPower.Colored");
+                            var crewProtective = MiraLocaleManager.Get("CrewProtective.Colored");
+                            var crewSupport = MiraLocaleManager.Get("CrewSupport.Colored");
+
+                            var impConcealing = MiraLocaleManager.Get("ImpConcealing.Colored");
+                            var impKilling = MiraLocaleManager.Get("ImpKilling.Colored");
+                            var impPower = MiraLocaleManager.Get("ImpPower.Colored");
+                            var impSupport = MiraLocaleManager.Get("ImpSupport.Colored");
+
+                            var neutralBenign = MiraLocaleManager.Get("NeutralBenign.Colored");
+                            var neutralEvil = MiraLocaleManager.Get("NeutralEvil.Colored");
+                            var neutralKilling = MiraLocaleManager.Get("NeutralKilling.Colored");
+                            var neutralOutlier = MiraLocaleManager.Get("NeutralOutlier.Colored");
+
+                            var impostors = MiraLocaleManager.Get("TouOptionAltruistKillerEnumImpostors");
+                            var neutrals = MiraLocaleManager.Get("TouOptionAltruistKillerEnumNeutrals");
+                            var none = MiraLocaleManager.Get("DraftNone");
+
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┣ {crewInvestigative}: {draftCrewOpts.MaxCrewInvestigative.Value} {StoredMaximum}");
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┣ {crewKilling}: {draftCrewOpts.MaxCrewKilling.Value} {StoredMaximum}");
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┣ {crewPower}: {draftCrewOpts.MaxCrewPower.Value} {StoredMaximum}");
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┣ {crewProtective}: {draftCrewOpts.MaxCrewProtective.Value} {StoredMaximum}");
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┗ {crewSupport}: {draftCrewOpts.MaxCrewSupport.Value} {StoredMaximum}");
+
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"{TownOfUsColors.ImpSoft.ToTextColor()}{impostors}</color>: {draftImpOpts.MaxImpostors.Value} {StoredMaximum}");
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┣ {impConcealing}: {draftImpOpts.MaxImpConcealing.Value} {StoredMaximum}");
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┣ {impKilling}: {draftImpOpts.MaxImpKilling.Value} {StoredMaximum}");
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┣ {impPower}: {draftImpOpts.MaxImpPower.Value} {StoredMaximum}");
+                            RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                $"┗ {impSupport}: {draftImpOpts.MaxImpSupport.Value} {StoredMaximum}");
+
+                            if (draftNeutOpts.MaxNeutrals > 0)
+                            {
+                                RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                    $"{TownOfUsColors.Neutral.ToTextColor()}{neutrals}</color>: {draftNeutOpts.MaxNeutrals.Value} {StoredMaximum}");
+                                RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                    $"┣ {neutralBenign}: {draftNeutOpts.MaxNeutBenign.Value} {StoredMaximum}");
+                                RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                    $"┣ {neutralEvil}: {draftNeutOpts.MaxNeutEvil.Value} {StoredMaximum}");
+                                RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                    $"┣ {neutralKilling}: {draftNeutOpts.MaxNeutKilling.Value} {StoredMaximum}");
+                                RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                    $"┗ {neutralOutlier}: {draftNeutOpts.MaxNeutOutlier.Value} {StoredMaximum}");
+                            }
+                            else
+                            {
+                                RoleListBuilder.AppendLine(TownOfUsPlugin.Culture,
+                                    $"{TownOfUsColors.Neutral.ToTextColor()}{neutrals}</color>: {none}");
+                            }
+                        }
+
+                        AppendExclusiveRoles(RoleListBuilder);
                     }
+                    else
+                    {
+                        DraftSidebarManager.DrawSidebar(RoleListTextComp);
+                        RoleList.SetActive(true);
+                        _lastRoleListText = null;
+                        return;
+                    }
+
                     break;
             }
 
-            if (!IsHoveringRoleList)
-                RoleListTextComp.text = rolelistBuilder.ToString();
+            var roleListText = RoleListBuilder.ToString();
+            if (!IsHoveringRoleList && _lastRoleListText != roleListText)
+            {
+                RoleListTextComp.text = roleListText;
+                _lastRoleListText = roleListText;
+            }
 
             RoleList.SetActive(true);
         }
     }
 
+    private static void AppendMinMaxLine(float min, float max, string label)
+    {
+        RoleListBuilder.Append(label);
+        RoleListBuilder.Append(": ");
+        RoleListBuilder.Append(min);
+        RoleListBuilder.Append(' ');
+        RoleListBuilder.Append(StoredMinimum);
+        RoleListBuilder.Append(", ");
+        RoleListBuilder.Append(max);
+        RoleListBuilder.Append(' ');
+        RoleListBuilder.AppendLine(StoredMaximum);
+    }
+
+    private static void AppendExclusiveRoles(StringBuilder builder)
+    {
+        var groups = MiscUtils.GetExclusiveRoleGroups();
+        if (groups.Count == 0)
+        {
+            return;
+        }
+
+        builder.Append("\n<color=#FFD700>");
+        builder.Append(StoredExclusiveRoles);
+        builder.Append(":</color>\n");
+        var linkIndex = 0;
+        foreach (var group in groups)
+        {
+            var names = new List<string>();
+            foreach (var role in group)
+            {
+                names.Add(FormatExclusiveRole(role, ref linkIndex));
+            }
+
+            builder.AppendLine(string.Join("<color=#696969> / </color>", names));
+        }
+    }
+
+    private static string FormatExclusiveRole(RoleBehaviour role, ref int linkIndex)
+    {
+        var name = $"{role.TeamColor.ToTextColor()}{role.GetRoleName()}</color>";
+        var isVanilla = Enum.IsDefined(role.Role);
+        if (!isVanilla && role is not IWikiDiscoverable && !SoftWikiEntries.RoleEntries.ContainsKey(role))
+        {
+            return name;
+        }
+
+        var linkId = isVanilla ? $"AmongUs.Roles.{role.Role}" : role.GetType().FullName;
+        return $"<link=\"{linkId}:{linkIndex++}\">{name}</link>";
+    }
+
     public static void CreateZoomButton(HudManager instance)
     {
-        if (!ZoomButton && UiTopRight && ExtraUiTopRight)
+        if (!ZoomButton && MiraHudHelper.UiTopRight && MiraHudHelper.ExtraUiTopRight)
         {
-            ZoomButton = Object.Instantiate(instance.MapButton.gameObject, ExtraUiTopRight.transform);
+            ZoomButton = Object.Instantiate(instance.MapButton.gameObject, MiraHudHelper.ExtraUiTopRight.transform);
             ZoomButton.GetComponent<PassiveButton>().OnClick = new Button.ButtonClickedEvent();
             ZoomButton.GetComponent<PassiveButton>().OnClick.AddListener(new Action(ButtonClickZoom));
             ZoomButton.name = "ZoomButton";
             var inactive = ZoomButton.transform.Find("Inactive");
-                inactive.GetComponent<SpriteRenderer>().sprite =
-                TouAssets.ZoomMinus.LoadAsset();
-                inactive.localPosition = new Vector3(0, 0.021f, -0.1f);
-                var active = ZoomButton.transform.Find("Active");
-                active.GetComponent<SpriteRenderer>().sprite =
-                TouAssets.ZoomMinusActive.LoadAsset();
-                active.localPosition = new Vector3(0, 0.021f, -0.1f);
+            inactive.GetComponent<SpriteRenderer>().sprite =
+            TouAssets.ZoomMinus;
+            inactive.localPosition = new Vector3(0, 0.021f, -0.1f);
+            var active = ZoomButton.transform.Find("Active");
+            active.GetComponent<SpriteRenderer>().sprite =
+            TouAssets.ZoomMinusActive;
+            active.localPosition = new Vector3(0, 0.021f, -0.1f);
             ZoomButton.GetComponentInChildren<AspectPosition>().Destroy();
+            MiraApiSettings.SetUpButtonPositions();
         }
     }
 
-    public static void UpdateSubmergedButtons(HudManager instance)
+    public static void UpdateSubmergedButtons(HudManager instance, IGhostRole ghost)
     {
         if (ModCompatibility.IsSubmerged())
         {
-            if (!SubmergedFloorButton && ExtraUiTopRight)
+            if (!HasAdjustedSubButton && MiraHudHelper.SubmergedFloorButton && MiraHudHelper.ExtraUiTopRight)
             {
-                var transform = instance.MapButton.transform.parent.Find(instance.MapButton.name + "(Clone)");
-                if (transform != null)
-                {
-                    SubmergedFloorButton = transform.gameObject;
-                    SubmergedFloorButton.transform.SetParent(ExtraUiTopRight.transform, false);
+                PassiveButton buttonBehavior = MiraHudHelper.SubmergedFloorButton.GetComponent<PassiveButton>();
+                buttonBehavior.OnClick.RemoveAllListeners();
+                buttonBehavior.OnClick = new Button.ButtonClickedEvent();
+                buttonBehavior.OnClick.AddListener(new Action(ChangeSubFloor));
 
-                    SubmergedFloorButtonRenderer =
-                        SubmergedFloorButton.transform.Find("Inactive").GetComponent<SpriteRenderer>();
-                    SubmergedFloorButtonRendererHover =
-                        SubmergedFloorButton.transform.Find("Active").GetComponent<SpriteRenderer>();
-                    PassiveButton buttonBehavior = SubmergedFloorButton.GetComponent<PassiveButton>();
-                    buttonBehavior.OnClick.RemoveAllListeners();
-                    buttonBehavior.OnClick = new Button.ButtonClickedEvent();
-                    buttonBehavior.OnClick.AddListener(new Action(ChangeSubFloor));
-
-                    TownOfUsLocalSettings.SetUpButtonPositions();
-                }
+                MiraApiSettings.SetUpButtonPositions();
+                HasAdjustedSubButton = true;
             }
-            if (SubmergedFloorButton && PlayerControl.LocalPlayer.Data.Role is IGhostRole ghost)
+            if (MiraHudHelper.SubmergedFloorButton)
             {
-                SubmergedFloorButton.SetActive(ghost.Caught);
+                MiraHudHelper.SubmergedFloorButton.SetActive(!ghost.GhostActive);
             }
         }
     }
@@ -997,104 +601,11 @@ public static class HudManagerPatches
         ModCompatibility.ChangeFloor(PlayerControl.LocalPlayer.transform.position.y <= -5);
     }
 
-    public static Vector3 BelowOptionPos = new Vector3(0.435f, 1.25f, 65f);
-    public static Vector2 FullTopPos = new Vector2(0.435f, 0.475f);
-    public static void CreateUiRow(HudManager instance)
-    {
-        if (!UiTopRight)
-        {
-            UiTopRight = instance.MapButton.transform.parent.gameObject;
-
-            UiGrid = UiTopRight.AddComponent<GridArrange>();
-            UiAspectPos = UiTopRight.AddComponent<AspectPosition>();
-
-            UiGrid.Alignment = GridArrange.StartAlign.Left;
-            UiGrid.CellSize = new Vector2(0.85f, 0.85f);
-            UiGrid.MaxColumns = 6;
-            UiAspectPos.Alignment = AspectPosition.EdgeAlignments.RightTop;
-            UiGrid.Start();
-            UiAspectPos.DistanceFromEdge = FullTopPos;
-            var mapButton = instance.MapButton.gameObject;
-            mapButton.GetComponent<AspectPosition>().Destroy();
-            var settingsButton = instance.SettingsButton;
-            settingsButton.GetComponent<AspectPosition>().Destroy();
-            var chatButton = instance.Chat.chatButton.gameObject;
-            ClonedChatButton = Object.Instantiate(chatButton, chatButton.transform.parent);
-            ClonedChatButton.SetActive(false);
-            instance.Chat.chatButtonAspectPosition = ClonedChatButton.GetComponent<AspectPosition>();
-            chatButton.GetComponent<AspectPosition>().Destroy();
-            var inactivePos = settingsButton.transform.GetChild(1).transform.localPosition;
-            var bg = settingsButton.transform.GetChild(2).gameObject;
-            var bgPos = bg.transform.localPosition;
-            var bgSprite = bg.GetComponent<SpriteRenderer>().sprite;
-            var activePos = settingsButton.transform.GetChild(3).transform.localPosition;
-            var selectedPos = settingsButton.transform.GetChild(4).transform.localPosition;
-            chatButton.transform.GetChild(2).transform.localPosition = inactivePos;
-            var chatBg = chatButton.transform.GetChild(3);
-            chatBg.transform.localPosition = bgPos;
-            chatBg.GetComponent<SpriteRenderer>().sprite = bgSprite;
-            chatButton.transform.GetChild(4).transform.localPosition = activePos;
-            chatButton.transform.GetChild(5).transform.localPosition = selectedPos;
-            var collider = chatButton.GetComponent<BoxCollider2D>();
-            collider.size = new Vector2(0.4354f, 0.4003f);
-            collider.offset = new Vector2(0.0025f, 0.0254f);
-            if (FriendsListManager.InstanceExists && !TutorialManager.InstanceExists)
-            {
-                var listButton = FriendsListManager.Instance.FriendsListButton.transform.GetChild(0);
-                listButton.transform.SetParent(UiTopRight.transform, false);
-                FriendsListManager.Instance.FriendsListButton = listButton.GetComponent<FriendsListButton>();
-                listButton.GetComponent<AspectPosition>().Destroy();
-                listButton.localPosition = new Vector3(0, 0, 0);
-            }
-            settingsButton.transform.SetAsLastSibling();
-            chatButton.transform.SetParent(UiTopRight.transform, false);
-            instance.Chat.chatButton = chatButton.GetComponent<PassiveButton>();
-            var iconContainer = new GameObject("iconContainer");
-            iconContainer.layer = LayerMask.NameToLayer("UI");
-            iconContainer.transform.SetParent(chatButton.transform, false);
-            iconContainer.transform.localPosition = new Vector3(0.1f, -0.1f, 0);
-            instance.Chat.chatNotifyDot.transform.SetParent(iconContainer.transform, false);
-            instance.Chat.chatNotifyDot = iconContainer.transform.GetChild(0).GetComponent<SpriteRenderer>();
-            TeamChatPatches.PublicChatDot = instance.Chat.chatNotifyDot;
-            UiAspectPos.updateAlways = true;
-        }
-
-        if (UiTopRight && UiGrid)
-        {
-            UiGrid.ArrangeChilds();
-        }
-    }
-    public static void CreateNewUiRow(HudManager instance)
-    {
-        if (!ExtraUiTopRight && UiTopRight)
-        {
-            ExtraUiTopRight = new GameObject("ExtraUiTopRight");
-            ExtraUiTopRight.transform.SetParent(instance.MapButton.transform.parent.parent, false);
-
-            ExtraUiGrid = ExtraUiTopRight.AddComponent<GridArrange>();
-            ExtraUiAspectPos = ExtraUiTopRight.AddComponent<AspectPosition>();
-
-            ExtraUiGrid.Alignment = GridArrange.StartAlign.Left;
-            ExtraUiGrid.CellSize = new Vector2(0.85f, 0.85f);
-            ExtraUiAspectPos.Alignment = AspectPosition.EdgeAlignments.RightTop;
-            ExtraUiAspectPos.DistanceFromEdge = BelowOptionPos;
-            ExtraUiGrid.Start();
-            ExtraUiAspectPos.updateAlways = true;
-        }
-
-        if (ExtraUiTopRight && ExtraUiGrid)
-        {
-            var isChatButtonVisible = HudManager.Instance.Chat.isActiveAndEnabled;
-            instance.Chat.chatButton.gameObject.SetActive(isChatButtonVisible);
-            ExtraUiGrid.ArrangeChilds();
-        }
-    }
-
     public static void CreateWikiButton(HudManager instance)
     {
-        if (!WikiButton && UiTopRight && ExtraUiTopRight)
+        if (!WikiButton && MiraHudHelper.UiTopRight && MiraHudHelper.ExtraUiTopRight && MiraHudHelper.VanillaMatchInfoButton)
         {
-            WikiButton = Object.Instantiate(instance.MapButton.gameObject, ExtraUiTopRight.transform);
+            WikiButton = Object.Instantiate(instance.MapButton.gameObject, MiraHudHelper.ExtraUiTopRight.transform);
             WikiButton.name = "WikiButton";
             WikiButton.GetComponent<PassiveButton>().OnClick = new Button.ButtonClickedEvent();
             WikiButton.GetComponent<PassiveButton>().OnClick.AddListener((UnityAction)(() =>
@@ -1109,90 +620,58 @@ public static class HudManagerPatches
 
             var inactive = WikiButton.transform.Find("Inactive");
             inactive.GetComponent<SpriteRenderer>().sprite =
-                TouAssets.WikiButton.LoadAsset();
+                TouAssets.WikiButton;
             inactive.localPosition = new Vector3(0, 0.021f, -0.1f);
             var active = WikiButton.transform.Find("Active");
             active.GetComponent<SpriteRenderer>().sprite =
-                TouAssets.WikiButtonActive.LoadAsset();
+                TouAssets.WikiButtonActive;
             active.localPosition = new Vector3(0, 0.021f, -0.1f);
 
             WikiButton.GetComponentInChildren<AspectPosition>().Destroy();
+            OldVanillaWikiButton = MiraHudHelper.VanillaMatchInfoButton;
+            MiraHudHelper.VanillaMatchInfoButton = null!;
+            MiraApiSettings.SetUpButtonPositions();
         }
 
         if (WikiButton)
         {
-            WikiButton.SetActive(!Minigame.Instance || Minigame.Instance is IngameWikiMinigame);
+            WikiButton.SetActive(!UseVanillaWiki && !ShouldBlockWikiMenu);
         }
-    }
 
-    public static void AdjustModifierTab(HudManager instance)
-    {
-        if (!ModifierDisplayObject && UiTopRight && ExtraUiTopRight && ModifierDisplayComponent.Instance)
+        if (OldVanillaWikiButton)
         {
-            ModifierDisplayObject = ModifierDisplayComponent.Instance?.gameObject ?? null!;
-            ModifierDisplayOnRight = !LocalSettingsTabSingleton<MiraApiSettings>.Instance.ModifiersHudLeftSide.Value;
-            if (ModifierDisplayOnRight)
-            {
-                ModifierDisplayObject.transform.SetParent(ExtraUiTopRight.transform, false);
-                ModifierDisplayObject.GetComponent<AspectPosition>().Destroy();
-                ModifierDisplayObject.transform.GetChild(0).localPosition = new Vector3(-1.1757f, -2.1633f, -80f);
-                ModifierDisplayObject.transform.GetChild(1).localPosition = new Vector3(-0.45f, 0.3f, -80f);
-            }
-            TownOfUsLocalSettings.SetUpButtonPositions();
+            OldVanillaWikiButton.SetActive(UseVanillaWiki && !ShouldBlockWikiMenu);
         }
-    }
-
-    [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
-    [HarmonyPostfix]
-    public static void HudManagerUpdatePatch(HudManager __instance)
-    {
-        if (!PlayerControl.LocalPlayer || !PlayerControl.LocalPlayer.Data)
-        {
-            return;
-        }
-
-        CreateUiRow(__instance);
-        CreateNewUiRow(__instance);
-
-        CreateWikiButton(__instance);
-        CreateZoomButton(__instance);
-        AdjustModifierTab(__instance);
-
-        UpdateRoleList(__instance);
-        UpdateTeamChat();
-
-        if (CanZoom)
-        {
-            CheckForScrollZoom();
-        }
-
-        if (PlayerControl.LocalPlayer.Data.Role == null ||
-            !ShipStatus.Instance ||
-            (AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started &&
-             !TutorialManager.InstanceExists))
-        {
-            return;
-        }
-        
-        UpdateCamouflageComms();
-        UpdateRoleNameText();
-        UpdateSubmergedButtons(__instance);
     }
 
     public static bool CanZoom =>
         ((PlayerControl.LocalPlayer.DiedOtherRound() &&
           (PlayerControl.LocalPlayer.Data.Role is IGhostRole { Caught: true } ||
            PlayerControl.LocalPlayer.Data.Role is not IGhostRole)) ||
-         (TutorialManager.InstanceExists && LocalSettingsTabSingleton<TownOfUsLocalMiscSettings>.Instance.ZoomingInPractice.Value) ||
-         (GameStartManager.InstanceExists && LocalSettingsTabSingleton<TownOfUsLocalMiscSettings>.Instance.ZoomingInLobby.Value)) && !(HudManager.Instance.GameMenu.IsOpen ||
-                                                 HudManager.Instance.Chat.IsOpenOrOpening ||
-                                                 MeetingHud.Instance || Minigame.Instance ||
-                                                 PlayerCustomizationMenu.Instance ||
-                                                 FriendsListUI.Instance && FriendsListUI.Instance.IsOpen ||
-                                                 GameStartManager.InstanceExists &&
-                                                 (GameStartManager.Instance.RulesViewPanel &&
-                                                  GameStartManager.Instance.RulesViewPanel.active ||
-                                                  GameSettingMenu.Instance));
+         (TutorialManager.InstanceExists &&
+          LocalSettingsTabSingleton<TouLocalTabPractice>.Instance.ZoomingInPractice.Value) ||
+         (GameStartManager.InstanceExists &&
+          LocalSettingsTabSingleton<TouLocalTabPractice>.Instance.ZoomingInLobby.Value)) &&
+        !(DraftManager.IsDraftActive || IsAnyMenuOpen);
+
+    public static bool IsAnyMenuOpen =>
+        HudManager.Instance.GameMenu.IsOpen ||
+        HudManager.Instance.Chat.IsOpenOrOpening ||
+        MeetingHud.Instance || Minigame.Instance ||
+        PlayerCustomizationMenu.Instance ||
+        FriendsListUI.Instance && FriendsListUI.Instance.IsOpen ||
+        MatchInfoGuide.Instance && MatchInfoGuide.Instance.IsActive ||
+        GameStartManager.InstanceExists &&
+        (GameStartManager.Instance.RulesViewPanel &&
+         GameStartManager.Instance.RulesViewPanel.active ||
+         GameSettingMenu.Instance) ||
+        AchievementsAPIHelper.HasOpenMenu();
+
+    public static bool ShouldBlockWikiMenu =>
+        !(Minigame.Instance is IngameWikiMinigame || !Minigame.Instance) ||
+        PlayerCustomizationMenu.Instance ||
+        GameSettingMenu.Instance ||
+        AchievementsAPIHelper.HasOpenMenu();
 
     private static bool _registeredSoftModifiers;
     public static string StoredTasksText { get; private set; } = "Tasks";
@@ -1200,13 +679,15 @@ public static class HudManagerPatches
     public static string StoredSpectatingLocale { get; private set; } = "Spectator";
     public static string StoredRoleList { get; private set; } = "Set Role List";
     public static string StoredFactionList { get; private set; } = "Neutral Faction List";
+    public static string StoredExclusiveRoles { get; private set; } = "Can't Spawn Together";
     public static string NeutralBenigns { get; private set; } = "Neutral Benigns";
     public static string NeutralEvils { get; private set; } = "Neutral Evils";
     public static string NeutralOutliers { get; private set; } = "Neutral Outliers";
     public static string NeutralKillers { get; private set; } = "Neutral Killers";
     public static string StoredMinimum { get; private set; } = "Min";
     public static string StoredMaximum { get; private set; } = "Max";
-    internal static List<string> StoredRoleBuckets =
+    public static string StoredDraftTitle { get; private set; } = "Draft Mode";
+    public static readonly List<string> StoredRoleBuckets =
     [
         "CrewInvestigative",
         "CrewKilling",
@@ -1246,20 +727,27 @@ public static class HudManagerPatches
     [HarmonyPostfix]
     public static void HudManagerStartPatch(HudManager __instance)
     {
+        __instance.gameObject.AddComponent<HudManagerHelper>();
+        RoleNameStyle = LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance.RoleNameStyle.Value;
+        UseVanillaWiki = LocalSettingsTabSingleton<TouLocalTabButtons>.Instance.UseVanillaRoleGuide.Value;
+        PlayerNameProgress = LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance.DisplayPlayerProgress.Value;
+        IconOnRoleName = LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance.ShowRoleIcons.Value;
         StoredHostLocale = TranslationController.Instance.GetString(StringNames.HostNounEmpty);
         StoredTasksText = TranslationController.Instance.GetString(StringNames.Tasks);
-        StoredSpectatingLocale = TouLocale.Get("TouRoleSpectator");
-        StoredRoleList = TouLocale.Get("SetRoleList");
-        StoredFactionList = TouLocale.Get("NeutralFactionList");
+        StoredSpectatingLocale = MiraLocaleManager.Get("TownOfUsMira.Role.Spectator");
+        StoredRoleList = MiraLocaleManager.Get("SetRoleList");
+        StoredFactionList = MiraLocaleManager.Get("NeutralFactionList");
+        StoredExclusiveRoles = MiraLocaleManager.Get("ExclusiveRolesList");
+        StoredDraftTitle = MiraLocaleManager.Get("StoredDraftTitle");
         List<string> lists =
         [
-            TouLocale.Get("NeutralBenigns"),
-            TouLocale.Get("NeutralEvils"),
-            TouLocale.Get("NeutralOutliers"),
-            TouLocale.Get("NeutralKillers")
+            MiraLocaleManager.Get("NeutralBenigns"),
+            MiraLocaleManager.Get("NeutralEvils"),
+            MiraLocaleManager.Get("NeutralOutliers"),
+            MiraLocaleManager.Get("NeutralKillers")
         ];
         List<string> listsNew = [];
-        var neutKeyword = TouLocale.Get("NeutralKeyword");
+        var neutKeyword = MiraLocaleManager.Get("MiraApi.RoleTeam.Neutral");
         foreach (var alignment in lists)
         {
             var text = alignment;
@@ -1279,37 +767,33 @@ public static class HudManagerPatches
         NeutralEvils = listsNew[1];
         NeutralOutliers = listsNew[2];
         NeutralKillers = listsNew[3];
-        StoredMinimum = TouLocale.Get("MinimumShort");
-        StoredMaximum = TouLocale.Get("MaximumShort");
-        List<string> localizedRoleList = [];
-        foreach (var bucket in StoredRoleBuckets)
+        StoredMinimum = MiraLocaleManager.Get("MinimumShort");
+        StoredMaximum = MiraLocaleManager.Get("MaximumShort");
+        StoredRoleBuckets.Clear();
+        foreach (var bucket in RoleOptions.OptionStrings)
         {
-            localizedRoleList.Add(MiscUtils.GetParsedRoleBucket(bucket));
+            StoredRoleBuckets.Add(MiraLocaleManager.Get(bucket));
         }
-
-        RoleOptions.OptionStrings = localizedRoleList.ToArray();
         if (!_registeredSoftModifiers)
         {
             var modifiers = MiscUtils.AllModifiers.Where(x =>
                 x.ParentMod != MiraPluginManager.GetPluginByGuid("auavengers.tou.mira") && x is GameModifier &&
-                x is not IWikiDiscoverable);
+                x is not IWikiDiscoverable).ToList();
             foreach (var modifier in modifiers)
             {
                 SoftWikiEntries.RegisterModifierEntry(modifier);
+                MiscUtils.AllOverallWikiModifiers = MiscUtils.AllOverallWikiModifiers.AddItem(modifier);
             }
 
             _registeredSoftModifiers = true;
         }
-
-        MiraApiSettings.OldButtonScaleFactor =
-            LocalSettingsTabSingleton<MiraApiSettings>.Instance.ButtonUIFactorSlider.Value;
 
         TownOfUsColors.UseBasic = false;
         BucketTooltipData.AllRoles.Clear();
         foreach (var pair in TooltipAlignments)
         {
             var allRoles = MiscUtils.GetRegisteredRoles(pair.Value).ToList();
-            BucketTooltipData.RoleEntry[] roleEntry = Array.Empty<BucketTooltipData.RoleEntry>();
+            BucketTooltipData.RoleEntry[] roleEntry = [];
             foreach (var role in allRoles)
             {
                 if (role.Role is RoleTypes.CrewmateGhost or RoleTypes.ImpostorGhost ||
@@ -1318,17 +802,13 @@ public static class HudManagerPatches
                     continue;
                 }
                 // Warning($"Adding: {role.GetRoleName()}, {role.Role}, {role.GetNamespace()}");
-                roleEntry = roleEntry.AddToArray(new(role.GetRoleName(), role.Role, role.GetNamespace(), role.TeamColor));
+                roleEntry = roleEntry.AddToArray(new(role.GetRoleName(), role.Role, role.GetNamespace(false), role.TeamColor));
             }
             BucketTooltipData.AllRoles.Add(pair.Key, roleEntry);
         }
 
-        TownOfUsColors.UseBasic = LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance
+        TownOfUsColors.UseBasic = LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance
             .UseCrewmateTeamColorToggle.Value;
-        
-        TownOfUsLocalSettings.OldButtonScaleFactor =
-            LocalSettingsTabSingleton<TownOfUsLocalSettings>.Instance.ButtonUIFactorSlider.Value;
-        Coroutines.Start(TownOfUsLocalSettings.CoResizeSettingsUI());
     }
 
     internal static readonly Dictionary<RoleListOption, RoleAlignment> TooltipAlignments = new()
@@ -1338,7 +818,7 @@ public static class HudManagerPatches
         { RoleListOption.CrewProtective, RoleAlignment.CrewmateProtective },
         { RoleListOption.CrewPower, RoleAlignment.CrewmatePower },
         { RoleListOption.CrewSupport, RoleAlignment.CrewmateSupport },
-                
+
         { RoleListOption.NeutBenign, RoleAlignment.NeutralBenign },
         { RoleListOption.NeutEvil, RoleAlignment.NeutralEvil },
         { RoleListOption.NeutKilling, RoleAlignment.NeutralKilling },
@@ -1350,17 +830,27 @@ public static class HudManagerPatches
         { RoleListOption.ImpSupport, RoleAlignment.ImpostorSupport },
     };
 
-    public static string GetNamespace(this RoleBehaviour role)
+    public static string GetNamespace(this RoleBehaviour role, bool useHyphens)
     {
-        if (role is ICustomRole customRole)
-        {
-            return customRole.GetType().FullName!;
-        }
-
         var text = role.GetType().FullName!;
         if (Enum.IsDefined(role.Role))
         {
-            text = $"AmongUs.Roles.{role.Role.ToString()}";
+            text = $"AmongUs.Roles.{role.Role}";
+        }
+        if (useHyphens)
+        {
+            text = text.Replace('.', '-');
+        }
+
+        return text;
+    }
+
+    public static string GetNamespace(this BaseModifier modifier, bool useHyphens)
+    {
+        var text = modifier.GetType().FullName!;
+        if (useHyphens)
+        {
+            text = text.Replace('.', '-');
         }
 
         return text;

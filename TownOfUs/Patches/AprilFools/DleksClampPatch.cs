@@ -1,8 +1,10 @@
 ﻿using HarmonyLib;
 
 namespace TownOfUs.Patches.AprilFools;
-// Taken from https://github.com/Tommy-XL/Unlock-dlekS-ehT/blob/main/Patches/AutoSelectDleksPatch.cs
-[HarmonyPatch(typeof(StringOption), nameof(StringOption.Start))]
+/// <remakrs>
+/// Taken from <see href="https://github.com/Tommy-XL/Unlock-dlekS-ehT/blob/main/Patches/AutoSelectDleksPatch.cs"/>
+/// </remakrs>
+[HarmonyPatch(typeof(StringOption), nameof(StringOption.Initialize))]
 public static class DleksClampPatch
 {
     [HarmonyPostfix]

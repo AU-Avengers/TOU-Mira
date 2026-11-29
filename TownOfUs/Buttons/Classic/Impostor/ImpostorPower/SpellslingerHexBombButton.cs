@@ -1,4 +1,3 @@
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Modules.Components;
 using TownOfUs.Roles.Impostor;
 using UnityEngine;
@@ -7,7 +6,7 @@ namespace TownOfUs.Buttons.Impostor;
 
 public sealed class SpellslingerHexBombButton : TownOfUsRoleButton<SpellslingerRole>
 {
-    public override string Name => TouLocale.GetParsed("TouRoleSpellslingerHexBomb", "Hex Bomb");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.SpellslingerHexBomb", "Hex Bomb");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Impostor;
     public override float Cooldown => 0.001f;
@@ -31,10 +30,7 @@ public sealed class SpellslingerHexBombButton : TownOfUsRoleButton<SpellslingerR
         if (ShipStatus.Instance.Systems.ContainsKey(SystemTypes.LifeSupp))
         {
             var lifeSuppSystemType = ShipStatus.Instance.Systems[SystemTypes.LifeSupp].Cast<LifeSuppSystemType>();
-            if (lifeSuppSystemType != null)
-            {
-                lifeSuppSystemType.Countdown = 10000f;
-            }
+            lifeSuppSystemType?.Countdown = 10000f;
         }
 
         foreach (var systemType2 in ShipStatus.Instance.Systems.Values)
@@ -47,7 +43,7 @@ public sealed class SpellslingerHexBombButton : TownOfUsRoleButton<SpellslingerR
 
             sabo.ClearSabotage();
         }
-        
+
         ShipStatus.Instance.RpcUpdateSystem(SystemTypes.Sabotage, HexBombSabotageSystem.SabotageId);
     }
 }

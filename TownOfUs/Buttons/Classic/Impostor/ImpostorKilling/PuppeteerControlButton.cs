@@ -1,6 +1,5 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
-using MiraAPI.Utilities.Assets;
 using MiraAPI.Hud;
 using MiraAPI.Utilities;
 using Reactor.Utilities;
@@ -16,14 +15,14 @@ namespace TownOfUs.Buttons.Impostor;
 
 public sealed class PuppeteerControlButton : TownOfUsRoleButton<PuppeteerRole>, IDiseaseableButton
 {
-    public override string Name => TouLocale.GetParsed("TouRolePuppeteerControl", "Control");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.PuppeteerControl", "Control");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Impostor;
     public override float Cooldown =>
         Math.Clamp(OptionGroupSingleton<PuppeteerOptions>.Instance.ControlCooldown.Value + MapCooldown, 5f, 120f);
     public override float EffectDuration =>
         OptionGroupSingleton<PuppeteerOptions>.Instance.ControlDuration.Value;
-    public override int MaxUses => (int)OptionGroupSingleton<PuppeteerOptions>.Instance.ControlUses.Value;
+    public override int MaxUses => OptionGroupSingleton<PuppeteerOptions>.Instance.ControlUses;
     public int ExtraUses { get; set; }
     public override LoadableAsset<Sprite> Sprite => TouImpAssets.ControlSprite;
     private static PuppeteerKillButton KillButton => CustomButtonSingleton<PuppeteerKillButton>.Instance;
@@ -36,10 +35,9 @@ public sealed class PuppeteerControlButton : TownOfUsRoleButton<PuppeteerRole>, 
     public override void FixedUpdateHandler(PlayerControl playerControl)
     {
         TimerPaused = false;
-        if (PlayerControl.LocalPlayer?.Data?.Role is PuppeteerRole pr &&
-            pr.Controlled != null &&
-            PuppeteerControlState.IsControlled(pr.Controlled.PlayerId, out _) &&
-            PuppeteerControlState.IsInInitialGrace(pr.Controlled.PlayerId))
+        if (PlayerControl.LocalPlayer?.Data?.Role is PuppeteerRole { Controlled.PlayerId: var controlledId } &&
+            PuppeteerControlState.IsControlled(controlledId, out _) &&
+            PuppeteerControlState.IsInInitialGrace(controlledId))
         {
             TimerPaused = true;
         }
@@ -55,24 +53,24 @@ public sealed class PuppeteerControlButton : TownOfUsRoleButton<PuppeteerRole>, 
 
     public override bool CanUse()
     {
-        if (PlayerControl.LocalPlayer.Data?.Role is not PuppeteerRole pr)
+        if (PlayerControl.LocalPlayer.Data?.Role is not PuppeteerRole { Controlled: var controlled })
         {
             return false;
         }
 
-        if (pr.Controlled != null)
+        if (controlled != null)
         {
-            if (pr.Controlled.Data == null ||
-                pr.Controlled.HasDied() ||
-                pr.Controlled.Data.Disconnected ||
-                !PuppeteerControlState.IsControlled(pr.Controlled.PlayerId, out _))
+            if (controlled.Data == null ||
+                controlled.HasDied() ||
+                controlled.Data.Disconnected ||
+                !PuppeteerControlState.IsControlled(controlled.PlayerId, out _))
             {
-                PuppeteerRole.RpcPuppeteerEndControl(PlayerControl.LocalPlayer, pr.Controlled);
+                PuppeteerRole.RpcPuppeteerEndControl(PlayerControl.LocalPlayer, controlled, controlled.transform.position);
                 return false;
             }
             return base.CanUse();
         }
-        
+
         if (TimeLordRewindSystem.IsRewinding)
         {
             return false;
@@ -89,7 +87,7 @@ public sealed class PuppeteerControlButton : TownOfUsRoleButton<PuppeteerRole>, 
         }
 
         if (!PlayerControl.LocalPlayer.CanMove ||
-            PlayerControl.LocalPlayer.GetModifiers<DisabledModifier>().Any(x => !x.CanUseAbilities))
+            PlayerControl.LocalPlayer.HasModifier<DisabledModifier>(x => !x.CanUseAbilities))
         {
             return false;
         }
@@ -117,26 +115,25 @@ public sealed class PuppeteerControlButton : TownOfUsRoleButton<PuppeteerRole>, 
     protected override void OnClick()
     {
         Info("Checking control button");
-        if (PlayerControl.LocalPlayer.Data?.Role is not PuppeteerRole pr)
+        if (PlayerControl.LocalPlayer.Data?.Role is not PuppeteerRole { Controlled: var controlled })
         {
             return;
         }
         Info("Role is valid");
-        if (pr.Controlled == null)
+        if (controlled == null)
         {
             Info("No player is being controlled, opening menu.");
             var playerMenu = CustomPlayerMenu.Create();
-            playerMenu.transform.FindChild("PhoneUI").GetChild(0).GetComponent<SpriteRenderer>().material =
+            playerMenu.PhoneUI.GetChild(0).GetComponent<SpriteRenderer>().material =
                 PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
-            playerMenu.transform.FindChild("PhoneUI").GetChild(1).GetComponent<SpriteRenderer>().material =
+            playerMenu.PhoneUI.GetChild(1).GetComponent<SpriteRenderer>().material =
                 PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
 
             playerMenu.Begin(
                 plr => !plr.HasDied() && !plr.AmOwner &&
                        !plr.IsInTargetingAnimState() &&
-                       !plr.GetModifiers<BaseModifier>().Any(x => x is IUncontrollable) &&
-                       ((plr.TryGetModifier<DisabledModifier>(out var mod) && mod.CanBeInteractedWith &&
-                         mod.IsConsideredAlive) ||
+                       !plr.HasModifierOfType<IUncontrollable>() &&
+                       (plr.HasModifier<DisabledModifier>(mod => mod.CanBeInteractedWith && mod.IsConsideredAlive) ||
                         !plr.HasModifier<DisabledModifier>()),
                 plr =>
                 {
@@ -148,9 +145,14 @@ public sealed class PuppeteerControlButton : TownOfUsRoleButton<PuppeteerRole>, 
 
                     if (plr.IsInTargetingAnimState())
                     {
+                        var notificationText = MiraLocaleManager.Get(
+                                "TownOfUsMira.Role.PuppeteerTargetInAnimation",
+                                "<player> is currently in an animation (ladder/zipline/platform/vent), please wait.")
+                            .Replace("<player>", plr.CachedPlayerData.PlayerName);
+
                         var notif = Helpers.CreateAndShowNotification(
-                            $"<b>{plr.CachedPlayerData.PlayerName} is currently in an animation (ladder/zipline/platform/vent), please wait.</b>",
-                            Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Puppeteer.LoadAsset());
+                            $"<b>{notificationText}</b>",
+                            Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Puppeteer);
                         notif.Text.SetOutlineThickness(0.35f);
                         return;
                     }

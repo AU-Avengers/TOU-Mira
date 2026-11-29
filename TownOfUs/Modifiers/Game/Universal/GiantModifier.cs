@@ -1,5 +1,4 @@
 ﻿using MiraAPI.GameOptions;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Options.Modifiers;
 using TownOfUs.Options.Modifiers.Universal;
 using TownOfUs.Utilities.Appearances;
@@ -9,8 +8,12 @@ namespace TownOfUs.Modifiers.Game.Universal;
 
 public sealed class GiantModifier : UniversalGameModifier, IWikiDiscoverable, IVisualAppearance
 {
-    public override string LocaleKey => "Giant";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Giant,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Giant,
+            "TouMira.Modifier.Universal.Giant", 1.45f));
+    public override string IdPart => "Giant";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.Giant;
 
     public override ModifierFaction FactionType => ModifierFaction.UniversalVisibility;
@@ -26,13 +29,13 @@ public sealed class GiantModifier : UniversalGameModifier, IWikiDiscoverable, IV
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription").Replace("<giantSpeed>",
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription").Replace("<giantSpeed>",
             $"{Math.Round(OptionGroupSingleton<GiantOptions>.Instance.GiantSpeed, 2)}");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription").Replace("<giantSpeed>",
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription").Replace("<giantSpeed>",
                    $"{Math.Round(OptionGroupSingleton<GiantOptions>.Instance.GiantSpeed, 2)}") +
                MiscUtils.AppendOptionsText(GetType());
     }
@@ -41,12 +44,12 @@ public sealed class GiantModifier : UniversalGameModifier, IWikiDiscoverable, IV
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.GiantChance;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.GiantChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.GiantAmount;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.GiantAmount;
     }
 
     public override void OnActivate()

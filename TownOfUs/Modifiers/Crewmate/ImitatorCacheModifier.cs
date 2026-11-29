@@ -17,21 +17,27 @@ namespace TownOfUs.Modifiers.Crewmate;
 
 public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinuesGame
 {
+    public bool CanDisplayForRole(RoleBehaviour role)
+    {
+        return !role.IsDead && role.Role != CachedRole.Role;
+    }
+
     public bool ContinuesGame =>
-        !Player.HasDied() && Player.IsCrewmate() && (MiscUtils.NKillersAliveCount > 0 || MiscUtils.ImpAliveCount > 0) && MiscUtils.CrewKillersAliveCount == 0 && PlayerControl.AllPlayerControls.ToArray().Any(x =>
-            x.Data.IsDead && x.GetRoleWhenAlive() is ITouCrewRole crewRole && crewRole.IsPowerCrew) &&
+        !Player.HasDied() && Player.IsCrewmate() && (MiscUtils.NKillersAliveCount > 0 || MiscUtils.ImpAliveCount > 0) &&
+        MiscUtils.CrewKillersAliveCount == 0 && PlayerControl.AllPlayerControls.Any(x =>
+            x.Data.IsDead && x.GetRoleWhenAlive() is ITouCrewRole { IsPowerCrew: true }) &&
         Helpers.GetAlivePlayers().Count > 1;
     private MeetingMenu? _meetingMenu;
     private NetworkedPlayerInfo? _selectedPlr;
     public override string ModifierName => "Imitator";
-    public string CachedRoleName => TouLocale.Get($"TouRoleImitatorShortName");
+    public string CachedRoleName => MiraLocaleManager.Get($"TownOfUsMira.Role.ImitatorShortName");
     public override bool HideOnUi => true;
     public bool ShowCurrentRoleFirst => true;
 
     public bool Visible => Player.AmOwner || PlayerControl.LocalPlayer.HasDied() ||
                            FairyRole.FairySeesRoleVisibilityFlag(Player);
 
-    public CacheRoleGuess GuessMode => (CacheRoleGuess)OptionGroupSingleton<ImitatorOptions>.Instance.ImitatorGuess.Value;
+    public CacheRoleGuess GuessMode => OptionGroupSingleton<ImitatorOptions>.Instance.ImitatorGuess;
 
     public RoleBehaviour CachedRole => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<ImitatorRole>());
 
@@ -41,12 +47,14 @@ public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinue
 
         if (Player.AmOwner)
         {
+            Warning($"Player is imitator, granting cache modifier.");
+            var classic = LegacyAssets.IsLegacy;
             _meetingMenu = new MeetingMenu(
                 Player.Data.Role,
                 Click,
                 MeetingAbilityType.Toggle,
-                TouAssets.ImitateSelectSprite,
-                TouAssets.ImitateDeselectSprite,
+                classic ? LegacyAssets.ImitateSelectSprite : TouAssets.ImitateSelectSprite,
+                classic ? LegacyAssets.ImitateDeselectSprite : TouAssets.ImitateDeselectSprite,
                 IsExempt,
                 Color.white)
             {
@@ -59,21 +67,21 @@ public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinue
     {
         if (Player.HasDied() && Player.AmOwner)
         {
-            ModifierUtils.GetActiveModifiers<ImitatedRevealedModifier>().Do(x => x.Player.RemoveModifier(x));
+            ModifierUtils.GetActiveModifiers<ImitatedRevealedModifier>().Do(x => x.RemoveSelf());
         }
         if (!Player.IsCrewmate())
         {
             var text = "Removed Imitator Cache Modifier On Meeting Start";
             MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, text);
 
-            ModifierComponent?.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
-
-        if (Player.AmOwner)
+        var meeting = MeetingHud.Instance;
+        if (Player.AmOwner && meeting != null)
         {
             // _selectedPlr = null;
-            _meetingMenu!.GenButtons(MeetingHud.Instance,
+            _meetingMenu!.GenButtons(meeting,
                 Player.AmOwner && !Player.HasDied() && !Player.HasModifier<JailedModifier>());
             if (_selectedPlr != null)
             {
@@ -92,6 +100,10 @@ public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinue
 
     public override void OnDeactivate()
     {
+        if (Player.AmOwner)
+        {
+            Warning($"Player is no longer imitator, removing cache modifier.");
+        }
         _selectedPlr = null;
 
         if (Player.AmOwner && _meetingMenu != null)
@@ -103,12 +115,12 @@ public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinue
 
     public void Click(PlayerVoteArea voteArea, MeetingHud __)
     {
-        var player = GameData.Instance.GetPlayerById(voteArea.TargetPlayerId);
+        var player = GameData.Instance.GetPlayerById(voteArea.PlayerId);
 
         if (_selectedPlr == player)
         {
             _selectedPlr = null;
-            _meetingMenu!.Actives[voteArea.TargetPlayerId] = false;
+            _meetingMenu!.Actives[voteArea.PlayerId] = false;
             return;
         }
 
@@ -118,22 +130,22 @@ public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinue
             _selectedPlr = null;
         }
 
-        _meetingMenu!.Actives[voteArea.TargetPlayerId] = true;
+        _meetingMenu!.Actives[voteArea.PlayerId] = true;
         _selectedPlr = player;
     }
 
     private bool IsExempt(PlayerVoteArea voteArea)
     {
-        var player = GameData.Instance.GetPlayerById(voteArea.TargetPlayerId);
+        var player = GameData.Instance.GetPlayerById(voteArea.PlayerId);
         var opts = OptionGroupSingleton<ImitatorOptions>.Instance;
-        if (Player.Data.IsDead || player == null || player.Object == null || voteArea.TargetPlayerId == Player.PlayerId || player.Object.Data.Disconnected || !voteArea.AmDead)
+        if (Player.Data.IsDead || player == null || player.Object == null || voteArea.PlayerId == Player.PlayerId || player.Object.Data.Disconnected || !voteArea.AmDead)
         {
             return true;
         }
         var playerRole = player.Object.GetRoleWhenAlive();
         var playerRoleId = playerRole.Role;
-        var crewRole = (playerRole is ICrewVariant crewVariant) ? crewVariant.CrewVariant : playerRole;
-        var otherPlayersWithPowerRole = PlayerControl.AllPlayerControls.ToArray().Count(x => x.Data.Role.Role == playerRoleId && x != player.Object && !x.AmOwner) > 1;
+        var crewRole = playerRole is ICrewVariant { CrewVariant: var crewVariant } ? crewVariant : playerRole;
+        var otherPlayersWithPowerRole = PlayerControl.AllPlayerControls.Count(x => x.Data.Role.Role == playerRoleId && x != player.Object && !x.AmOwner) > 1;
         var otherImitatorsExist = Helpers.GetAlivePlayers()
             .Any(x => x.HasModifier<ImitatorCacheModifier>() && x.IsCrewmate() && !x.AmOwner);
 
@@ -155,7 +167,7 @@ public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinue
         {
             return true;
         }
-        
+
         if (playerRole is MayorRole || playerRole is PoliticianRole || playerRole is MonarchRole || playerRole is TimeLordRole)
         {
             return true;
@@ -181,7 +193,7 @@ public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinue
             var text = "Removed Imitator Cache Modifier On Attempt To Update Role";
             MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, text);
 
-            ModifierComponent?.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 
@@ -203,9 +215,9 @@ public sealed class ImitatorCacheModifier : BaseModifier, ICachedRole, IContinue
         }
 
         var roleWhenAlive = _selectedPlr.Object.GetRoleWhenAlive();
-        if (roleWhenAlive is ICrewVariant crewType)
+        if (roleWhenAlive is ICrewVariant { CrewVariant: var crewVariant })
         {
-            roleWhenAlive = crewType.CrewVariant;
+            roleWhenAlive = crewVariant;
         }
 
         if (roleWhenAlive is ImitatorRole || roleWhenAlive is SurvivorRole || roleWhenAlive.IsSimpleRole)

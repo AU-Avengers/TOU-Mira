@@ -5,16 +5,21 @@ using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Utilities;
 using System.Collections;
+using AmongUs.GameOptions;
+using HarmonyLib;
 using TownOfUs.Events;
 using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modifiers.Game;
+using TownOfUs.Modules;
+using TownOfUs.Options;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Patches;
 using TownOfUs.Roles.Neutral;
 using TownOfUs.Utilities.Appearances;
 using UnityEngine;
 using UnityEngine.UI;
+using Il2CppInterop.Runtime.Attributes;
 
 // using Reactor.Utilities.Extensions;
 
@@ -22,12 +27,46 @@ namespace TownOfUs.Roles.Crewmate;
 
 public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITownOfUsRole, IGhostRole, IWikiDiscoverable
 {
+    [HideFromIl2Cpp]
+    public List<PlayerControl> GetAvailableGhosts(List<PlayerControl> basicGhosts, PlayerControl? exiled)
+    {
+        var haunterData = MiscUtils.GetAssignData((RoleTypes)RoleId.Get<HaunterRole>());
+
+        if (CustomRoleUtils.GetActiveRoles().OfType<HaunterRole>().Count() < haunterData.Count)
+        {
+            var isSkipped = haunterData.Chance < 100 && HashRandom.Next(101) > haunterData.Chance;
+
+            if (!isSkipped)
+            {
+                var deadCrew = basicGhosts.Where(x =>
+                    (x.Data.IsDead || x == exiled) && x.GetRoleWhenAlive().IsCrewmate() && !x.HasModifier<AllianceGameModifier>() &&
+                    x.CanGetGhostRole() &&
+                    x.Data.Role).ToList();
+
+                if (deadCrew.Count > 0)
+                {
+                    deadCrew.Shuffle();
+
+                    var player = deadCrew.TakeFirst();
+
+                    if (player != null)
+                    {
+                        player.RpcChangeRole(RoleId.Get<HaunterRole>());
+                        basicGhosts.Remove(player);
+                    }
+                }
+            }
+        }
+
+        return basicGhosts;
+    }
     public bool Revealed => TaskStage is GhostTaskStage.Revealed or GhostTaskStage.CompletedTasks;
     public bool CompletedAllTasks => TaskStage is GhostTaskStage.CompletedTasks;
 
     public bool Setup { get; set; }
     public bool Caught { get; set; }
     public bool Faded { get; set; }
+    public bool IsDraftable => false;
 
     public bool CanBeClicked
     {
@@ -70,15 +109,10 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
     {
         Setup = true;
 
-        if (HudManagerPatches.CamouflageCommsEnabled)
-        {
-            Player.SetCamouflage(false);
-        }
+        ResetBodyState(true);
 
         var text = $"Setup HaunterRole '{Player.Data.PlayerName}'";
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, text);
-
-        Player.gameObject.layer = LayerMask.NameToLayer("Players");
 
         Player.gameObject.GetComponent<PassiveButton>().OnClick = new Button.ButtonClickedEvent();
         Player.gameObject.GetComponent<PassiveButton>().OnClick.AddListener((Action)(() => Player.OnClick()));
@@ -86,13 +120,15 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
 
         if (Player.AmOwner)
         {
-            Player.SpawnAtRandomVent();
-            Player.MyPhysics.ResetMoveState();
-
-            HudManager.Instance.SetHudActive(false);
-            HudManager.Instance.SetHudActive(true);
-            HudManager.Instance.AbilityButton.SetDisabled();
-            HudManagerPatches.ResetZoom();
+            if (OptionGroupSingleton<GameMechanicOptions>.Instance.GhostwalkerVentSpawn.Value is
+                GhostwalkerVentMode.Crewmates or GhostwalkerVentMode.All)
+            {
+                Player.VentAtRandomVent();
+            }
+            else
+            {
+                Player.SpawnAtRandomVent();
+            }
         }
     }
 
@@ -105,16 +141,7 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
         }
         else if (Faded)
         {
-            Player.ResetAppearance();
-            Player.cosmetics.ToggleNameVisible(true);
-
-            Player.cosmetics.currentBodySprite.BodySprite.color = Color.white;
-            Player.gameObject.layer = LayerMask.NameToLayer("Ghost");
-            Player.MyPhysics.ResetMoveState();
-
-            Faded = false;
-
-            // Message($"HaunterRole.FadeUpdate UnFaded");
+            ResetBodyState(false);
         }
     }
 
@@ -134,25 +161,61 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Message, text);
 
         Caught = true;
-        Player.Exiled();
+        ResetBodyState(false);
 
         if (Player.AmOwner)
         {
             HudManager.Instance.AbilityButton.SetEnabled();
+            ModifierUtils.GetActiveModifiers<HaunterArrowModifier>().Do(x => x.RemoveSelf());
+        }
+        else
+        {
+
+            Player.RemoveModifier<HaunterArrowModifier>();
         }
 
-        Player.RemoveModifier<HaunterArrowModifier>();
+        GameHistory.PlayerStats[Player.PlayerId].DiedThisRound = false;
     }
 
-    public string LocaleKey => "Haunter";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public void ResetBodyState(bool isGhostwalking)
+    {
+        if (!isGhostwalking)
+        {
+            Player.ResetAppearance();
+            Player.cosmetics.ToggleNameVisible(true);
+
+            Player.cosmetics.currentBodySprite.BodySprite.color = Color.white;
+            Player.gameObject.layer = LayerMask.NameToLayer("Ghost");
+            Player.MyPhysics.ResetMoveState();
+
+            Faded = false;
+        }
+        else
+        {
+            if (HudManagerPatches.CamouflageCommsEnabled)
+            {
+                Player.SetCamouflage(false);
+            }
+
+            Player.gameObject.layer = LayerMask.NameToLayer("Players");
+            Player.MyPhysics.ResetMoveState();
+
+            if (Player.AmOwner)
+            {
+                HudManager.Instance.SetHudActive(false);
+                HudManager.Instance.SetHudActive(true);
+                HudManager.Instance.AbilityButton.SetDisabled();
+                HudManagerPatches.ResetZoom();
+            }
+        }
+    }
+
+    public string IdPart => "Haunter";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -162,10 +225,13 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Haunter, "TouMira.Role.Crewmate.Haunter", 1.45f),
         Icon = TouRoleIcons.Haunter,
         OptionsScreenshot = TouBanners.HaunterRoleBanner,
         TasksCountForProgress = false,
         HideSettings = false,
+        CanUseVent = false,
+        GetsVentData = true,
         ShowInFreeplay = true
     };
 
@@ -192,25 +258,9 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
         if (TutorialManager.InstanceExists)
         {
             Setup = true;
-
-            if (HudManagerPatches.CamouflageCommsEnabled)
-            {
-                Player.SetCamouflage(false);
-            }
-
             Coroutines.Start(SetTutorialCollider(Player));
-
-            if (Player.AmOwner)
-            {
-                Player.MyPhysics.ResetMoveState();
-
-                HudManager.Instance.SetHudActive(false);
-                HudManager.Instance.SetHudActive(true);
-                HudManager.Instance.AbilityButton.SetDisabled();
-                HudManagerPatches.ResetZoom();
-                // var dangerMeter = GameManagerCreator.Instance.HideAndSeekManagerPrefab.LogicDangerLevel.dangerMeter;
-                // ImpostorMeter = UnityEngine.Object.Instantiate(dangerMeter, HudManager.Instance.transform.parent);
-            }
+            // var dangerMeter = GameManagerCreator.Instance.HideAndSeekManagerPrefab.LogicDangerLevel.dangerMeter;
+            // ImpostorMeter = UnityEngine.Object.Instantiate(dangerMeter, HudManager.Instance.transform.parent);
         }
 
         MiscUtils.AdjustGhostTasks(player);
@@ -225,7 +275,7 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
         var dangerLevel2 = 0f;
         var scaryMusicDistance = 55f * GameOptionsManager.Instance.currentNormalGameOptions.PlayerSpeedMod;
         var veryScaryMusicDistance = 15f * GameOptionsManager.Instance.currentNormalGameOptions.PlayerSpeedMod;
-        foreach (var player in PlayerControl.AllPlayerControls.ToArray().Where(x => x.IsImpostor() || x.IsNeutral()))
+        foreach (var player in PlayerControl.AllPlayerControls.Where(x => x.IsImpostor() || x.IsNeutral()))
         {
             if (player != null)
             {
@@ -240,10 +290,12 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
         dangerLevel2 = Mathf.Clamp01((veryScaryMusicDistance - num) / veryScaryMusicDistance);
         ImpostorMeter.SetDangerValue(dangerLevel1, dangerLevel2);
     } */
-    private static IEnumerator SetTutorialCollider(PlayerControl player)
+    [HideFromIl2Cpp]
+    private IEnumerator SetTutorialCollider(PlayerControl player)
     {
         yield return new WaitForSeconds(0.01f);
-        player.gameObject.layer = LayerMask.NameToLayer("Players");
+
+        ResetBodyState(true);
 
         player.gameObject.GetComponent<PassiveButton>().OnClick = new Button.ButtonClickedEvent();
         player.gameObject.GetComponent<PassiveButton>().OnClick.AddListener((Action)(() => player.OnClick()));
@@ -255,14 +307,7 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         if (TutorialManager.InstanceExists)
         {
-            Player.ResetAppearance();
-            Player.cosmetics.ToggleNameVisible(true);
-
-            Player.cosmetics.currentBodySprite.BodySprite.color = Color.white;
-            Player.gameObject.layer = LayerMask.NameToLayer("Ghost");
-            Player.MyPhysics.ResetMoveState();
-
-            Faded = false;
+            ResetBodyState(false);
         }
         /* if (Player.AmOwner)
         {
@@ -345,13 +390,10 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
                         continue;
                     }
 
-                    var modifiers = p.GetModifiers<HaunterArrowModifier>().ToList();
+                    var modifiers = p.GetModifiers<HaunterArrowModifier>([HideFromIl2Cpp] (mod) => mod.Owner == Player || mod.Player == Player).ToList();
                     foreach (var mod in modifiers)
                     {
-                        if (mod.Owner == Player || mod.Player == Player)
-                        {
-                            p.RemoveModifier(mod);
-                        }
+                        mod.RemoveSelf();
                     }
                 }
             }
@@ -371,9 +413,9 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
             if (Player.AmOwner && !silent)
             {
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{TouLocale.GetParsed("TouRoleHaunterClickableFeedback")}</b></color>",
+                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.HaunterClickableFeedback")}</b></color>",
                     Color.white,
-                    new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter.LoadAsset());
+                    new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter);
                 notif1.AdjustNotification();
             }
         }
@@ -396,16 +438,16 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
             {
                 Coroutines.Start(MiscUtils.CoFlash(RoleColor));
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{TouLocale.GetParsed("TouRoleHaunterSelfAlertFeedback")}</b></color>", Color.white,
-                    new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter.LoadAsset());
+                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.HaunterSelfAlertFeedback")}</b></color>", Color.white,
+                    new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter);
                 notif1.AdjustNotification();
             }
-            else if (IsTargetOfHaunter(PlayerControl.LocalPlayer) && !silent)
+            else if (IsTargetOfHaunter(PlayerControl.LocalPlayer) && !PlayerControl.LocalPlayer.HasDied() && !silent)
             {
                 Coroutines.Start(MiscUtils.CoFlash(RoleColor));
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{TouLocale.GetParsed("TouRoleHaunterImpAlertFeedback")}</b></color>",
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter.LoadAsset());
+                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.HaunterImpAlertFeedback")}</b></color>",
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter);
                 notif1.AdjustNotification();
             }
         }
@@ -435,16 +477,16 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
             {
                 Coroutines.Start(MiscUtils.CoFlash(Color.white));
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{TouLocale.GetParsed("TouRoleHaunterSelfRevealFeedback")}</b></color>", Color.white,
-                    new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter.LoadAsset());
+                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.HaunterSelfRevealFeedback")}</b></color>", Color.white,
+                    new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter);
                 notif1.AdjustNotification();
             }
-            else if (IsTargetOfHaunter(PlayerControl.LocalPlayer) && !silent)
+            else if (IsTargetOfHaunter(PlayerControl.LocalPlayer) && !PlayerControl.LocalPlayer.HasDied() && !silent)
             {
                 Coroutines.Start(MiscUtils.CoFlash(Color.white));
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{TouLocale.GetParsed("TouRoleHaunterImpRevealFeedback")}</b></color>",
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter.LoadAsset());
+                    $"<b>{TownOfUsColors.Haunter.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.HaunterImpRevealFeedback")}</b></color>",
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Haunter);
                 notif1.AdjustNotification();
             }
         }
@@ -462,7 +504,7 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
 
         if (player.myTasks != null && player.myTasks.Count > 0)
         {
-            var tasks = player.myTasks.ToArray().Where(x => !PlayerTask.TaskIsEmergency(x) && !x.TryCast<ImportantTextTask>());
+            var tasks = player.myTasks.Where(x => !PlayerTask.TaskIsEmergency(x) && !x.TryCast<ImportantTextTask>());
             foreach (var t in tasks)
             {
                 total++;
@@ -498,15 +540,13 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
                                        OptionGroupSingleton<HaunterOptions>.Instance.RevealNeutralRoles);
     }
 
-    public static bool HaunterVisibilityFlag(PlayerControl player)
-    {
-        var haunter = MiscUtils.GetRole<HaunterRole>();
+    public static bool HaunterVisibilityFlag(PlayerControl player) => RevealedPlayers.Contains(player);
 
-        if (haunter == null)
-        {
-            return false;
-        }
+    public static void AddRevealed(PlayerControl player) => RevealedPlayers.Add(player);
 
-        return IsTargetOfHaunter(player) && haunter.CompletedAllTasks && !player.AmOwner;
-    }
+    public static void RemoveRevealed(PlayerControl player) => RevealedPlayers.Remove(player);
+
+    public static void ResetReveals() => RevealedPlayers.Clear();
+
+    private static readonly List<PlayerControl> RevealedPlayers = [];
 }

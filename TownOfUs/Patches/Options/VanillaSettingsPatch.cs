@@ -6,7 +6,7 @@ namespace TownOfUs.Patches.Options;
 [HarmonyPatch]
 public static class VanillaSettingsPatch
 {
-    [HarmonyPatch(typeof(GameOptionsMenu), nameof(GameOptionsMenu.CreateSettings))]
+    [HarmonyPatch(typeof(GameOptionsMenu), nameof(GameOptionsMenu.Initialize))]
     [HarmonyPostfix]
     public static void Postfix(GameOptionsMenu __instance)
     {
@@ -17,42 +17,27 @@ public static class VanillaSettingsPatch
                 var impostorCount = __instance.Children.ToArray()
                     ?.FirstOrDefault(x => x.TryCast<NumberOption>()?.intOptionName == Int32OptionNames.NumImpostors)
                     ?.Cast<NumberOption>();
-                if (impostorCount != null)
-                {
-                    impostorCount.ValidRange = new FloatRange(0f, 5f);
-                }
+                impostorCount?.ValidRange = new FloatRange(0f, 5f);
 
                 var impostorMaxCount = __instance.Children.ToArray()
                     ?.FirstOrDefault(x => x.TryCast<NumberOption>()?.intOptionName == Int32OptionNames.MaxImpostors)
                     ?.Cast<NumberOption>();
-                if (impostorMaxCount != null)
-                {
-                    impostorMaxCount.ValidRange = new FloatRange(0f, 5f);
-                }
+                impostorMaxCount?.ValidRange = new FloatRange(0f, 5f);
 
                 var commonTasks = __instance.Children.ToArray()
                     ?.FirstOrDefault(x => x.TryCast<NumberOption>()?.intOptionName == Int32OptionNames.NumCommonTasks)
                     ?.Cast<NumberOption>();
-                if (commonTasks != null)
-                {
-                    commonTasks.ValidRange = new FloatRange(0f, 4f);
-                }
+                commonTasks?.ValidRange = new FloatRange(0f, 4f);
 
                 var shortTasks = __instance.Children.ToArray()
                     ?.FirstOrDefault(x => x.TryCast<NumberOption>()?.intOptionName == Int32OptionNames.NumShortTasks)
                     ?.Cast<NumberOption>();
-                if (shortTasks != null)
-                {
-                    shortTasks.ValidRange = new FloatRange(0f, 8f);
-                }
+                shortTasks?.ValidRange = new FloatRange(0f, 8f);
 
                 var longTasks = __instance.Children.ToArray()
                     ?.FirstOrDefault(x => x.TryCast<NumberOption>()?.intOptionName == Int32OptionNames.NumLongTasks)
                     ?.Cast<NumberOption>();
-                if (longTasks != null)
-                {
-                    longTasks.ValidRange = new FloatRange(0f, 4f);
-                }
+                longTasks?.ValidRange = new FloatRange(0f, 4f);
             }
             catch
             {
@@ -68,7 +53,7 @@ public static class VanillaSettingsPatch
         var commonTask = Math.Min(__instance.CommonTasks.Count, 4);
         var normalTask = Math.Min(__instance.ShortTasks.Count, 8);
         var longTask = Math.Min(__instance.LongTasks.Count, 4);
-        if (GameOptionsManager.Instance.currentGameOptions.GameMode is GameModes.HideNSeek)
+        if (GameOptionsManager.Instance.CurrentGameOptions.GameMode is AmongUs.GameOptions.GameModes.HideNSeek)
         {
             var options = GameOptionsManager.Instance.currentHideNSeekGameOptions;
             if (options.NumCommonTasks > commonTask) options.NumCommonTasks = commonTask;

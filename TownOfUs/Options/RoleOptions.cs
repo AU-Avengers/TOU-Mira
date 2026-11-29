@@ -1,288 +1,342 @@
-﻿using AmongUs.GameOptions;
+﻿using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+using MiraAPI.GameModes;
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
+using TownOfUs.Interfaces;
+using TownOfUs.GameModes;
+using TownOfUs.Patches;
+using UnityEngine;
 
 namespace TownOfUs.Options;
 
-public sealed class RoleOptions : AbstractOptionGroup
+public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvider
 {
-    public override Func<bool> GroupVisible => () =>
-        !(GameOptionsManager.Instance.CurrentGameOptions.GameMode is GameModes.HideNSeek
-            or GameModes.SeekFools);
+    public override Func<bool> GroupVisible => () => IsClassicRoleAssignment;
     internal static string[] OptionStrings =
     [
-        MiscUtils.GetParsedRoleBucket("CrewInvestigative"),
-        MiscUtils.GetParsedRoleBucket("CrewKilling"),
-        MiscUtils.GetParsedRoleBucket("CrewProtective"),
-        MiscUtils.GetParsedRoleBucket("CrewPower"),
-        MiscUtils.GetParsedRoleBucket("CrewSupport"),
+        "CrewInvestigative.Colored",
+        "CrewKilling.Colored",
+        "CrewProtective.Colored",
+        "CrewPower.Colored",
+        "CrewSupport.Colored",
 
-        MiscUtils.GetParsedRoleBucket("CommonCrew"),
-        MiscUtils.GetParsedRoleBucket("SpecialCrew"),
-        MiscUtils.GetParsedRoleBucket("RandomCrew"),
+        "CommonCrew.Colored",
+        "SpecialCrew.Colored",
+        "RandomCrew.Colored",
 
-        MiscUtils.GetParsedRoleBucket("NeutralBenign"),
-        MiscUtils.GetParsedRoleBucket("NeutralEvil"),
-        MiscUtils.GetParsedRoleBucket("NeutralKilling"),
-        MiscUtils.GetParsedRoleBucket("NeutralOutlier"),
+        "NeutralBenign.Colored",
+        "NeutralEvil.Colored",
+        "NeutralKilling.Colored",
+        "NeutralOutlier.Colored",
 
-        MiscUtils.GetParsedRoleBucket("CommonNeutral"),
-        MiscUtils.GetParsedRoleBucket("SpecialNeutral"),
-        MiscUtils.GetParsedRoleBucket("WildcardNeutral"),
-        MiscUtils.GetParsedRoleBucket("RandomNeutral"),
+        "CommonNeutral.Colored",
+        "SpecialNeutral.Colored",
+        "WildcardNeutral.Colored",
+        "RandomNeutral.Colored",
 
-        MiscUtils.GetParsedRoleBucket("ImpConcealing"),
-        MiscUtils.GetParsedRoleBucket("ImpKilling"),
-        MiscUtils.GetParsedRoleBucket("ImpPower"),
-        MiscUtils.GetParsedRoleBucket("ImpSupport"),
+        "ImpConcealing.Colored",
+        "ImpKilling.Colored",
+        "ImpPower.Colored",
+        "ImpSupport.Colored",
 
-        MiscUtils.GetParsedRoleBucket("CommonImp"),
-        MiscUtils.GetParsedRoleBucket("SpecialImp"),
-        MiscUtils.GetParsedRoleBucket("RandomImp"),
+        "CommonImp.Colored",
+        "SpecialImp.Colored",
+        "RandomImp.Colored",
 
-        MiscUtils.GetParsedRoleBucket("NonImp"),
-        MiscUtils.GetParsedRoleBucket("Any")
+        "NonImp.Colored",
+        "Any"
     ];
 
-    public override string GroupName => "Role Settings";
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.RoleSettings");
+    public override string MatchInfoGuidePageKey => "TownOfUsMira.OptionGroups.RoleSettings";
+    public override string MatchInfoGuidePageTitle => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.RoleSettings");
+    public override LoadableAsset<Sprite> Sprite => TouRoleIcons.Traitor;
     public override uint GroupPriority => 2;
 
     public RoleDistribution CurrentRoleDistribution()
     {
-        var gameMode = (TouGamemode)CustomGameMode.Value;
-        var roleDist = (RoleSelectionMode)RoleAssignmentType.Value;
-        if (/*gameMode is TouGamemode.HideAndSeek && */GameOptionsManager.Instance.CurrentGameOptions.GameMode is GameModes.HideNSeek or GameModes.SeekFools)
+        RoleSelectionMode roleDist = RoleAssignmentType;
+        if (CustomGameModeManager.IsHideNSeek() || GameOptionsManager.Instance.CurrentGameOptions.GameMode is AmongUs.GameOptions.GameModes.HideNSeek or AmongUs.GameOptions.GameModes.SeekFools)
         {
             return RoleDistribution.HideAndSeek;
         }
 
-        switch (gameMode)
+        if (CustomGameModeManager.IsActiveGameMode<CultistMode>())
         {
-            case TouGamemode.Cultist:
-                return RoleDistribution.Cultist;
-            /*case TouGamemode.AllKillers:
-                return RoleDistribution.AllKillers;*/
+            return RoleDistribution.Cultist;
+        }
+        if (CustomGameModeManager.IsActiveGameMode<KillFrenzyMode>())
+        {
+            return RoleDistribution.KillFrenzy;
+        }
+        if (CustomGameModeManager.IsActiveGameMode<TownOfPolusMode>())
+        {
+            return RoleDistribution.TownOfPolus;
         }
 
-        switch (roleDist)
+        return roleDist switch
         {
-            case RoleSelectionMode.MinMaxList:
-                return RoleDistribution.MinMaxList;
-            case RoleSelectionMode.RoleList:
-                return RoleDistribution.RoleList;
-        }
-
-        return RoleDistribution.Vanilla;
+            RoleSelectionMode.MinMaxList => RoleDistribution.MinMaxList,
+            RoleSelectionMode.RoleList => RoleDistribution.RoleList,
+            RoleSelectionMode.Draft => RoleDistribution.Draft,
+            _ => RoleDistribution.Vanilla,
+        };
     }
 
-    public bool IsClassicRoleAssignment
+    public static bool IsClassicRoleAssignment
     {
         get
         {
-            var gameMode = (TouGamemode)CustomGameMode.Value;
-            return !(GameOptionsManager.Instance.CurrentGameOptions.GameMode is GameModes.HideNSeek
-                or GameModes.SeekFools || gameMode is TouGamemode.Cultist/* || gameMode is TouGamemode.AllKillers*/);
+            return CustomGameModeManager.IsClassic();
         }
     }
-    public ModdedEnumOption CustomGameMode { get; } =
-        new("Current Game Mode", (int)TouGamemode.Normal, typeof(TouGamemode), ["Normal", "Hide And Seek (N/A)", "Cultist (N/A)"/*, "All Killers (N/A)", "Legacy TOU (N/A)"*/], false)
-        {
-            // Who could've possibly thought this code breaks the game?
-            /*ChangedEvent = x =>
-            {
-                var newGm = (TouGamemode)x;
-                var manager = GameOptionsManager.Instance;
-                if (manager != null)
-                {
-                    if (newGm is TouGamemode.HideAndSeek && manager.currentGameMode is not GameModes.HideNSeek && manager.currentGameMode is not GameModes.SeekFools)
-                    {
-                        GameOptionsManager.Instance.SwitchGameMode(GameModes.HideNSeek);
-                        GameManager.DestroyInstance();
-                        GameManager netObjParent2 = GameManagerCreator.CreateGameManager(GameOptionsManager.Instance.CurrentGameOptions.GameMode);
-                        AmongUsClient.Instance.Spawn(netObjParent2, -2, SpawnFlags.None);
-                    }
-                    else if (newGm is not TouGamemode.HideAndSeek && (manager.currentGameMode is GameModes.HideNSeek || manager.currentGameMode is GameModes.SeekFools))
-                    {
-                        GameOptionsManager.Instance.SwitchGameMode(GameModes.Normal);
-                        GameManager.DestroyInstance();
-                        GameManager netObjParent2 = GameManagerCreator.CreateGameManager(GameOptionsManager.Instance.CurrentGameOptions.GameMode);
-                        AmongUsClient.Instance.Spawn(netObjParent2, -2, SpawnFlags.None);
-                    }
-                }
 
-                Debug($"New gamemode is {newGm.ToString().ToLowerInvariant()}!");
-            }*/
-            Visible = () => true
-        };
-    public ModdedEnumOption RoleAssignmentType { get; } =
-        new("Role Assignment Type", (int)RoleSelectionMode.RoleList, typeof(RoleSelectionMode), ["Vanilla", "Role List", "Min/Max List"])
+    public ModdedEnumOption<RoleSelectionMode> RoleAssignmentType { get; } =
+        new("TouOptionRoleAssignmentType", RoleSelectionMode.RoleList,
+            [
+                "TouOptionRoleAssignmentTypeEnumVanilla",
+                "TouOptionRoleAssignmentTypeEnumRoleList",
+                "TouOptionRoleAssignmentTypeEnumMinMaxList",
+                "TouOptionRoleAssignmentTypeEnumDraft"
+            ])
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.IsClassicRoleAssignment
+            Visible = () => IsClassicRoleAssignment
         };
 
     public ModdedToggleOption LastImpostorBias { get; } =
-        new("Reduce Impostor Streak", true)
+        new("TouOptionReduceImpostorStreak", true)
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.IsClassicRoleAssignment && OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is not RoleDistribution.Vanilla
+            Visible = () => IsClassicRoleAssignment && OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is not RoleDistribution.Vanilla and not RoleDistribution.Draft
         };
 
     public ModdedNumberOption ImpostorBiasPercent { get; } =
-        new("Reduction Chance", 15f, 0f, 100f, 5f, MiraNumberSuffixes.Percent)
+        new("TouOptionImpostorStreakReductionChance", 15f, 0f, 100f, 5f, MiraNumberSuffixes.Percent)
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.LastImpostorBias && OptionGroupSingleton<RoleOptions>.Instance.IsClassicRoleAssignment && OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is not RoleDistribution.Vanilla
+            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.LastImpostorBias && IsClassicRoleAssignment && OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is not RoleDistribution.Vanilla and not RoleDistribution.Draft
         };
 
-    public bool RoleListEnabled => RoleAssignmentType.Value is (int)RoleSelectionMode.RoleList;
-    /*public ModdedEnumOption GuaranteedKiller { get; } =
-        new("Guaranteed Killer", (int)RequiredKiller.ImpostorOrNeutralKiller, typeof(RequiredKiller), ["Impostor", "Neutral Killer", "Impostor or Neutral Killer"])
+    // --- Draft Settings (Declared BEFORE Slots to fix wiki option ordering) ---
+    private static bool IsDraft =>
+        OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.Draft;
+
+    public bool RoleListEnabled => RoleAssignmentType.Value is RoleSelectionMode.RoleList;
+
+    /*public ModdedEnumOption<RequiredKiller> GuaranteedKiller { get; } =
+        new("TouOptionGuaranteedKiller", RequiredKiller.ImpostorOrNeutralKiller,
+            [
+                "TouOptionGuaranteedKillerEnumImpostor",
+                "TouOptionGuaranteedKillerEnumNeutralKiller",
+                "TouOptionGuaranteedKillerEnumImpostorOrNeutralKiller"
+            ])
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution()
+                is RoleDistribution.RoleList
         };*/
 
     /*public ModdedStringOption SlotCustom { get; } =
-        new("Custom Slot", HudManagerPatches.StoredRoleBuckets[0], HudManagerPatches.StoredRoleBuckets.ToArray())
+        new("TouOptionCustomSlot", HudManagerPatches.StoredRoleBuckets[0],
+            HudManagerPatches.StoredRoleBuckets.ToArray())
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution()
+                is RoleDistribution.RoleList
         };*/
 
-    public ModdedEnumOption<RoleListOption> Slot1 { get; } =
-        new("Slot 1", RoleListOption.CrewCommon, OptionStrings)
+    public ModdedEnumOption<DraftRecapMode> DraftRecap { get; } =
+        new("TouOptionDraftRecapDisplays", DraftRecapMode.Faction,
+            [
+                "TouOptionDraftDisplayEnumNothing",
+                "TouOptionDraftDisplayEnumFaction",
+                "TouOptionDraftDisplayEnumAlignment",
+                "TouOptionDraftDisplayEnumRole"
+            ])
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => IsDraft
         };
 
-    public ModdedEnumOption<RoleListOption> Slot2 { get; } =
-        new("Slot 2", RoleListOption.CrewCommon, OptionStrings)
+    public ModdedEnumOption<DraftRecapMode> DraftSidebarDisplay { get; } =
+        new("TouOptionDraftSidebarDisplays", DraftRecapMode.Faction,
+            [
+                "TouOptionDraftDisplayEnumNothing",
+                "TouOptionDraftDisplayEnumFaction",
+                "TouOptionDraftDisplayEnumAlignment",
+                "TouOptionDraftDisplayEnumRole"
+            ])
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => IsDraft
         };
 
-    public ModdedEnumOption<RoleListOption> Slot3 { get; } =
-        new("Slot 3", RoleListOption.CrewCommon, OptionStrings)
+    public ModdedToggleOption UseRoleListForPool { get; set; } =
+        new("TouOptionDraftUseRoleListForPool", false)
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => IsDraft
         };
 
-    public ModdedEnumOption<RoleListOption> Slot4 { get; } =
-        new("Slot 4", RoleListOption.ImpCommon, OptionStrings)
+    public ModdedNumberOption OfferedRolesCount { get; set; } =
+        new("TouOptionDraftOfferedRolesCount", 3f, 1f, 9f, 1f, MiraNumberSuffixes.None, "0")
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => IsDraft
         };
 
-    public ModdedEnumOption<RoleListOption> Slot5 { get; } =
-        new("Slot 5", RoleListOption.CrewCommon, OptionStrings)
+    public ModdedToggleOption ShowRandomOption { get; set; } =
+        new("TouOptionDraftShowRandomOption", true)
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => IsDraft
         };
 
-    public ModdedEnumOption<RoleListOption> Slot6 { get; } =
-        new("Slot 6", RoleListOption.CrewCommon, OptionStrings)
+    public ModdedNumberOption TurnDurationSeconds { get; set; } =
+        new("TouOptionDraftTurnDuration", 10f, 5f, 60f, 1f, MiraNumberSuffixes.Seconds, "0")
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => IsDraft
         };
 
-    public ModdedEnumOption<RoleListOption> Slot7 { get; } =
-        new("Slot 7", RoleListOption.CrewCommon, OptionStrings)
+    public ModdedNumberOption ConcurrentPicks { get; set; } =
+        new("TouOptionDraftConcurrentPicks", 1f, 1f, 2f, 1f, MiraNumberSuffixes.None, "0")
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => IsDraft
         };
 
-    public ModdedEnumOption<RoleListOption> Slot8 { get; } =
-        new("Slot 8", RoleListOption.CrewCommon, OptionStrings)
+    public ModdedNumberOption ShufflesPerPlayer { get; set; } =
+        new("TouOptionDraftShufflesPerPlayer", 1f, 0f, 3f, 1f, MiraNumberSuffixes.None, "0")
         {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+            Visible = () => IsDraft
         };
 
-    public ModdedEnumOption<RoleListOption> Slot9 { get; } =
-        new("Slot 9", RoleListOption.ImpCommon, OptionStrings)
-        {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
-        };
-
-    public ModdedEnumOption<RoleListOption> Slot10 { get; } =
-        new("Slot 10", RoleListOption.CrewCommon, OptionStrings)
-        {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
-        };
-
-    public ModdedEnumOption<RoleListOption> Slot11 { get; } =
-        new("Slot 11", RoleListOption.CrewCommon, OptionStrings)
-        {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
-        };
-
-    public ModdedEnumOption<RoleListOption> Slot12 { get; } =
-        new("Slot 12", RoleListOption.CrewCommon, OptionStrings)
-        {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
-        };
-
-    public ModdedEnumOption<RoleListOption> Slot13 { get; } =
-        new("Slot 13", RoleListOption.CrewCommon, OptionStrings)
-        {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
-        };
-
-    public ModdedEnumOption<RoleListOption> Slot14 { get; } =
-        new("Slot 14", RoleListOption.ImpCommon, OptionStrings)
-        {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
-        };
-
-    public ModdedEnumOption<RoleListOption> Slot15 { get; } =
-        new("Slot 15", RoleListOption.CrewCommon, OptionStrings)
-        {
-            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
-        };
-
+    // --- Min/Max Neutral Options ---
     public ModdedNumberOption MinNeutralBenign { get; } =
-        new("Min Neutral Benign", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionMinNeutralBenign", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.MinMaxList
         };
 
     public ModdedNumberOption MaxNeutralBenign { get; } =
-        new("Max Neutral Benign", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionMaxNeutralBenign", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.MinMaxList
         };
 
     public ModdedNumberOption MinNeutralEvil { get; } =
-        new("Min Neutral Evil", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionMinNeutralEvil", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.MinMaxList
         };
 
     public ModdedNumberOption MaxNeutralEvil { get; } =
-        new("Max Neutral Evil", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionMaxNeutralEvil", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.MinMaxList
         };
 
     public ModdedNumberOption MinNeutralKiller { get; } =
-        new("Min Neutral Killer", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionMinNeutralKiller", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.MinMaxList
         };
 
     public ModdedNumberOption MaxNeutralKiller { get; } =
-        new("Max Neutral Killer", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionMaxNeutralKiller", 0f, 0f, 10f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.MinMaxList
         };
 
     public ModdedNumberOption MinNeutralOutlier { get; } =
-        new("Min Neutral Outliers", 0f, 0f, 15f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionMinNeutralOutlier", 0f, 0f, 15f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.MinMaxList
         };
 
     public ModdedNumberOption MaxNeutralOutlier { get; } =
-        new("Max Neutral Outliers", 0f, 0f, 15f, 1f, MiraNumberSuffixes.None, "0")
+        new("TouOptionMaxNeutralOutlier", 0f, 0f, 15f, 1f, MiraNumberSuffixes.None, "0")
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.MinMaxList
         };
+
+    // --- Slot Definitions (Declared LAST to keep summary output cleanly at the end) ---
+
+    public ModdedOptionList<ModdedEnumOption<RoleListOption>> Slots { get; } =
+        new(15, i => new($"TouOptionRoleListSlot{i + 1}",
+                         i + 2 % 5 == 0 ? RoleListOption.ImpCommon : RoleListOption.CrewCommon,
+                         OptionStrings)
+        {
+            Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
+        }
+        )
+        {
+            ConfigName = i => $"Slot{i + 1}"
+        };
+
+    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
+        new HashSet<StringNames>(Slots.Select(slot => slot.StringName))
+        {
+            // These are hidden because rolelist text already handles this
+            MaxNeutralBenign.StringName,
+            MinNeutralBenign.StringName,
+            MaxNeutralEvil.StringName,
+            MinNeutralEvil.StringName,
+            MaxNeutralKiller.StringName,
+            MinNeutralKiller.StringName,
+            MaxNeutralOutlier.StringName,
+            MinNeutralOutlier.StringName
+        };
+
+    private const string WikiHeaderOpenTag = "<color=#FFD700>";
+    private const float WikiCharWidthPercent = 3.2f;
+    private const float WikiRowsAtFullSize = 7.5f;
+    private const float WikiSecondColumnStartPercent = 52f;
+    private const int WikiTwoColumnThreshold = 6;
+
+    public IEnumerable<string> GetWikiOptionSummaryLines()
+    {
+        if (CurrentRoleDistribution() == RoleDistribution.Vanilla) { return []; }
+
+        if (HudManagerPatches.RoleListTextComp == null || string.IsNullOrWhiteSpace(HudManagerPatches.RoleListTextComp.text))
+        {
+            return [];
+        }
+
+        var lines = HudManagerPatches.RoleListTextComp.text
+            .Replace("<i>", string.Empty, StringComparison.Ordinal)
+            .Replace("</i>", string.Empty, StringComparison.Ordinal)
+            .Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries);
+
+        return [BuildWikiPage(lines)];
+    }
+
+    private static string BuildWikiPage(string[] pageLines)
+    {
+        var body = pageLines[1..];
+        var columns = body.Length > WikiTwoColumnThreshold ? 2 : 1;
+        var rows = (int)Math.Ceiling(body.Length / (double)columns);
+        var lineSpacing = columns == 2 ? 100f : 125f;
+        var bullet = columns == 2 ? string.Empty : "<color=#696969>•</color> ";
+
+        var extraWidth = columns == 2 ? 0 : 2;
+        var widest = body.Length == 0
+            ? 1
+            : body.Max(x => Regex.Replace(x, "<[^>]+>", string.Empty).Length) + extraWidth;
+        var widthLimit = 100f * (columns == 2 ? 46f : 94f) / (widest * WikiCharWidthPercent);
+        var heightLimit = 100f * WikiRowsAtFullSize / ((rows * lineSpacing / 100f) + 1.5f);
+        var size = Math.Min(Math.Min(widthLimit, heightLimit), 100f);
+
+        var builder = new StringBuilder("<page>");
+        builder.Append(CultureInfo.InvariantCulture, $"<size={size * 1.15f:0}%><b>{pageLines[0]}</b></size>\n");
+        builder.Append(CultureInfo.InvariantCulture, $"<size={size:0}%><line-height={lineSpacing:0}%>");
+        for (var i = 0; i < rows; i++)
+        {
+            builder.Append(bullet).Append(body[i]);
+            var right = i + rows;
+            if (columns == 2 && right < body.Length)
+            {
+                builder.Append(CultureInfo.InvariantCulture, $"<pos={WikiSecondColumnStartPercent:0}%>").Append(body[right]);
+            }
+
+            builder.Append('\n');
+        }
+
+        return builder.Append("</size>").ToString();
+    }
 }
 
 public enum RequiredKiller
@@ -297,6 +351,7 @@ public enum RoleSelectionMode
     Vanilla,
     RoleList,
     MinMaxList,
+    Draft,
 }
 
 public enum RoleDistribution
@@ -304,10 +359,20 @@ public enum RoleDistribution
     Vanilla,
     RoleList,
     MinMaxList,
+    Draft,
     HideAndSeek,
     Cultist,
-    // AllKillers,
+    KillFrenzy,
+    TownOfPolus,
     // Legacy
+}
+
+public enum DraftRecapMode
+{
+    Nothing,
+    Faction,
+    Alignment,
+    Role,
 }
 
 public enum RoleListOption
@@ -318,37 +383,29 @@ public enum RoleListOption
     CrewPower,
     CrewSupport,
 
-    CrewCommon, // Investigative / Protective / Support
-    CrewSpecial, // Killing / Power
-    // CrewUtility, // Investigative / Support
-    // CrewBasic, // Vanilla Crewmate
-    CrewRandom, // Any Crewmate role
+    CrewCommon,
+    CrewSpecial,
+    CrewRandom,
 
     NeutBenign,
     NeutEvil,
     NeutKilling,
     NeutOutlier,
 
-    NeutCommon, // Benign / Evil
-    NeutSpecial, // Killing / Outlier
-    NeutWildcard, // Benign / Evil / Outlier
-    // NeutChaos, // Evil / Outlier
-    // NeutPassive, // Benign / Outlier, this name sucks btw - Atony
-    NeutRandom, // Any Neutral role
+    NeutCommon,
+    NeutSpecial,
+    NeutWildcard,
+    NeutRandom,
 
     ImpConceal,
     ImpKilling,
     ImpPower,
     ImpSupport,
 
-    ImpCommon, // Concealing / Support
-    ImpSpecial, // Killing / Power
-    // ImpUtility, // Concealing / Killing / Support
-    // ImpBasic, // Vanilla Impostor
-    ImpRandom, // Any Impostor role
+    ImpCommon,
+    ImpSpecial,
+    ImpRandom,
 
-    NonImp, // Crewmate / Neutral
-    // NonKilling, // Everything but Impostors, NKs, and CKs
-    // AnyKilling, // Impostors, NKs, and CKs
+    NonImp,
     Any
 }

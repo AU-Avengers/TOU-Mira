@@ -19,7 +19,12 @@ public sealed class SwoopModifier : ConcealedModifier, IVisualAppearance
     public override bool HideOnUi => true;
     public override bool AutoStart => true;
     public override bool VisibleToOthers => false;
+
+    public static SwoopTracking CanBeTracked => OptionGroupSingleton<SwooperOptions>.Instance.TrackedMidSwoop;
+    public SwoopProgress AchProgress = SwoopProgress.Nothing;
+
     public bool VisualPriority => true;
+    public bool CanSwooperVent = true;
 
     public VisualAppearance GetVisualAppearance()
     {
@@ -54,20 +59,22 @@ public sealed class SwoopModifier : ConcealedModifier, IVisualAppearance
 
     public override void OnActivate()
     {
+        CanSwooperVent =
+            OptionGroupSingleton<SwooperOptions>.Instance.CanVent.Value is SwooperVent.Always;
         if (Player.AmOwner)
         {
             TouAudio.PlaySound(TouAudio.SwooperActivateSound);
+
+            var button = CustomButtonSingleton<SwooperSwoopButton>.Instance;
+            button.OverrideSprite(LegacyAssets.IsLegacy ? LegacyImpAssets.SwoopSprite : TouImpAssets.UnswoopSprite);
+            button.OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.SwooperUnswoop", "Unswoop"));
         }
 
         Player.RawSetAppearance(this);
         Player.cosmetics.ToggleNameVisible(false);
 
-        var button = CustomButtonSingleton<SwooperSwoopButton>.Instance;
-        button.OverrideSprite(TouImpAssets.UnswoopSprite.LoadAsset());
-        button.OverrideName(TouLocale.Get("TouRoleSwooperUnswoop", "Unswoop"));
-
         var touAbilityEvent = new TouAbilityEvent(AbilityType.SwooperSwoop, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
     }
 
     public override void FixedUpdate()
@@ -89,8 +96,8 @@ public sealed class SwoopModifier : ConcealedModifier, IVisualAppearance
         if (Player.AmOwner)
         {
             var button = CustomButtonSingleton<SwooperSwoopButton>.Instance;
-            button.OverrideSprite(TouImpAssets.SwoopSprite.LoadAsset());
-            button.OverrideName(TouLocale.Get("TouRoleSwooperSwoop", "Swoop"));
+            button.OverrideSprite(LegacyAssets.IsLegacy ? LegacyImpAssets.SwoopSprite : TouImpAssets.SwoopSprite);
+            button.OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.SwooperSwoop", "Swoop"));
             if (!MeetingHud.Instance)
             {
                 TouAudio.PlaySound(TouAudio.SwooperDeactivateSound);
@@ -108,7 +115,7 @@ public sealed class SwoopModifier : ConcealedModifier, IVisualAppearance
         }
 
         var touAbilityEvent = new TouAbilityEvent(AbilityType.SwooperUnswoop, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
     }
 
     public static void MushroomMixUp(MushroomMixupSabotageSystem instance, PlayerControl player)
@@ -122,4 +129,21 @@ public sealed class SwoopModifier : ConcealedModifier, IVisualAppearance
             player.MixUpOutfit(playerOutfit);
         }
     }
+
+    public override bool? CanVent()
+    {
+        if (!CanSwooperVent)
+        {
+            return false;
+        }
+
+        return null;
+    }
+}
+
+public enum SwoopProgress
+{
+    Nothing,
+    Killed,
+    KilledAndVented
 }

@@ -7,6 +7,7 @@ using TownOfUs.Modifiers.Game.Universal;
 
 namespace TownOfUs.Events.Modifiers;
 
+[RegisterEventContainer]
 public static class TiebreakerEvents
 {
     public static CustomVote? TiebreakingVote { get; set; }
@@ -30,7 +31,7 @@ public static class TiebreakerEvents
         }
 
         var tieBreakers = ModifierUtils.GetPlayersWithModifier<TiebreakerModifier>();
-        if (!tieBreakers.HasAny())
+        if (!tieBreakers.Any())
         {
             return; // Skip everything if not a single person is tiebreaker
         }

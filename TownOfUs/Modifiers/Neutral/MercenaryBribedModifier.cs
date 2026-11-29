@@ -21,7 +21,7 @@ public sealed class MercenaryBribedModifier(PlayerControl mercenary) : BaseModif
         base.OnActivate();
 
         var touAbilityEvent = new TouAbilityEvent(AbilityType.MercenaryBribe, Mercenary, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
     }
 
     public override void OnMeetingStart()
@@ -36,8 +36,15 @@ public sealed class MercenaryBribedModifier(PlayerControl mercenary) : BaseModif
             return;
         }
 
-        var title = $"<color=#{TownOfUsColors.Mercenary.ToHtmlStringRGBA()}>Mercenary Feedback</color>";
-        MiscUtils.AddFakeChat(Player.Data, title, "You have been bribed by a Mercenary!", false, true);
+        var title =
+        $"<color=#{TownOfUsColors.Mercenary.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Modifier.MercenaryBribedFeedbackTitle")}</color>";
+
+        MiscUtils.AddFakeChat(
+            Player.Data,
+            title,
+            MiraLocaleManager.Get("TownOfUsMira.Modifier.MercenaryBribedFeedback"),
+            false,
+            true);
 
         alerted = true;
     }

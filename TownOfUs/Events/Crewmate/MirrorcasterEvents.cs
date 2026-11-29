@@ -5,6 +5,7 @@ using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using TownOfUs.Buttons;
 using TownOfUs.Buttons.Neutral;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modifiers.Game;
@@ -14,6 +15,7 @@ using TownOfUs.Roles.Neutral;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class MirrorcasterEvents
 {
     [RegisterEvent(-1000)]
@@ -55,7 +57,7 @@ public static class MirrorcasterEvents
             return;
         }
 
-        if (source.TryGetModifier<AllianceGameModifier>(out var allyMod) && !allyMod.GetsPunished)
+        if (source.HasModifier<AllianceGameModifier>(allyMod => !allyMod.GetsPunished))
         {
             return;
         }
@@ -65,7 +67,7 @@ public static class MirrorcasterEvents
         if (GameHistory.PlayerStats.TryGetValue(source.PlayerId, out var stats))
         {
             if (!target.IsCrewmate() ||
-                (target.TryGetModifier<AllianceGameModifier>(out var allyMod2) && !allyMod2.GetsPunished))
+                (target.HasModifier<AllianceGameModifier>(allyMod2 => !allyMod2.GetsPunished)))
             {
                 stats.CorrectKills += 1;
             }
@@ -84,9 +86,10 @@ public static class MirrorcasterEvents
         }
 
         // Magic Mirrors can NOT protect from Arsonist, bombs, veterans, anything of that nature.
-        if (!target.HasModifier<MagicMirrorModifier>() ||
+        if (!target.TryGetModifier<MagicMirrorModifier>(out var mirror) ||
             target.PlayerId == source.PlayerId ||
-            source.HasModifier<IndirectAttackerModifier>() ||
+            @event is BeforeMurderEvent { IgnoreDefense: true } ||
+            @event is ExtendedMiraButtonClickEvent { IgnoreDefense: true } ||
             source.HasModifier<InvulnerabilityModifier>() ||
             source.HasModifier<VeteranAlertModifier>())
         {
@@ -96,7 +99,7 @@ public static class MirrorcasterEvents
         @event.Cancel();
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, $"{target.Data.PlayerName} has a magic mirror, stopping an attack {source.Data.PlayerName}!");
 
-        var mirrorcaster = target.GetModifier<MagicMirrorModifier>()?.Mirrorcaster.GetRole<MirrorcasterRole>();
+        var mirrorcaster = mirror.Mirrorcaster.GetRole<MirrorcasterRole>();
 
         if (mirrorcaster != null && ((target.AmOwner && TutorialManager.InstanceExists) || source.AmOwner))
         {
@@ -113,12 +116,22 @@ public static class MirrorcasterEvents
             return;
         }
 
-        button?.ResetCooldownAndOrEffect();
+        button?.ResetButtonCooldown(true);
 
         if (source.Data.Role is WerewolfRole)
         {
             CustomButtonSingleton<WerewolfRampageButton>.Instance.ResetCooldownAndOrEffect();
         }
-        source.SetKillTimer(source.GetKillCooldown());
+        source.SetKillTimer(source.GetReducedKillCooldown());
+    }
+
+    [RegisterEvent]
+    public static void ChangeRoleEventHandler(ChangeRoleEvent @event)
+    {
+        if (@event.OldRole is MirrorcasterRole)
+        {
+            var ownedShield = ModifierUtils.GetActiveModifiers<MagicMirrorModifier>().FirstOrDefault(x => x.Mirrorcaster == @event.Player);
+            ownedShield?.Player.RemoveModifier(ownedShield);
+        }
     }
 }

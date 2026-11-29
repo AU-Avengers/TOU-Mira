@@ -8,31 +8,62 @@ using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
+using MiraAPI.Utilities;
 using TownOfUs.Buttons.Crewmate;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modifiers.Game;
+using TownOfUs.Modifiers.Game.Crewmate;
 using TownOfUs.Modules;
+using TownOfUs.Modules.Components;
 using TownOfUs.Options.Roles.Crewmate;
+using TownOfUs.Patches;
 using TownOfUs.Roles.Crewmate;
+using UnityEngine;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class HunterEvents
 {
     public static int ActiveStalkTaskCount;
+    public static PlayerControl HunterToAnnounceNext;
     [RegisterEvent]
     public static void RoundStartHandler(RoundStartEvent @event)
     {
         if (!@event.TriggeredByIntro)
         {
+            if (!HunterToAnnounceNext)
+            {
+                return;
+            }
+
+            if (HunterToAnnounceNext.AmOwner)
+            {
+                var notif1 = Helpers.CreateAndShowNotification(
+                    MiraLocaleManager.Get("TownOfUsMira.Role.Hunter.ShameNotificationSelf"),
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Hunter);
+
+                notif1.AdjustNotification();
+            }
+            else
+            {
+                var notif1 = Helpers.CreateAndShowNotification(
+                    MiraLocaleManager.Get("TownOfUsMira.Role.Hunter.ShameNotification").Replace("<player>", HunterToAnnounceNext.Data.PlayerName),
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Hunter);
+
+                notif1.AdjustNotification();
+            }
+
+            HunterToAnnounceNext = null!;
             return; // Only run when game starts.
         }
 
+        HunterToAnnounceNext = null!;
         ActiveStalkTaskCount = 0;
 
         var hunterStalk = CustomButtonSingleton<HunterStalkButton>.Instance;
         hunterStalk.ExtraUses = 0;
-        hunterStalk.SetUses((int)OptionGroupSingleton<HunterOptions>.Instance.StalkUses);
+        hunterStalk.SetUses(OptionGroupSingleton<HunterOptions>.Instance.StalkUses);
         if (!hunterStalk.LimitedUses)
         {
             hunterStalk.Button?.usesRemainingText.gameObject.SetActive(false);
@@ -98,12 +129,12 @@ public static class HunterEvents
 
         CheckForHunterStalked(source, true);
 
-        if (source.Data.Role is not HunterRole)
+        if (source.Data.Role is not HunterRole role)
         {
             return;
         }
 
-        if (source.TryGetModifier<AllianceGameModifier>(out var allyMod) && !allyMod.GetsPunished)
+        if (source.HasModifier<AllianceGameModifier>(x => !x.GetsPunished))
         {
             return;
         }
@@ -113,7 +144,7 @@ public static class HunterEvents
         if (GameHistory.PlayerStats.TryGetValue(source.PlayerId, out var stats))
         {
             if (!target.IsCrewmate() ||
-                (target.TryGetModifier<AllianceGameModifier>(out var allyMod2) && !allyMod2.GetsPunished))
+                target.HasModifier<AllianceGameModifier>(x => !x.GetsPunished))
             {
                 stats.CorrectKills += 1;
             }
@@ -122,30 +153,97 @@ public static class HunterEvents
                 stats.IncorrectKills += 1;
             }
         }
+
+        if (OptionGroupSingleton<HunterOptions>.Instance.SameRoundKillPunishment
+            && !MeetingHud.Instance && !ExileController.Instance
+            && IsIncorrectKill(source, target)
+            && role.CaughtRounds.TryGetValue(target.PlayerId, out var caughtRound)
+            && caughtRound == HudManagerHelper.Instance.CurrentRound)
+        {
+            role.PendingShame = true;
+        }
+    }
+
+    private static bool IsIncorrectKill(PlayerControl hunter, PlayerControl target)
+    {
+        if (hunter.HasModifier<AllianceGameModifier>(allyMod => !allyMod.GetsPunished))
+        {
+            return false;
+        }
+
+        if (target.HasModifier<AllianceGameModifier>(allyMod2 => !allyMod2.GetsPunished))
+        {
+            return false;
+        }
+
+        if (hunter == target)
+        {
+            return false;
+        }
+
+        return target.IsCrewmate();
+    }
+
+    [RegisterEvent(400)]
+    public static void ShameWrapUpEvent(EjectionEvent @event)
+    {
+        var exiled = @event.ExileController?.initData?.networkedPlayer?.Object;
+
+        foreach (var hunter in CustomRoleUtils.GetActiveRolesOfType<HunterRole>())
+        {
+            if (!hunter.PendingShame)
+            {
+                continue;
+            }
+
+            hunter.PendingShame = false;
+
+            if (hunter.Player.HasDied() || exiled == hunter.Player)
+            {
+                continue;
+            }
+
+            HunterToAnnounceNext = hunter.Player;
+            if (hunter.Player.TryGetModifier<CelebrityModifier>(out var celeb))
+            {
+                celeb.Announced = true;
+            }
+            GameHistory.UpdatePlayerDeathData(hunter.Player.PlayerId, MiraLocaleManager.Get("DiedToPunishment"), 0,
+                HudManagerHelper.Instance.CurrentRound, DeathHandlerOverride.SetFalse,
+                lockInfo: DeathHandlerOverride.SetTrue, playerState: StoredPlayerState.Dead);
+
+            hunter.Player.Exiled();
+        }
     }
 
     [RegisterEvent]
-    public static void HandleVoteEventHandler(HandleVoteEvent @event)
+    public static void VotingCompleteEventHandler(VotingCompleteEvent _)
     {
         if (!OptionGroupSingleton<HunterOptions>.Instance.RetributionOnVote)
         {
             return;
         }
-
-        var votingPlayer = @event.Player;
-        var suspectPlayer = @event.TargetPlayerInfo;
-
-        if (suspectPlayer?.Role is not HunterRole hunter)
+        var states = MeetingHudGetVotesPatch.States;
+        var hunters = CustomRoleUtils.GetActiveRolesOfType<HunterRole>();
+        if (!hunters.Any())
         {
             return;
         }
-
-        if (votingPlayer.Data.Role is HunterRole)
+        foreach (var state in states)
         {
-            return;
+            if (state.SkippedVote || state.AmDead)
+            {
+                continue;
+            }
+            foreach (var hunter in hunters)
+            {
+                var voter = MiscUtils.PlayerById(state.VoterId);
+                if (hunter.Player.PlayerId != state.VoterId && hunter.Player.PlayerId == state.VotedForId && voter != null)
+                {
+                    hunter.LastVoted = voter;
+                }
+            }
         }
-
-        hunter.LastVoted = votingPlayer;
     }
 
 
@@ -159,14 +257,13 @@ public static class HunterEvents
 
         var exiled = @event.ExileController?.initData?.networkedPlayer?.Object;
 
-        if (exiled == null || exiled.Data.Role is not HunterRole hunter)
+        if (exiled?.Data.Role is not HunterRole hunter)
         {
             return;
         }
 
         var target = hunter.LastVoted!;
-        var pros = CustomRoleUtils.GetActiveRolesOfType<ProsecutorRole>().FirstOrDefault();
-        if (pros != null && pros.HasProsecuted)
+        if (CustomRoleUtils.GetActiveRolesOfType<ProsecutorRole>().FirstOrDefault() is { HasProsecuted: true } pros)
         {
             target = pros.Player;
         }
@@ -176,19 +273,17 @@ public static class HunterEvents
 
     private static void CheckForHunterStalked(PlayerControl source, bool isInteraction)
     {
-        if (MeetingHud.Instance || ExileController.Instance || !isInteraction && (StalkTriggered)OptionGroupSingleton<HunterOptions>.Instance.StalkTriggeredBy.Value is StalkTriggered.Interactions)
+        if (MeetingHud.Instance || ExileController.Instance || !isInteraction && OptionGroupSingleton<HunterOptions>.Instance.StalkTriggeredBy.Value is StalkTriggered.Interactions)
         {
             return;
         }
 
-        if (!source.HasModifier<HunterStalkedModifier>())
+        if (!source.TryGetModifier<HunterStalkedModifier>(out var mod))
         {
             return;
         }
 
-        var mod = source.GetModifier<HunterStalkedModifier>();
-
-        if (mod?.Hunter == null || !(TutorialManager.InstanceExists || source.AmOwner))
+        if (mod.Hunter == null || !(TutorialManager.InstanceExists || source.AmOwner))
         {
             return;
         }

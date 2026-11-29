@@ -24,15 +24,12 @@ public sealed class OfficerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
     public int LoadedBullets { get; set; }
     public override bool IsAffectedByComms => false;
     public DoomableType DoomHintType => DoomableType.Fearmonger;
-    public string LocaleKey => "Officer";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Officer";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -41,15 +38,34 @@ public sealed class OfficerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Load", "Load"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}LoadWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Load", "Load"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Load.WikiDescription"),
                     TouCrewAssets.OfficerLoadSprite),
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Shoot", "Shoot"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}ShootWikiDescription"),
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Shoot", "Shoot"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Shoot.WikiDescription"),
                     TouCrewAssets.OfficerShootSprite)
-            };
+            ];
+        }
+    }
+
+    [HideFromIl2Cpp]
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
+    {
+        get
+        {
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Load", "Load"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Load.WikiDescription"),
+                    TouCrewAssets.OfficerLoadSprite),
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Shoot", "Shoot"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Shoot.WikiDescription"),
+                    TouCrewAssets.OfficerShootSprite)
+            ];
         }
     }
 
@@ -60,13 +76,14 @@ public sealed class OfficerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Officer, "TouMira.Role.Crewmate.Officer", 1.45f),
         Icon = TouRoleIcons.Officer,
         OptionsScreenshot = TouBanners.CrewmateRoleBanner,
-        IntroSound = TouAudio.ImpostorIntroSound
+        IntroSound = TouAudio.OfficerIntroSound
     };
-    public static string RoundTabWaitString = TouLocale.GetParsed("TouRoleOfficerTabAdditionCount");
-    public static string RoundTabWaitNextString = TouLocale.GetParsed("TouRoleOfficerTabAdditionNext");
-    public static string RoundTabBasicTabText = TouLocale.GetParsed("TouRoleOfficerTabAdditionKillBasedInno");
+    public static string RoundTabWaitString = MiraLocaleManager.Get("TownOfUsMira.Role.OfficerTabAdditionCount");
+    public static string RoundTabWaitNextString = MiraLocaleManager.Get("TownOfUsMira.Role.OfficerTabAdditionNext");
+    public static string RoundTabBasicTabText = MiraLocaleManager.Get("TownOfUsMira.Role.OfficerTabAdditionKillBasedInno");
 
     public string RoundWaitString()
     {
@@ -75,27 +92,27 @@ public sealed class OfficerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        RoundTabWaitString = TouLocale.GetParsed("TouRoleOfficerTabAdditionCount");
-        RoundTabWaitNextString = TouLocale.GetParsed("TouRoleOfficerTabAdditionNext");
+        RoundTabWaitString = MiraLocaleManager.Get("TownOfUsMira.Role.OfficerTabAdditionCount");
+        RoundTabWaitNextString = MiraLocaleManager.Get("TownOfUsMira.Role.OfficerTabAdditionNext");
         var opts = OptionGroupSingleton<OfficerOptions>.Instance;
-        if (opts.CanOnlyShootActiveKillers.Value)
+        if (opts.CanOnlyShootActiveKillers)
         {
-            RoundTabBasicTabText = TouLocale.GetParsed("TouRoleOfficerTabAdditionKillBasedInno");
+            RoundTabBasicTabText = MiraLocaleManager.Get("TownOfUsMira.Role.OfficerTabAdditionKillBasedInno");
         }
-        else if (opts.NonKillingNeutralsAreInnocent.Value)
+        else if (opts.NonKillingNeutralsAreInnocent)
         {
-            RoundTabBasicTabText = TouLocale.GetParsed("TouRoleOfficerTabAdditionMajorityInno");
+            RoundTabBasicTabText = MiraLocaleManager.Get("TownOfUsMira.Role.OfficerTabAdditionMajorityInno");
         }
         else
         {
-            RoundTabBasicTabText = TouLocale.GetParsed("TouRoleOfficerTabAdditionCrewmatesInno");
+            RoundTabBasicTabText = MiraLocaleManager.Get("TownOfUsMira.Role.OfficerTabAdditionCrewmatesInno");
         }
         if (Player.AmOwner)
         {
             var shootButton = CustomButtonSingleton<OfficerShootButton>.Instance;
             if (shootButton.TotalBullets == -1)
             {
-                shootButton.TotalBullets = (int)opts.MaxBulletsTotal.Value;
+                shootButton.TotalBullets = opts.MaxBulletsTotal;
                 shootButton.RoundsBeforeReset = 0;
                 shootButton.LoadedBullets = 0;
             }
@@ -156,7 +173,7 @@ public sealed class OfficerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
 
         role.LoadedBullets--;
         // We add one so that way we know that the current round is checked, as well as the next one that follows.
-        OfficerSyncBullets(officer, (int)OptionGroupSingleton<OfficerOptions>.Instance.RoundsPunished.Value + 1, role.TotalBullets, role.LoadedBullets);
+        OfficerSyncBullets(officer, OptionGroupSingleton<OfficerOptions>.Instance.RoundsPunished + 1, role.TotalBullets, role.LoadedBullets);
 
         if (GameHistory.PlayerStats.TryGetValue(officer.PlayerId, out var stats))
         {

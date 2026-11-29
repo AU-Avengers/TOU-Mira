@@ -1,8 +1,9 @@
-﻿using System.Collections;
+using System.Collections;
 using AmongUs.GameOptions;
 using HarmonyLib;
 using Hazel;
 using MiraAPI.Events;
+using MiraAPI.GameModes;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
@@ -13,7 +14,6 @@ using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers;
 using TownOfUs.Options;
 using TownOfUs.Roles;
-using TownOfUs.Roles.Crewmate;
 using TownOfUs.Roles.Neutral;
 using TownOfUs.Roles.Other;
 using UnityEngine;
@@ -29,6 +29,7 @@ public static class TouRoleManagerPatches
     private static readonly List<RoleTypes> CustomGhostRolePool = [];
 
     public static bool ReplaceRoleManager;
+    public static HashSet<ushort> VanillaExclusions { get; private set; } = [];
     private static List<int> LastImps { get; set; } = [];
 
     private static void GhostRoleSetup()
@@ -47,9 +48,14 @@ public static class TouRoleManagerPatches
         {
             var ghostText = $"GhostRoleSetup - ghostRoles role NiceName: {role.GetRoleName()}";
 
-            MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Warning, ghostText);
-
+            if (role is IBasicGhostRole { ApplyImmediatelyAfterDeath: false })
+            {
+                ghostText = $"{role.GetRoleName()} will not be assigned immediately.";
+                MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, ghostText);
+                continue;
+            }
             var data = MiscUtils.GetAssignData(role.Role);
+            MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Warning, ghostText);
 
             switch (data.Chance)
             {
@@ -103,10 +109,6 @@ public static class TouRoleManagerPatches
                     }
             }
         }
-
-        CrewmateGhostRolePool.RemoveAll(x => x == (RoleTypes)RoleId.Get<HaunterRole>());
-        CustomGhostRolePool.RemoveAll(x =>
-            x == (RoleTypes)RoleId.Get<SpectreRole>() || x == (RoleTypes)RoleId.Get<SpectatorRole>());
     }
 
     /// <summary>
@@ -182,10 +184,10 @@ public static class TouRoleManagerPatches
         bool protectBenign, bool protectEvil, bool protectKilling, bool protectOutlier)
     {
         var roleOptions = OptionGroupSingleton<RoleOptions>.Instance;
-        var minBenign = (int)roleOptions.MinNeutralBenign.Value;
-        var minEvil = (int)roleOptions.MinNeutralEvil.Value;
-        var minKilling = (int)roleOptions.MinNeutralKiller.Value;
-        var minOutlier = (int)roleOptions.MinNeutralOutlier.Value;
+        int minBenign = roleOptions.MinNeutralBenign;
+        int minEvil = roleOptions.MinNeutralEvil;
+        int minKilling = roleOptions.MinNeutralKiller;
+        int minOutlier = roleOptions.MinNeutralOutlier;
 
         // Adjust minimums to protect /up requested categories
         if (protectBenign && minBenign < 1)
@@ -413,22 +415,24 @@ public static class TouRoleManagerPatches
 
         // Calculate neutral role counts
         var roleOptions = OptionGroupSingleton<RoleOptions>.Instance;
-        var nbCount = Random.RandomRange((int)roleOptions.MinNeutralBenign.Value,
-            (int)roleOptions.MaxNeutralBenign.Value + 1);
-        var neCount = Random.RandomRange((int)roleOptions.MinNeutralEvil.Value,
-            (int)roleOptions.MaxNeutralEvil.Value + 1);
-        var nkCount = Random.RandomRange((int)roleOptions.MinNeutralKiller.Value,
-            (int)roleOptions.MaxNeutralKiller.Value + 1);
-        var noCount = Random.RandomRange((int)roleOptions.MinNeutralOutlier.Value,
-            (int)roleOptions.MaxNeutralOutlier.Value + 1);
+        var nbCount = Random.RandomRange(roleOptions.MinNeutralBenign,
+            roleOptions.MaxNeutralBenign + 1);
+        var neCount = Random.RandomRange(roleOptions.MinNeutralEvil,
+            roleOptions.MaxNeutralEvil + 1);
+        var nkCount = Random.RandomRange(roleOptions.MinNeutralKiller,
+            roleOptions.MaxNeutralKiller + 1);
+        var noCount = Random.RandomRange(roleOptions.MinNeutralOutlier,
+            roleOptions.MaxNeutralOutlier + 1);
 
         // Adjust neutral counts for /up requests and ensure crewmates outnumber neutrals
         AdjustNeutralCountsForUpRequests(ref nbCount, ref neCount, ref nkCount, ref noCount, crewmates.Count);
 
-        var excluded = MiscUtils.SpawnableRoles.Where(x => x is ISpawnChange { NoSpawn: true }).Select(x => x.Role);
+        var excluded = MiscUtils.SpawnableRoles.Where(x => x is ISpawnChange { NoSpawn: true }).Select(x => x.Role)
+            .Concat(MiscUtils.GetExclusiveRoleExclusions().Select(x => (RoleTypes)x)).ToList();
+        var exclusionFilter = new Func<RoleBehaviour, bool>(x => !excluded.Contains(x.Role));
 
         var impRoles =
-            MiscUtils.GetMaxRolesToAssign(ModdedRoleTeams.Impostor, impCount, x => !excluded.Contains(x.Role));
+            MiscUtils.GetMaxRolesToAssign(ModdedRoleTeams.Impostor, impCount, exclusionFilter);
 
         // Handle unique role constraint
         var uniqueRole = MiscUtils.SpawnableRoles.FirstOrDefault(x => x is ISpawnChange { NoSpawn: false });
@@ -447,13 +451,13 @@ public static class TouRoleManagerPatches
         }
 
         // Get neutral and crewmate roles
-        var nbRoles = MiscUtils.GetMaxRolesToAssign(RoleAlignment.NeutralBenign, nbCount);
-        var neRoles = MiscUtils.GetMaxRolesToAssign(RoleAlignment.NeutralEvil, neCount);
-        var nkRoles = MiscUtils.GetMaxRolesToAssign(RoleAlignment.NeutralKilling, nkCount);
-        var noRoles = MiscUtils.GetMaxRolesToAssign(RoleAlignment.NeutralOutlier, noCount);
+        var nbRoles = MiscUtils.GetMaxRolesToAssign(RoleAlignment.NeutralBenign, nbCount, exclusionFilter);
+        var neRoles = MiscUtils.GetMaxRolesToAssign(RoleAlignment.NeutralEvil, neCount, exclusionFilter);
+        var nkRoles = MiscUtils.GetMaxRolesToAssign(RoleAlignment.NeutralKilling, nkCount, exclusionFilter);
+        var noRoles = MiscUtils.GetMaxRolesToAssign(RoleAlignment.NeutralOutlier, noCount, exclusionFilter);
 
         var crewCount = crewmates.Count - nbRoles.Count - neRoles.Count - nkRoles.Count - noRoles.Count;
-        var crewRoles = MiscUtils.GetMaxRolesToAssign(ModdedRoleTeams.Crewmate, crewCount);
+        var crewRoles = MiscUtils.GetMaxRolesToAssign(ModdedRoleTeams.Crewmate, crewCount, exclusionFilter);
 
         // Combine crewmate and neutral roles
         var crewAndNeutRoles = new List<ushort>();
@@ -481,24 +485,19 @@ public static class TouRoleManagerPatches
     {
         var opts = OptionGroupSingleton<RoleOptions>.Instance;
         var buckets = new List<RoleListOption>();
-        var slotValues = new[]
-        {
-            opts.Slot1, opts.Slot2, opts.Slot3, opts.Slot4, opts.Slot5,
-            opts.Slot6, opts.Slot7, opts.Slot8, opts.Slot9, opts.Slot10,
-            opts.Slot11, opts.Slot12, opts.Slot13, opts.Slot14, opts.Slot15
-        };
+        var maxCount = opts.Slots.Count;
 
         // Add slots up to player count (max 15)
-        var slotsToAdd = Math.Min(playerCount, 15);
+        var slotsToAdd = Math.Min(playerCount, maxCount);
         for (var i = 0; i < slotsToAdd; i++)
         {
-            buckets.Add(slotValues[i].Value);
+            buckets.Add(opts.Slots[i]);
         }
 
         // For players beyond 15, add random crew/non-imp roles
-        if (playerCount > 15)
+        if (playerCount > maxCount)
         {
-            for (var i = 0; i < playerCount - 15; i++)
+            for (var i = 0; i < playerCount - maxCount; i++)
             {
                 // Use better random distribution: 25% chance for CrewRandom, 75% for NonImp
                 var random = Random.RandomRangeInt(0, 4);
@@ -621,6 +620,7 @@ public static class TouRoleManagerPatches
 
         var crewRoles = new List<ushort>();
         var impRoles = new List<ushort>();
+        var takenRoles = new HashSet<(uint, ushort, int)>();
 
         var players = impostors.Count + crewmates.Count;
 
@@ -640,7 +640,6 @@ public static class TouRoleManagerPatches
 
         // Build and adjust role list buckets
         var buckets = BuildRoleListBuckets(players);
-        var wildcardActive = buckets.Any(x => x == RoleListOption.NeutWildcard);
         AdjustRoleListBucketsForImpostors(buckets, impBuckets, impostors.Count);
         EnsureCrewNeutralRoles(buckets, impBuckets, crewNkBuckets);
 
@@ -648,7 +647,8 @@ public static class TouRoleManagerPatches
 
 
         // Get all role lists with exclusion filter
-        var excluded = MiscUtils.SpawnableRoles.Where(x => x is ISpawnChange { NoSpawn: true }).Select(x => x.Role).ToList();
+        var excluded = MiscUtils.SpawnableRoles.Where(x => x is ISpawnChange { NoSpawn: true }).Select(x => x.Role)
+            .Concat(MiscUtils.GetExclusiveRoleExclusions().Select(x => (RoleTypes)x)).ToList();
         var exclusionFilter = new Func<RoleBehaviour, bool>(x => !excluded.Contains(x.Role));
 
         var crewInvestRoles = MiscUtils.GetRolesToAssign(RoleAlignment.CrewmateInvestigative, exclusionFilter);
@@ -663,150 +663,128 @@ public static class TouRoleManagerPatches
         var impConcealRoles = MiscUtils.GetRolesToAssign(RoleAlignment.ImpostorConcealing, exclusionFilter);
         var impKillingRoles = MiscUtils.GetRolesToAssign(RoleAlignment.ImpostorKilling, exclusionFilter);
         var impPowerRoles = MiscUtils.GetRolesToAssign(RoleAlignment.ImpostorPower, exclusionFilter);
-        var impSupportRoles = MiscUtils.GetRolesToAssign(RoleAlignment.ImpostorSupport);
+        var impSupportRoles = MiscUtils.GetRolesToAssign(RoleAlignment.ImpostorSupport, exclusionFilter);
 
         // imp buckets
-        impRoles.AddRange(MiscUtils.ReadFromBucket(buckets, impConcealRoles, RoleListOption.ImpConceal,
-            RoleListOption.ImpCommon));
+        impRoles.AddFromBucket(buckets, impConcealRoles, takenRoles,
+            RoleListOption.ImpConceal, RoleListOption.ImpCommon);
 
         var commonImpRoles = impConcealRoles;
 
-        impRoles.AddRange(MiscUtils.ReadFromBucket(buckets, impSupportRoles, RoleListOption.ImpSupport,
-            RoleListOption.ImpCommon));
+        impRoles.AddFromBucket(buckets, impSupportRoles, takenRoles,
+            RoleListOption.ImpSupport, RoleListOption.ImpCommon);
 
-        commonImpRoles.AddRange(impSupportRoles);
+        commonImpRoles.UnionWith(impSupportRoles);
 
-        impRoles.AddRange(MiscUtils.ReadFromBucket(buckets, impKillingRoles, RoleListOption.ImpKilling,
-            RoleListOption.ImpSpecial));
+        impRoles.AddFromBucket(buckets, impKillingRoles, takenRoles,
+            RoleListOption.ImpKilling, RoleListOption.ImpSpecial);
 
         var specialImpRoles = impKillingRoles;
 
-        impRoles.AddRange(MiscUtils.ReadFromBucket(buckets, impPowerRoles, RoleListOption.ImpPower,
-            RoleListOption.ImpSpecial));
+        impRoles.AddFromBucket(buckets, impPowerRoles, takenRoles,
+            RoleListOption.ImpPower, RoleListOption.ImpSpecial);
 
-        specialImpRoles.AddRange(impPowerRoles);
+        specialImpRoles.UnionWith(impPowerRoles);
 
-        impRoles.AddRange(MiscUtils.ReadFromBucket(buckets, commonImpRoles, RoleListOption.ImpCommon,
-            RoleListOption.ImpRandom));
+        impRoles.AddFromBucket(buckets, commonImpRoles, takenRoles,
+            RoleListOption.ImpCommon, RoleListOption.ImpRandom);
 
         var randomImpRoles = commonImpRoles;
 
-        impRoles.AddRange(MiscUtils.ReadFromBucket(buckets, specialImpRoles, RoleListOption.ImpSpecial,
-            RoleListOption.ImpRandom));
+        impRoles.AddFromBucket(buckets, specialImpRoles, takenRoles,
+            RoleListOption.ImpSpecial, RoleListOption.ImpRandom);
 
-        randomImpRoles.AddRange(specialImpRoles);
+        randomImpRoles.UnionWith(specialImpRoles);
 
-        impRoles.AddRange(MiscUtils.ReadFromBucket(buckets, randomImpRoles, RoleListOption.ImpRandom));
+        impRoles.AddFromBucket(buckets, randomImpRoles, takenRoles,
+            RoleListOption.ImpRandom);
 
         // crew buckets
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, crewInvestRoles, RoleListOption.CrewInvest,
-            RoleListOption.CrewCommon));
+        crewRoles.AddFromBucket(buckets, crewInvestRoles, takenRoles,
+            RoleListOption.CrewInvest, RoleListOption.CrewCommon);
 
         var commonCrewRoles = crewInvestRoles;
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, crewProtectRoles, RoleListOption.CrewProtective,
-            RoleListOption.CrewCommon));
+        crewRoles.AddFromBucket(buckets, crewProtectRoles, takenRoles,
+            RoleListOption.CrewProtective, RoleListOption.CrewCommon);
 
-        commonCrewRoles.AddRange(crewProtectRoles);
+        commonCrewRoles.UnionWith(crewProtectRoles);
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, crewSupportRoles, RoleListOption.CrewSupport,
-            RoleListOption.CrewCommon));
+        crewRoles.AddFromBucket(buckets, crewSupportRoles, takenRoles,
+            RoleListOption.CrewSupport, RoleListOption.CrewCommon);
 
-        commonCrewRoles.AddRange(crewSupportRoles);
+        commonCrewRoles.UnionWith(crewSupportRoles);
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, crewKillingRoles, RoleListOption.CrewKilling,
-            RoleListOption.CrewSpecial));
+        crewRoles.AddFromBucket(buckets, crewKillingRoles, takenRoles,
+            RoleListOption.CrewKilling, RoleListOption.CrewSpecial);
 
         var specialCrewRoles = crewKillingRoles;
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, crewPowerRoles, RoleListOption.CrewPower,
-            RoleListOption.CrewSpecial));
+        crewRoles.AddFromBucket(buckets, crewPowerRoles, takenRoles,
+            RoleListOption.CrewPower, RoleListOption.CrewSpecial);
 
-        specialCrewRoles.AddRange(crewPowerRoles);
+        specialCrewRoles.UnionWith(crewPowerRoles);
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, commonCrewRoles, RoleListOption.CrewCommon,
-            RoleListOption.CrewRandom));
+        crewRoles.AddFromBucket(buckets, commonCrewRoles, takenRoles,
+            RoleListOption.CrewCommon, RoleListOption.CrewRandom);
 
         var randomCrewRoles = commonCrewRoles;
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, specialCrewRoles, RoleListOption.CrewSpecial,
-            RoleListOption.CrewRandom));
+        crewRoles.AddFromBucket(buckets, specialCrewRoles, takenRoles,
+            RoleListOption.CrewSpecial, RoleListOption.CrewRandom);
 
-        randomCrewRoles.AddRange(specialCrewRoles);
+        randomCrewRoles.UnionWith(specialCrewRoles);
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, randomCrewRoles, RoleListOption.CrewRandom));
+        crewRoles.AddFromBucket(buckets, randomCrewRoles, takenRoles,
+            RoleListOption.CrewRandom, RoleListOption.NonImp);
 
         var randomNonImpRoles = randomCrewRoles;
 
-        List<(ushort RoleType, int Chance)> commonNeutRoles;
-        if (wildcardActive)
-        {
-            // neutral buckets
-            crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, neutBenignRoles, RoleListOption.NeutBenign,
-                RoleListOption.NeutCommon, RoleListOption.NeutWildcard));
+        // neutral buckets
+        crewRoles.AddFromBucket(buckets, neutBenignRoles, takenRoles,
+            RoleListOption.NeutBenign, RoleListOption.NeutCommon, RoleListOption.NeutWildcard);
 
-            commonNeutRoles = neutBenignRoles;
+        var commonNeutRoles = neutBenignRoles;
 
-            crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, neutEvilRoles, RoleListOption.NeutEvil,
-                RoleListOption.NeutCommon, RoleListOption.NeutWildcard));
+        crewRoles.AddFromBucket(buckets, neutEvilRoles, takenRoles,
+            RoleListOption.NeutEvil, RoleListOption.NeutCommon, RoleListOption.NeutWildcard);
 
-            commonNeutRoles.AddRange(neutEvilRoles);
+        commonNeutRoles.UnionWith(neutEvilRoles);
 
-            crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, neutOutlierRoles, RoleListOption.NeutOutlier,
-                RoleListOption.NeutSpecial, RoleListOption.NeutWildcard));
-        }
-        else
-        {
-            // neutral buckets
-            crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, neutBenignRoles, RoleListOption.NeutBenign,
-                RoleListOption.NeutCommon));
+        crewRoles.AddFromBucket(buckets, neutOutlierRoles, takenRoles,
+            RoleListOption.NeutOutlier, RoleListOption.NeutSpecial, RoleListOption.NeutWildcard);
 
-            commonNeutRoles = neutBenignRoles;
-
-            crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, neutEvilRoles, RoleListOption.NeutEvil,
-                RoleListOption.NeutCommon));
-
-            commonNeutRoles.AddRange(neutEvilRoles);
-
-            crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, neutOutlierRoles, RoleListOption.NeutOutlier,
-                RoleListOption.NeutSpecial));
-        }
         var specialNeutRoles = neutOutlierRoles;
 
-        var wildNeutRoles = new List<(ushort RoleType, int Chance)>();
+        var wildNeutRoles = neutOutlierRoles.ToHashSet();
 
-        wildNeutRoles.AddRange(neutOutlierRoles);
+        crewRoles.AddFromBucket(buckets, neutKillingRoles, takenRoles,
+            RoleListOption.NeutKilling, RoleListOption.NeutSpecial);
 
-        wildNeutRoles.AddRange(commonNeutRoles);
+        specialNeutRoles.UnionWith(neutKillingRoles);
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, neutKillingRoles, RoleListOption.NeutKilling,
-            RoleListOption.NeutSpecial));
-
-        specialNeutRoles.AddRange(neutKillingRoles);
-
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, commonNeutRoles, RoleListOption.NeutCommon,
-            RoleListOption.NeutRandom));
+        crewRoles.AddFromBucket(buckets, commonNeutRoles, takenRoles,
+            RoleListOption.NeutCommon, RoleListOption.NeutRandom);
 
         var randomNeutRoles = commonNeutRoles;
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, specialNeutRoles, RoleListOption.NeutSpecial,
-            RoleListOption.NeutRandom));
+        wildNeutRoles.UnionWith(commonNeutRoles);
 
-        randomNeutRoles.AddRange(specialNeutRoles);
+        crewRoles.AddFromBucket(buckets, specialNeutRoles, takenRoles,
+            RoleListOption.NeutSpecial, RoleListOption.NeutRandom);
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, wildNeutRoles, RoleListOption.NeutWildcard,
-            RoleListOption.NeutRandom));
+        randomNeutRoles.UnionWith(specialNeutRoles);
 
-        randomNeutRoles.AddRange(wildNeutRoles);
+        crewRoles.AddFromBucket(buckets, wildNeutRoles, takenRoles,
+            RoleListOption.NeutWildcard, RoleListOption.NeutRandom);
 
-        randomNeutRoles.AddRange(commonNeutRoles);
+        crewRoles.AddFromBucket(buckets, randomNeutRoles, takenRoles,
+            RoleListOption.NeutRandom, RoleListOption.NonImp);
 
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, randomNeutRoles, RoleListOption.NeutRandom,
-            RoleListOption.NonImp));
+        randomNonImpRoles.UnionWith(randomNeutRoles);
 
-        randomNonImpRoles.AddRange(randomNeutRoles);
-
-        crewRoles.AddRange(MiscUtils.ReadFromBucket(buckets, randomNonImpRoles, RoleListOption.NonImp));
+        crewRoles.AddFromBucket(buckets, randomNonImpRoles, takenRoles,
+            RoleListOption.NonImp);
 
         // Add /up requested roles to pools
         AddUpRequestedRolesToPools(impRoles, crewRoles);
@@ -884,6 +862,8 @@ public static class TouRoleManagerPatches
 
     public static IEnumerator CoAssignTargets()
     {
+        yield return null;
+
         foreach (var role in MiscUtils.SpawnableRoles.Where(x => x is IAssignableTargets)
                      .OrderBy(x => (x as IAssignableTargets)!.Priority))
         {
@@ -894,20 +874,17 @@ public static class TouRoleManagerPatches
             }
         }
 
-        foreach (var modifier in MiscUtils.AllModifiers.Where(x => x is IAssignableTargets)
-                     .OrderBy(x => (x as IAssignableTargets)!.Priority))
+        foreach (var assignMod in MiscUtils.AssignableTargetModifiers
+                     .OrderBy(x => x.Priority))
         {
-            if (modifier is IAssignableTargets assignMod)
-            {
-                assignMod.AssignTargets();
-                yield return new WaitForSeconds(0.01f);
-            }
+            assignMod.AssignTargets();
+            yield return new WaitForSeconds(0.01f);
         }
 
         GhostRoleSetup();
 
         ModifierManager.AssignModifiers(
-            PlayerControl.AllPlayerControls.ToArray().Where(plr => !plr.Data.IsDead && !plr.Data.Disconnected)
+            PlayerControl.AllPlayerControls.Where(plr => !plr.Data.IsDead && !plr.Data.Disconnected)
                 .ToList());
     }
 
@@ -916,20 +893,31 @@ public static class TouRoleManagerPatches
     [HarmonyPriority(Priority.First)]
     public static bool SelectRolesPatch(RoleManager __instance)
     {
-        var assignmentType = (RoleSelectionMode)OptionGroupSingleton<RoleOptions>.Instance.RoleAssignmentType.Value;
+        var assignmentType = OptionGroupSingleton<RoleOptions>.Instance.RoleAssignmentType.Value;
         Error($"RoleManager.SelectRoles - ReplaceRoleManager: {ReplaceRoleManager} | Assignment type is set to {assignmentType.ToDisplayString()}!");
         GameManager.Instance.LogicOptions.SyncOptions();
         ModifierManager.MiraAssignsModifiers = false;
-
-        if (TutorialManager.InstanceExists || ReplaceRoleManager || GameManager.Instance.IsHideAndSeek() || assignmentType is RoleSelectionMode.Vanilla)
+        MiraAPI.Patches.Roles.SelectRolesPatch.ApiHandlesRoleSelect = false;
+        foreach (var mod in MiscUtils.AllBaseGameModifiers)
         {
+            mod.BeforeModifierSpawns();
+        }
+
+        if (TutorialManager.InstanceExists || ReplaceRoleManager || GameManager.Instance.IsHideAndSeek() || assignmentType is RoleSelectionMode.Vanilla || !CustomGameModeManager.IsClassic())
+        {
+            MiraAPI.Patches.Roles.SelectRolesPatch.ApiHandlesRoleSelect = true;
+            VanillaExclusions = [];
+            if (assignmentType is RoleSelectionMode.Vanilla && !TutorialManager.InstanceExists && !ReplaceRoleManager && !GameManager.Instance.IsHideAndSeek() && CustomGameModeManager.IsClassic())
+            {
+                VanillaExclusions = MiscUtils.GetExclusiveRoleExclusions();
+            }
+
             return true;
         }
 
         var random = new System.Random();
 
-        var players = GameData.Instance.AllPlayers.ToArray()
-            .Excluding(x => SpectatorRole.TrackedSpectators.Contains(x.PlayerName)).ToList();
+        var players = GameData.Instance.AllPlayers.Excluding(x => SpectatorRole.TrackedSpectators.Contains(x.GetBestPlayerDenomination())).ToList();
         players.Shuffle();
 
         var impCount = GameOptionsManager.Instance.CurrentGameOptions.GetAdjustedNumImpostors(players.Count);
@@ -1020,7 +1008,25 @@ public static class TouRoleManagerPatches
             }
         }
 
-        if (assignmentType is RoleSelectionMode.RoleList)
+        var distrib = OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution();
+        if (distrib is RoleDistribution.Draft && Modules.DraftMode.DraftApplier.PendingDraftStates.Count > 0)
+        {
+            var draftedPlayers = Modules.DraftMode.DraftApplier.PendingDraftStates
+                .Select(state => state.PlayerId)
+                .ToHashSet();
+            Modules.DraftMode.DraftApplier.ApplyDraftResults(Modules.DraftMode.DraftApplier.PendingDraftStates);
+
+            foreach (var p in PlayerControl.AllPlayerControls)
+            {
+                if (p == null || p.Data == null || p.Data.Disconnected) continue;
+                if (draftedPlayers.Contains(p.PlayerId)) continue;
+                if (p.Data.Role == null || p.Data.Role.Role == 0)
+                {
+                    p.RpcSetRole(RoleTypes.Crewmate);
+                }
+            }
+        }
+        else if (assignmentType is RoleSelectionMode.RoleList)
         {
             AssignRolesFromRoleList(infected);
         }
@@ -1034,11 +1040,35 @@ public static class TouRoleManagerPatches
 
     [HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
     [HarmonyPostfix]
+    [HarmonyPriority(Priority.Last)]
+    public static void VerifyDraftRoles()
+    {
+        if (Modules.DraftMode.DraftApplier.PendingDraftStates.Count == 0) return;
+
+        if (OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.Draft)
+        {
+            Modules.DraftMode.DraftApplier.VerifyAppliedDraftResults();
+        }
+        else
+        {
+            Modules.DraftMode.DraftApplier.Clear();
+        }
+    }
+
+    [HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
+    [HarmonyFinalizer]
+    public static void ClearVanillaExclusions()
+    {
+        VanillaExclusions = [];
+    }
+
+    [HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
+    [HarmonyPostfix]
     [HarmonyPriority(Priority.Low)]
     public static void SetSpectatorsAndModifiers(RoleManager __instance)
     {
         var spectators = GameData.Instance.AllPlayers.ToArray()
-            .Where(x => SpectatorRole.TrackedSpectators.Contains(x.PlayerName)).ToList();
+            .Where(x => SpectatorRole.TrackedSpectators.Contains(x.GetBestPlayerDenomination())).ToList();
         var specId = (RoleTypes)RoleId.Get<SpectatorRole>();
 
         foreach (var player in spectators)
@@ -1054,7 +1084,7 @@ public static class TouRoleManagerPatches
         if (OptionGroupSingleton<InitialRoundOptions>.Instance.RoundOneVictims)
         {
             var firstDead = GameData.Instance.AllPlayers.ToArray()
-                .Where(x => FirstDeadPatch.FirstRoundPlayerNames.Contains(x.PlayerName) && !spectators.Contains(x)).ToList();
+                .Where(x => FirstDeadPatch.FirstRoundPlayerNames.Contains(x.GetBestPlayerDenomination()) && !spectators.Contains(x)).ToList();
 
             foreach (var player in firstDead)
             {
@@ -1081,15 +1111,14 @@ public static class TouRoleManagerPatches
         AmongUsClient.Instance.FinishRpcImmediately(messageWriter);
 
         var changeRoleEvent = new ChangeRoleEvent(__instance, null, RoleManager.Instance.GetRole(roleType), canOverrideRole);
-        MiraEventManager.InvokeEvent(changeRoleEvent);
+        changeRoleEvent.InvokeEvent();
 
         return false;
     }
 
     [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CoSetRole))]
     [HarmonyPrefix]
-    public static void SetRolePatch(PlayerControl __instance, [HarmonyArgument(0)] RoleTypes roleType,
-        [HarmonyArgument(1)] bool canOverrideRole)
+    public static void SetRolePatch(PlayerControl __instance, [HarmonyArgument(1)] bool canOverrideRole)
     {
         if (canOverrideRole)
         {
@@ -1170,12 +1199,12 @@ public static class TouRoleManagerPatches
     [HarmonyPrefix]
     public static bool GetAdjustedImposters(IGameOptions __instance, ref int __result)
     {
-        if (MiscUtils.CurrentGamemode() is not TouGamemode.Normal)
+        if (MiscUtils.CurrentGamemode() is not TouGamemode.Normal || !CustomGameModeManager.IsClassic())
         {
             return true;
         }
 
-        var assignmentType = (RoleSelectionMode)OptionGroupSingleton<RoleOptions>.Instance.RoleAssignmentType.Value;
+        var assignmentType = OptionGroupSingleton<RoleOptions>.Instance.RoleAssignmentType.Value;
 
         if (assignmentType is not RoleSelectionMode.RoleList)
         {
@@ -1185,7 +1214,6 @@ public static class TouRoleManagerPatches
         var players = GameData.Instance.PlayerCount - SpectatorRole.TrackedSpectators.Count;
         var impostors = 0;
         var list = OptionGroupSingleton<RoleOptions>.Instance;
-        var maxSlots = players < 15 ? players : 15;
         List<RoleListOption> impBuckets =
         [
             RoleListOption.ImpConceal, RoleListOption.ImpKilling, RoleListOption.ImpPower, RoleListOption.ImpSupport,
@@ -1194,27 +1222,11 @@ public static class TouRoleManagerPatches
         List<RoleListOption> buckets = [];
         var anySlots = 0;
 
-        for (int i = 0; i < maxSlots; i++)
+        for (int i = 0; i < Math.Min(players, list.Slots.Count); i++)
         {
-            RoleListOption slotValue = i switch
-            {
-                0 => list.Slot1.Value,
-                1 => list.Slot2.Value,
-                2 => list.Slot3.Value,
-                3 => list.Slot4.Value,
-                4 => list.Slot5.Value,
-                5 => list.Slot6.Value,
-                6 => list.Slot7.Value,
-                7 => list.Slot8.Value,
-                8 => list.Slot9.Value,
-                9 => list.Slot10.Value,
-                10 => list.Slot11.Value,
-                11 => list.Slot12.Value,
-                12 => list.Slot13.Value,
-                13 => list.Slot14.Value,
-                14 => list.Slot15.Value,
-                _ => (RoleListOption)(-1)
-            };
+            RoleListOption slotValue = i >= list.Slots.Count
+                                       ? (RoleListOption)(-1)
+                                       : list.Slots[i];
 
             buckets.Add(slotValue);
         }

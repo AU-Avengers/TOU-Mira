@@ -12,6 +12,7 @@ using TownOfUs.Roles.Impostor;
 
 namespace TownOfUs.Events;
 
+[RegisterEventContainer]
 public static class ControlStateEvents
 {
     public static int ActiveControlKillCount;
@@ -27,7 +28,7 @@ public static class ControlStateEvents
 
         var hunterStalk = CustomButtonSingleton<PuppeteerControlButton>.Instance;
         hunterStalk.ExtraUses = 0;
-        hunterStalk.SetUses((int)OptionGroupSingleton<PuppeteerOptions>.Instance.ControlUses);
+        hunterStalk.SetUses(OptionGroupSingleton<PuppeteerOptions>.Instance.ControlUses);
         if (!hunterStalk.LimitedUses)
         {
             hunterStalk.Button?.usesRemainingText.gameObject.SetActive(false);
@@ -68,64 +69,40 @@ public static class ControlStateEvents
             }
         }
     }
-    
+
     [RegisterEvent]
-    public static void RoundStartEventHandler(RoundStartEvent @event)
+    public static void RoundStartEventHandler(RoundStartEvent _)
     {
         ParasiteControlState.ClearAll();
         PuppeteerControlState.ClearAll();
 
         foreach (var player in PlayerControl.AllPlayerControls)
         {
-            if (player.Data.Role is ParasiteRole parasiteRole)
-            {
-                parasiteRole.ClearControlLocal();
-            }
+            (player.Data.Role as ParasiteRole)?.ClearControlLocal();
 
-            if (player.TryGetModifier<ParasiteInfectedModifier>(out var mod))
-            {
-                player.RemoveModifier(mod);
-            }
-            
-            if (player.Data.Role is PuppeteerRole puppeteerRole)
-            {
-                puppeteerRole.ClearControlLocal();
-            }
+            player.TryRemoveModifier<ParasiteInfectedModifier>();
 
-            if (player.TryGetModifier<PuppeteerControlModifier>(out var mod2))
-            {
-                player.RemoveModifier(mod2);
-            }
+            (player.Data.Role as PuppeteerRole)?.ClearControlLocal();
+
+            player.TryRemoveModifier<PuppeteerControlModifier>();
         }
     }
 
     [RegisterEvent]
-    public static void ClientGameEndEventHandler(ClientGameEndEvent @event)
+    public static void ClientGameEndEventHandler(ClientGameEndEvent _)
     {
         ParasiteControlState.ClearAll();
         PuppeteerControlState.ClearAll();
 
         foreach (var player in PlayerControl.AllPlayerControls)
         {
-            if (player.Data.Role is ParasiteRole parasiteRole)
-            {
-                parasiteRole.ClearControlLocal();
-            }
+            (player.Data.Role as ParasiteRole)?.ClearControlLocal();
 
-            if (player.TryGetModifier<ParasiteInfectedModifier>(out var mod))
-            {
-                player.RemoveModifier(mod);
-            }
-            
-            if (player.Data.Role is PuppeteerRole puppeteerRole)
-            {
-                puppeteerRole.ClearControlLocal();
-            }
+            player.TryRemoveModifier<ParasiteInfectedModifier>();
 
-            if (player.TryGetModifier<PuppeteerControlModifier>(out var mod2))
-            {
-                player.RemoveModifier(mod2);
-            }
+            (player.Data.Role as PuppeteerRole)?.ClearControlLocal();
+
+            player.TryRemoveModifier<PuppeteerControlModifier>();
         }
     }
 }

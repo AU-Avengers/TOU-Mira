@@ -3,18 +3,22 @@ using MiraAPI.Events;
 using MiraAPI.Events.Vanilla.Gameplay;
 using MiraAPI.Events.Vanilla.Meeting;
 using MiraAPI.Events.Vanilla.Player;
+using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Utilities;
-using TownOfUs.Modifiers;
+using TownOfUs.Achievements;
 using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Modules;
+using TownOfUs.Modules.Components;
+using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Events.Neutral;
 
+[RegisterEventContainer]
 public static class InquisitorEvents
 {
     [RegisterEvent]
@@ -23,12 +27,18 @@ public static class InquisitorEvents
         var source = @event.Source;
         var victim = @event.Target;
 
+        var victimIsHeretic = victim.HasModifier<InquisitorHereticModifier>();
+
         if (source.Data.Role is InquisitorRole inquis &&
             GameHistory.PlayerStats.TryGetValue(source.PlayerId, out var stats))
         {
-            if (victim.HasModifier<InquisitorHereticModifier>())
+            if (victimIsHeretic)
             {
                 stats.CorrectKills += 1;
+                if (source.AmOwner && stats.CorrectKills == OptionGroupSingleton<InquisitorOptions>.Instance.AmountOfHeretics)
+                {
+                    TouAchievements.SpanishInquisition.Unlock();
+                }
             }
             else if (source != victim)
             {
@@ -39,29 +49,29 @@ public static class InquisitorEvents
 
         if (PlayerControl.LocalPlayer.Data.Role is InquisitorRole && !victim.AmOwner)
         {
-            if (victim.HasModifier<InquisitorHereticModifier>() && !source.AmOwner)
+            if (victimIsHeretic && !source.AmOwner)
             {
                 Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Inquisitor, alpha: 0.1f));
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Inquisitor.ToTextColor()}A Heretic has perished!</b></color>", Color.white,
+                    $"<b>{TownOfUsColors.Inquisitor.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorHereticPerished")}</b></color>", Color.white,
                     new Vector3(0f, 1f, -20f),
-                    spr: TouRoleIcons.Inquisitor.LoadAsset());
+                    spr: TouRoleIcons.Inquisitor);
                 notif1.AdjustNotification();
             }
-            else if (!victim.HasModifier<InquisitorHereticModifier>() && source.AmOwner)
+            else if (!victimIsHeretic && source.AmOwner)
             {
                 Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Inquisitor, alpha: 0.4f));
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Inquisitor.ToTextColor()}{victim.Data.PlayerName} was not a heretic!\nYou can no longer vanquish players.</b></color>",
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor.LoadAsset());
+                    $"<b>{TownOfUsColors.Inquisitor.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorWrongTarget") .Replace("<player>", victim.Data.PlayerName)}</b></color>",
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor);
                 notif1.AdjustNotification();
             }
-            else if (victim.HasModifier<InquisitorHereticModifier>() && source.AmOwner)
+            else if (victimIsHeretic && source.AmOwner)
             {
                 Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Doomsayer, alpha: 0.4f));
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{TownOfUsColors.Inquisitor.ToTextColor()}{victim.Data.PlayerName} was a heretic!</b></color>",
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor.LoadAsset());
+                    $"<b>{TownOfUsColors.Inquisitor.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorCorrectTarget") .Replace("<player>", victim.Data.PlayerName)}</b></color>",
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor);
                 notif1.AdjustNotification();
             }
         }
@@ -98,22 +108,40 @@ public static class InquisitorEvents
             if (inquis.Player.AmOwner)
             {
                 var notif1 = Helpers.CreateAndShowNotification(
-                    TouLocale.GetParsed("TouRoleInquisitorVictoryMessageSelf").Replace("<role>", $"{TownOfUsColors.Inquisitor.ToTextColor()}{inquis.RoleName}</color>"),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor.LoadAsset());
+                    MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorVictoryMessageSelf").Replace("<role>", $"{TownOfUsColors.Inquisitor.ToTextColor()}{inquis.GetRoleName()}</color>"),
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor);
 
                 notif1.AdjustNotification();
             }
             else
             {
+                string message;
+                LoadableAsset<Sprite> icon;
+
+                if (OptionGroupSingleton<InquisitorOptions>.Instance.InquisAnonymizeWin)
+                {
+                    message = MiraLocaleManager.Get("TouNeutAnonymousVictoryMessage");
+                    icon = TouRoleIcons.Neutral;
+                }
+                else
+                {
+                    message = MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorVictoryMessage")
+                        .Replace("<role>", $"{TownOfUsColors.Inquisitor.ToTextColor()}{inquis.GetRoleName()}</color>");
+                    icon = TouRoleIcons.Inquisitor;
+                }
+
                 var notif1 = Helpers.CreateAndShowNotification(
-                    TouLocale.GetParsed("TouRoleInquisitorVictoryMessage").Replace("<player>", inquis.Player.Data.PlayerName).Replace("<role>", $"{TownOfUsColors.Inquisitor.ToTextColor()}{inquis.RoleName}</color>"),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor.LoadAsset());
+                    message.Replace("<player>", inquis.Player.Data.PlayerName),
+                    Color.white, new Vector3(0f, 1f, -20f), spr: icon);
 
                 notif1.AdjustNotification();
             }
-            DeathHandlerModifier.UpdateDeathHandlerImmediate(inquis.Player, TouLocale.Get("DiedToWinning"),
-                DeathEventHandlers.CurrentRound, DeathHandlerOverride.SetFalse,
-                lockInfo: DeathHandlerOverride.SetTrue);
+            var stats = GameHistory.PlayerStats[inquis.Player.PlayerId];
+            stats.DeathString = MiraLocaleManager.Get("DiedToWinning");
+            stats.RoundOfDeath = HudManagerHelper.Instance.CurrentRound;
+            stats.DiedThisRound = false;
+            stats.PlayerState = StoredPlayerState.Dead;
+            stats.LockDeathInfo = true;
 
             inquis.Player.Exiled();
         }
@@ -133,22 +161,39 @@ public static class InquisitorEvents
             if (inquis.Player.AmOwner)
             {
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>You have successfully won as the {TownOfUsColors.Inquisitor.ToTextColor()}Inquisitor</color>, as all Heretics have perished!</b>",
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor.LoadAsset());
+                    $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorWonSelf") .Replace("<role>", $"{TownOfUsColors.Inquisitor.ToTextColor()}{inquis.GetRoleName()}</color>")}</b>",
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor);
 
                 notif1.AdjustNotification();
             }
             else
             {
+                string message;
+                LoadableAsset<Sprite> icon;
+
+                if (OptionGroupSingleton<InquisitorOptions>.Instance.InquisAnonymizeWin)
+                {
+                    message = MiraLocaleManager.Get("TouNeutAnonymousVictoryMessage")
+                        .Replace("<player>", inquis.Player.Data.PlayerName);
+                    icon = TouRoleIcons.Neutral;
+                }
+                else
+                {
+                    message = $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorWonOther").Replace("<role>", $"{TownOfUsColors.Inquisitor.ToTextColor()}{inquis.GetRoleName()}</color>").Replace("<player>", inquis.Player.Data.PlayerName)}</b>";
+                    icon = TouRoleIcons.Inquisitor;
+                }
+
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>The {TownOfUsColors.Inquisitor.ToTextColor()}Inquisitor</color>, {inquis.Player.Data.PlayerName}, has successfully won, as all Heretics have perished!</b>",
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Inquisitor.LoadAsset());
+                    message, Color.white, new Vector3(0f, 1f, -20f), spr: icon);
 
                 notif1.AdjustNotification();
             }
-            DeathHandlerModifier.UpdateDeathHandlerImmediate(inquis.Player, TouLocale.Get("DiedToWinning"),
-                DeathEventHandlers.CurrentRound, DeathHandlerOverride.SetFalse,
-                lockInfo: DeathHandlerOverride.SetTrue);
+            var stats = GameHistory.PlayerStats[inquis.Player.PlayerId];
+            stats.DeathString = MiraLocaleManager.Get("DiedToWinning");
+            stats.RoundOfDeath = HudManagerHelper.Instance.CurrentRound;
+            stats.DiedThisRound = false;
+            stats.PlayerState = StoredPlayerState.Dead;
+            stats.LockDeathInfo = true;
 
             inquis.Player.Exiled();
         }

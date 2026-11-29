@@ -12,6 +12,7 @@ using TownOfUs.Options;
 
 namespace TownOfUs.Events.Misc;
 
+[RegisterEventContainer]
 public static class FirstShieldEvents
 {
     [RegisterEvent]
@@ -40,8 +41,9 @@ public static class FirstShieldEvents
         if (!@event.TriggeredByIntro)
         {
             var players = PlayerControl.AllPlayerControls.ToArray();
-            players.Where(x => x.HasModifier<FirstDeadShield>()).Do(x => x.RemoveModifier<FirstDeadShield>());
-            players.Where(x => x.HasModifier<FirstRoundIndicator>()).Do(x => x.RemoveModifier<FirstRoundIndicator>());
+
+            players.Do(x => x.TryRemoveModifier<FirstDeadShield>());
+            players.Do(x => x.TryRemoveModifier<FirstRoundIndicator>());
         }
     }
 
@@ -54,7 +56,8 @@ public static class FirstShieldEvents
         }
 
         if (!target.HasModifier<FirstDeadShield>() || source == target ||
-            (source.TryGetModifier<IndirectAttackerModifier>(out var indirect) && indirect.IgnoreShield))
+            @event is BeforeMurderEvent { IgnoreDefense: true } ||
+            @event is ExtendedMiraButtonClickEvent { IgnoreDefense: true })
         {
             return;
         }

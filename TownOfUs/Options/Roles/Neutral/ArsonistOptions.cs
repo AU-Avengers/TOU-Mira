@@ -6,9 +6,9 @@ using TownOfUs.Roles.Neutral;
 
 namespace TownOfUs.Options.Roles.Neutral;
 
-public sealed class ArsonistOptions : AbstractOptionGroup<ArsonistRole>
+public sealed class ArsonistOptions : AbstractRoleOptionGroup<ArsonistRole>
 {
-    public override string GroupName => TouLocale.Get("TouRoleArsonist", "Arsonist");
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Arsonist", "Arsonist");
 
     [ModdedNumberOption("TouOptionArsonistDouseCooldown", 5f, 120f, 2.5f, MiraNumberSuffixes.Seconds)]
     public float DouseCooldown { get; set; } = 25f;
@@ -21,7 +21,7 @@ public sealed class ArsonistOptions : AbstractOptionGroup<ArsonistRole>
     public bool LegacyArsonist { get; set; } = true;
 
     public ModdedNumberOption IgniteRadius { get; set; } = new("TouOptionArsonistIgniteRadius", 0.25f, 0.05f, 1f, 0.05f,
-        MiraNumberSuffixes.Multiplier, "0.00")
+        MiraNumberSuffixes.Distance, "0.00")
     {
         Visible = () => !OptionGroupSingleton<ArsonistOptions>.Instance.LegacyArsonist
     };

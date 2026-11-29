@@ -1,7 +1,6 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Options.Roles.Impostor;
@@ -10,16 +9,16 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons.Impostor;
 
-public sealed class UndertakerDragDropButton : TownOfUsRoleButton<UndertakerRole, DeadBody>, IAftermathableBodyButton
+public sealed class UndertakerDragDropButton : TownOfUsRoleButton<UndertakerRole, DeadBody>, IAftermathableBodyButton, ILegacyCapable
 {
-    public override string Name => TouLocale.GetParsed("TouRoleUndertakerDrag", "Drag");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.UndertakerDrag", "Drag");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Impostor;
 
     public override float Cooldown =>
         Math.Clamp(OptionGroupSingleton<UndertakerOptions>.Instance.DragCooldown + MapCooldown, 5f, 120f);
 
-    public override LoadableAsset<Sprite> Sprite => TouImpAssets.DragSprite;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyImpAssets.DragSprite : TouImpAssets.DragSprite;
 
     public override bool ZeroIsInfinite { get; set; } = true;
     private bool _isProcessingClick;
@@ -126,14 +125,14 @@ public sealed class UndertakerDragDropButton : TownOfUsRoleButton<UndertakerRole
 
     public void SetDrag()
     {
-        OverrideSprite(TouImpAssets.DragSprite.LoadAsset());
-        OverrideName(TouLocale.Get("TouRoleUndertakerDrag", "Drag"));
+        OverrideSprite(LegacyAssets.IsLegacy ? LegacyImpAssets.DragSprite : TouImpAssets.DragSprite);
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.UndertakerDrag", "Drag"));
     }
 
     public void SetDrop()
     {
-        OverrideSprite(TouImpAssets.DropSprite.LoadAsset());
-        OverrideName(TouLocale.Get("TouRoleUndertakerDrop", "Drop"));
+        OverrideSprite(LegacyAssets.IsLegacy ? LegacyImpAssets.DropSprite : TouImpAssets.DropSprite);
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.UndertakerDrop", "Drop"));
     }
 
     public override bool IsTargetValid(DeadBody? target)

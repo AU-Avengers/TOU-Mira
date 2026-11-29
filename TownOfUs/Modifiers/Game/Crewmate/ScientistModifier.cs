@@ -1,8 +1,8 @@
-﻿using MiraAPI.GameOptions;
+﻿using AmongUs.GameOptions;
+using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Modifiers.Types;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Buttons.Modifiers;
 using TownOfUs.Interfaces;
 using TownOfUs.Options.Modifiers;
@@ -15,18 +15,22 @@ namespace TownOfUs.Modifiers.Game.Crewmate;
 
 public sealed class ScientistModifier : TouGameModifier, IWikiDiscoverable, IButtonModifier
 {
-    public override string LocaleKey => "Scientist";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    public override ModifierUiConfiguration Configuration => new(
+        new Color32(0, 199, 105, 255),
+        TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Scientist,
+            "AmongUs.Role.Scientist", 1.45f));
+    public override string IdPart => "Scientist";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription")
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription")
                + MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -64,12 +68,12 @@ public sealed class ScientistModifier : TouGameModifier, IWikiDiscoverable, IBut
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.ScientistChance;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.ScientistChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.ScientistAmount;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.ScientistAmount;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)
@@ -79,7 +83,7 @@ public sealed class ScientistModifier : TouGameModifier, IWikiDiscoverable, IBut
             return false;
         }
 
-        return base.IsModifierValidOn(role) && role.IsCrewmate() && role is not ScientistRole &&
+        return base.IsModifierValidOn(role) && role.IsCrewmate() && role.Role is not RoleTypes.Scientist &&
                !role.Player.GetModifierComponent().HasModifier<GameModifier>(true, x => x is IButtonModifier);
     }
 }

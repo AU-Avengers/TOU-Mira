@@ -1,5 +1,4 @@
 ﻿using MiraAPI.GameOptions;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities;
 using System.Collections;
 using HarmonyLib;
@@ -13,19 +12,23 @@ namespace TownOfUs.Modifiers.Game.Crewmate;
 
 public sealed class RottingModifier : TouGameModifier, IWikiDiscoverable
 {
-    public override string LocaleKey => "Rotting";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Rotting,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Rotting,
+            "TouMira.Modifier.Crewmate.Rotting", 1.45f));
+    public override string IdPart => "Rotting";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription").Replace("<rotDelay>",
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription").Replace("<rotDelay>",
             $"{OptionGroupSingleton<RottingOptions>.Instance.RotDelay}");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription").Replace("<rotDelay>",
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription").Replace("<rotDelay>",
             $"{OptionGroupSingleton<RottingOptions>.Instance.RotDelay}");
     }
 
@@ -38,12 +41,12 @@ public sealed class RottingModifier : TouGameModifier, IWikiDiscoverable
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.RottingChance;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.RottingChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.RottingAmount;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.RottingAmount;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)
@@ -75,7 +78,7 @@ public sealed class RottingModifier : TouGameModifier, IWikiDiscoverable
             Coroutines.Start(rotting.CoClean());
         }*/
         CrimeSceneComponent.ClearCrimeScene(rotting);
-        Coroutines.Start(CoSetUpRot(rotting, player, killer == null ? player : killer));
+        Coroutines.Start(CoSetUpRot(rotting, player, killer ?? player));
     }
 
     public static IEnumerator CoSetUpRot(DeadBody body, PlayerControl target, PlayerControl killer)

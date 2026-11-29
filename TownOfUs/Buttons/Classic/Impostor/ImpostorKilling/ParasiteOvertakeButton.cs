@@ -1,16 +1,13 @@
 ﻿using AmongUs.GameOptions;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities;
 using System.Globalization;
 using TownOfUs.Interfaces;
 using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Crewmate;
-using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Modules;
 using TownOfUs.Modules.ControlSystem;
-using TownOfUs.Networking;
 using TownOfUs.Options;
 using TownOfUs.Options.Roles.Impostor;
 using TownOfUs.Roles.Crewmate;
@@ -63,8 +60,8 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
     public override void CreateButton(Transform parent)
     {
         base.CreateButton(parent);
-        _infectName = TouLocale.GetParsed("TouRoleParasiteOvertake", "Overtake");
-        _killName = TouLocale.GetParsed("TouRoleParasiteDecay", "Kill");
+        _infectName = MiraLocaleManager.Get("TownOfUsMira.Role.ParasiteOvertake", "Overtake");
+        _killName = MiraLocaleManager.Get("TownOfUsMira.Role.ParasiteDecay", "Kill");
         OverrideName(_infectName);
 
         _hasCapturedButtonPos = false;
@@ -82,26 +79,21 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
         }
     }
 
-    public override bool Enabled(RoleBehaviour? role)
-    {
-        return role is ParasiteRole;
-    }
-
     public override bool CanUse()
     {
-        if (PlayerControl.LocalPlayer.Data?.Role is not ParasiteRole pr)
+        if (!Role)
         {
             return false;
         }
 
-        if (pr.Controlled != null)
+        if (Role.Controlled != null)
         {
             if (!CanUseWhileControlling())
             {
                 return false;
             }
 
-            var controlled = pr.Controlled;
+            var controlled = Role.Controlled;
             if (controlled == null ||
                 controlled.Data == null ||
                 controlled.HasDied() ||
@@ -110,12 +102,12 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
             {
                 if (controlled != null)
                 {
-                    ParasiteRole.RpcParasiteEndControl(PlayerControl.LocalPlayer, controlled);
+                    ParasiteRole.RpcParasiteEndControl(PlayerControl.LocalPlayer, controlled, controlled.transform.position, false);
                 }
                 return false;
             }
 
-            if (pr.GetOvertakeKillLockoutRemainingSeconds() > 0f)
+            if (Role.GetOvertakeKillLockoutRemainingSeconds() > 0f)
             {
                 return false;
             }
@@ -127,7 +119,7 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
 
     public override bool CanClick()
     {
-        if (PlayerControl.LocalPlayer?.Data?.Role is ParasiteRole pr && pr.Controlled != null)
+        if (Role && Role.Controlled != null)
         {
             return CanUse();
         }
@@ -157,8 +149,7 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
             return false;
         }
 
-        if (PlayerControl.LocalPlayer.HasModifier<GlitchHackedModifier>() ||
-            PlayerControl.LocalPlayer.GetModifiers<DisabledModifier>().Any(x => !x.CanUseAbilities))
+        if (PlayerControl.LocalPlayer.HasModifier<DisabledModifier>(x => !x.CanUseAbilities))
         {
             return false;
         }
@@ -174,9 +165,9 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
             return false;
         }
 
-        if (target.HasModifier<MedicShieldModifier>() && target.PlayerId != local.PlayerId)
+        if (target.TryGetModifier<MedicShieldModifier>(out var medicMod) && target.PlayerId != local.PlayerId)
         {
-            var medic = target.GetModifier<MedicShieldModifier>()?.Medic.GetRole<MedicRole>();
+            var medic = medicMod.Medic.GetRole<MedicRole>();
             if (medic != null && (TutorialManager.InstanceExists || local.AmOwner))
             {
                 MedicRole.RpcMedicShieldAttacked(local, medic.Player, target);
@@ -204,19 +195,19 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
             return true;
         }
 
-        return target.GetModifiers<BaseShieldModifier>().HasAny();
+        return target.HasModifier<BaseShieldModifier>();
     }
 
     public override PlayerControl? GetTarget()
     {
-        if (PlayerControl.LocalPlayer.Data?.Role is not ParasiteRole pr)
+        if (PlayerControl.LocalPlayer.Data?.Role is not ParasiteRole { Controlled: var controlled })
         {
             return null;
         }
 
-        if (pr.Controlled != null)
+        if (controlled != null)
         {
-            return pr.Controlled;
+            return controlled;
         }
 
         return PlayerControl.LocalPlayer.GetClosestLivingPlayer(
@@ -228,7 +219,7 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
                 !plr.HasDied() &&
                 !plr.IsImpostorAligned() &&
                 !plr.IsInTargetingAnimState() &&
-                !plr.GetModifiers<BaseModifier>().Any(x => x is IUncontrollable) &&
+                !plr.HasModifierOfType<IUncontrollable>() &&
                 !plr.HasModifier<TownOfUs.Modifiers.Impostor.ParasiteInfectedModifier>());
     }
 
@@ -275,15 +266,9 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
             if (Button.graphic != null)
             {
                 Button.graphic.color = Palette.EnabledColor;
-                if (Button.graphic.material != null)
-                {
-                    Button.graphic.material.SetFloat("_Desat", 0f);
-                }
+                Button.graphic.material?.SetFloat("_Desat", 0f);
             }
-            if (Button.buttonLabelText != null)
-            {
-                Button.buttonLabelText.color = Palette.EnabledColor;
-            }
+            Button.buttonLabelText?.color = Palette.EnabledColor;
         }
     }
 
@@ -296,7 +281,7 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
         }
 
         var local = PlayerControl.LocalPlayer;
-        if (local?.Data?.Role is ParasiteRole pr && pr.Controlled != null)
+        if (local?.Data?.Role is ParasiteRole { Controlled: not null })
         {
             var duration = OptionGroupSingleton<ParasiteOptions>.Instance.ControlDuration;
             if (duration > 0f)
@@ -313,20 +298,14 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
                 ClearAutoDecayCountdownVisual();
             }
 
-            if (Button.graphic != null)
-            {
-                Button.graphic.sprite = TouAssets.KillSprite.LoadAsset();
-            }
+            Button.graphic?.sprite = TouAssets.KillSprite;
         }
         else
         {
             OverrideName(_infectName);
             ClearAutoDecayCountdownVisual();
 
-            if (Button.graphic != null)
-            {
-                Button.graphic.sprite = TouImpAssets.OvertakeSprite.LoadAsset();
-            }
+            Button.graphic?.sprite = TouImpAssets.OvertakeSprite;
         }
 
         base.FixedUpdate(playerControl);
@@ -362,7 +341,7 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
 
     public override void OnEffectEnd()
     {
-        if (PlayerControl.LocalPlayer?.Data?.Role is ParasiteRole pr && pr.Controlled != null)
+        if (PlayerControl.LocalPlayer?.Data?.Role is ParasiteRole { Controlled: not null } pr)
         {
             pr.KillControlledFromTimer();
         }
@@ -377,7 +356,7 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
 
         if (Button.usesRemainingSprite != null)
         {
-            Button.usesRemainingSprite.sprite = TouAssets.TimerImpSprite.LoadAsset();
+            Button.usesRemainingSprite.sprite = TouAssets.TimerImpSprite;
             Button.usesRemainingSprite.gameObject.SetActive(true);
 
             var endUrgency = Mathf.Clamp01((5f - remainingSeconds) / 5f);
@@ -494,43 +473,28 @@ public sealed class ParasiteOvertakeButton : TownOfUsKillRoleButton<ParasiteRole
             return;
         }
 
-        if (pr.Controlled != null &&
-            pr.Controlled.Data != null &&
-            !pr.Controlled.HasDied() &&
-            !pr.Controlled.Data.Disconnected &&
-            ParasiteControlState.IsControlled(pr.Controlled.PlayerId, out _))
+        var controlled = pr.Controlled;
+        if (controlled != null)
         {
-            if (pr.GetOvertakeKillLockoutRemainingSeconds() > 0f)
+            var toKill = controlled.Data != null &&
+                         !controlled.HasDied() &&
+                         !controlled.Data.Disconnected &&
+                         ParasiteControlState.IsControlled(controlled.PlayerId, out _);
+
+            if (toKill)
             {
-                return;
+                if (pr.GetOvertakeKillLockoutRemainingSeconds() > 0f)
+                {
+                    return;
+                }
+
+                if (controlled.IsInTargetingAnimState() || controlled.inVent)
+                {
+                    return;
+                }
             }
 
-            if (pr.Controlled.IsInTargetingAnimState() || 
-                pr.Controlled.inVent || 
-                pr.Controlled.inMovingPlat || 
-                pr.Controlled.onLadder || 
-                pr.Controlled.walkingToVent)
-            {
-                return;
-            }
-
-            var target = pr.Controlled;
-            if (!target.HasDied())
-            {
-                PlayerControl.LocalPlayer.RpcSpecialMurder(
-                    target,
-                    teleportMurderer: false,
-                    showKillAnim: false,
-                    causeOfDeath: "Parasite");
-            }
-
-            ParasiteRole.RpcParasiteEndControl(PlayerControl.LocalPlayer, target);
-            return;
-        }
-
-        if (pr.Controlled != null)
-        {
-            ParasiteRole.RpcParasiteEndControl(PlayerControl.LocalPlayer, pr.Controlled);
+            ParasiteRole.RpcParasiteEndControl(PlayerControl.LocalPlayer, controlled, controlled.transform.position, toKill);
             return;
         }
 

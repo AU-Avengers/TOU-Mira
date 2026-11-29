@@ -1,6 +1,5 @@
 ﻿using MiraAPI.Hud;
 using MiraAPI.Networking;
-using MiraAPI.Utilities.Assets;
 using Reactor.Networking.Rpc;
 using TownOfUs.Networking;
 using TownOfUs.Modules;
@@ -8,9 +7,9 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons.BaseFreeplay;
 
-public sealed class RemoteKillButton : TownOfUsButton
+public sealed class RemoteKillButton : TownOfUsButton, IAurialBypassButton
 {
-    public override string Name => TouLocale.GetParsed("FreeplayKillButton", "Remote Kill");
+    public override string Name => MiraLocaleManager.Get("FreeplayKillButton", "Remote Kill");
     public override Color TextOutlineColor => TownOfUsColors.Impostor;
     public override float Cooldown => 0.001f;
     public override float InitialCooldown => 0.001f;
@@ -52,63 +51,53 @@ public sealed class RemoteKillButton : TownOfUsButton
         Killer = null;
         Victim = null;
 
-        var player1Menu = CustomPlayerMenu.Create();
-        player1Menu.transform.FindChild("PhoneUI").GetChild(0).GetComponent<SpriteRenderer>().material =
+        var playerMenu = CustomPlayerMenu.Create(
+            TownOfUsColors.Impostor,
+            TouAssets.KillSprite,
+            hoverDeselectSprite: TouImpAssets.AmbushSprite,
+            onMouseOut: MouseOutEvent,
+            onMouseOver: MouseOverEvent);
+        playerMenu.PhoneUI.GetChild(0).GetComponent<SpriteRenderer>().material =
             PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
-        player1Menu.transform.FindChild("PhoneUI").GetChild(1).GetComponent<SpriteRenderer>().material =
+        playerMenu.PhoneUI.GetChild(1).GetComponent<SpriteRenderer>().material =
             PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
 
-        player1Menu.Begin(
+        playerMenu.Begin(
             plr => !plr.Data.Disconnected &&
                    (plr.moveable || plr.inVent),
-            plr =>
+            (plr1, plr2) =>
             {
-                player1Menu.ForceClose();
+                playerMenu.Close();
 
-                if (plr == null)
+                if (plr1 == null || plr2 == null)
                 {
                     return;
                 }
 
-                var player2Menu = CustomPlayerMenu.Create();
-                player2Menu.transform.FindChild("PhoneUI").GetChild(0).GetComponent<SpriteRenderer>().material =
-                    plr.cosmetics.currentBodySprite.BodySprite.material;
-                player2Menu.transform.FindChild("PhoneUI").GetChild(1).GetComponent<SpriteRenderer>().material =
-                    plr.cosmetics.currentBodySprite.BodySprite.material;
-
-                player2Menu.Begin(
-                    plr2 => !plr2.Data.Disconnected && !plr2.Data.IsDead &&
-                            (plr2.moveable || plr2.inVent),
-                    plr2 =>
-                    {
-                        player2Menu.Close();
-                        if (plr2 == null)
-                        {
-                            return;
-                        }
-
-                        Killer = plr;
-                        Victim = plr2;
-                        EffectActive = true;
-                        Timer = EffectDuration;
-                    }
-                );
-                foreach (var panel in player2Menu.potentialVictims)
-                {
-                    if (panel.NameText.text != PlayerControl.LocalPlayer.Data.PlayerName)
-                    {
-                        panel.NameText.color = Color.white;
-                    }
-                }
-            }
+                Killer = plr1;
+                Victim = plr2;
+                EffectActive = true;
+                Timer = EffectDuration;
+            },
+            canRepeat: true
         );
-        foreach (var panel in player1Menu.potentialVictims)
+        foreach (var panel in playerMenu.potentialVictims)
         {
             if (panel.NameText.text != PlayerControl.LocalPlayer.Data.PlayerName)
             {
                 panel.NameText.color = Color.white;
             }
         }
+    }
+    private static void MouseOutEvent(SpriteRenderer highlight, SpriteRenderer icon, bool isSelected)
+    {
+        highlight.color = isSelected ? TownOfUsColors.ImpSoft : new Color32(255, 255, 255, 0);
+        icon.enabled = isSelected;
+    }
+    private static void MouseOverEvent(SpriteRenderer highlight, SpriteRenderer icon, bool isSelected)
+    {
+        highlight.color = isSelected ? new Color32(150, 150, 150, 255) : TownOfUsColors.Impostor;
+        icon.enabled = true;
     }
 
     public override void OnEffectEnd()

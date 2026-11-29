@@ -18,6 +18,9 @@ using UnityEngine;
 using Object = UnityEngine.Object;
 using System.Runtime.CompilerServices;
 using TownOfUs.Interfaces;
+using TownOfUs.Modifiers.Crewmate;
+using TownOfUs.Modules.Components;
+using MiraAPI.Events;
 
 namespace TownOfUs.Modules;
 
@@ -46,45 +49,29 @@ public static class TimeLordRewindSystem
     }
 
     // Snapshot, CircularBuffer, TaskStepBuffer, and BodyPosBuffer moved to TimeLordSnapshotBuffer helper
-    private static readonly TimeLord.CircularBuffer Buffer = new(1024);
-    private static readonly TimeLord.TaskStepBuffer TaskBuffer = new(1024, 24);
-    private static uint[] _trackedTaskIds = Array.Empty<uint>();
+    private static readonly CircularBuffer Buffer = new(1024);
+    private static readonly TaskStepBuffer TaskBuffer = new(1024, 24);
+    private static uint[] _trackedTaskIds = [];
     private static int _trackedTaskCount;
-    
+
 
     private static bool _colliderWasEnabled;
     private static bool _rewindDisabledLocalCollider;
     private static Vector2 _finalSnapPos;
     private static bool _hasFinalSnapPos;
 
-
-    private sealed class ScheduledRevive
+    private record ScheduledEvent
     {
-        public byte VictimId { get; }
-        public float KillAgeSeconds { get; }
         public bool Done { get; set; }
-
-        public ScheduledRevive(byte victimId, float killAgeSeconds)
-        {
-            VictimId = victimId;
-            KillAgeSeconds = killAgeSeconds;
-            Done = false;
-        }
     }
 
-    private sealed class ScheduledBodyRestore
-    {
-        public byte BodyId { get; }
-        public float TriggerAtSeconds { get; }
-        public bool Done { get; set; }
+    private sealed record ScheduledRevive(byte VictimId, float KillAgeSeconds) : ScheduledEvent;
 
-        public ScheduledBodyRestore(byte bodyId, float triggerAtSeconds)
-        {
-            BodyId = bodyId;
-            TriggerAtSeconds = triggerAtSeconds;
-            Done = false;
-        }
-    }
+    private sealed record ScheduledBodyRestore(byte BodyId, float TriggerAtSeconds) : ScheduledEvent;
+
+    private sealed record ScheduledBodyPos(byte BodyId, Vector2 Position, float TriggerAtSeconds) : ScheduledEvent;
+
+    private sealed record ScheduledTaskUndo(byte PlayerId, uint TaskId, float TriggerAtSeconds) : ScheduledEvent;
 
     private static float _rewindStartTime;
     private static float _rewindHistoryCutoffTime;
@@ -101,35 +88,23 @@ public static class TimeLordRewindSystem
     private static float _lastKillCooldownSampleTime;
     private static float _lastKillCooldownValue = -1f;
     private static float _lastKillButtonCooldownSampleTime;
-    private static readonly HashSet<byte> _hostPendingRewindRevives = new();
-    private static readonly HashSet<byte> _pendingDeferredRevives = new();
-    private static readonly HashSet<byte> _deferredReviveInProgress = new();
+    private static readonly HashSet<byte> _hostPendingRewindRevives = [];
+    private static readonly HashSet<byte> _pendingDeferredRevives = [];
+    private static readonly HashSet<byte> _deferredReviveInProgress = [];
 
-    private readonly struct ButtonCooldownSample
-    {
-        public float Time { get; }
-        public float Timer { get; }
-        public bool EffectActive { get; }
+    private readonly record struct ButtonCooldownSample(float Time, float Timer, bool EffectActive);
 
-        public ButtonCooldownSample(float time, float timer, bool effectActive)
-        {
-            Time = time;
-            Timer = timer;
-            EffectActive = effectActive;
-        }
-    }
-
-    private sealed class ReferenceEqualityComparer<T> : IEqualityComparer<T> where T : class
+    private sealed record ReferenceEqualityComparer<T> : IEqualityComparer<T> where T : class
     {
         public static readonly ReferenceEqualityComparer<T> Instance = new();
         public bool Equals(T? x, T? y) => ReferenceEquals(x, y);
         public int GetHashCode(T obj) => RuntimeHelpers.GetHashCode(obj);
     }
 
-    private sealed class ButtonCooldownSeries
+    private sealed record ButtonCooldownSeries
     {
-        public readonly List<ButtonCooldownSample> Samples = new(256);
-        public int StartIndex;
+        public List<ButtonCooldownSample> Samples { get; } = new(256);
+        public int StartIndex { get; set; }
     }
 
     private static readonly List<CustomActionButton> CachedKillLikeButtons = new(16);
@@ -142,56 +117,10 @@ public static class TimeLordRewindSystem
     private static readonly HashSet<CustomActionButton> KillButtonCooldownMaxClampedThisRewind =
         new(ReferenceEqualityComparer<CustomActionButton>.Instance);
 
-    private sealed class ScheduledBodyPos
-    {
-        public byte BodyId { get; }
-        public Vector2 Position { get; }
-        public float TriggerAtSeconds { get; }
-        public bool Done { get; set; }
-
-        public ScheduledBodyPos(byte bodyId, Vector2 position, float triggerAtSeconds)
-        {
-            BodyId = bodyId;
-            Position = position;
-            TriggerAtSeconds = triggerAtSeconds;
-            Done = false;
-        }
-    }
-
-    private static readonly Dictionary<byte, TimeLord.BodyPosBuffer> HostBodyPosHistory = new();
+    private static readonly Dictionary<byte, BodyPosBuffer> HostBodyPosHistory = [];
     private static List<ScheduledBodyPos>? _hostBodyPlacements;
 
-    private readonly struct HostTaskCompletion
-    {
-        public readonly byte PlayerId;
-        public readonly uint TaskId;
-        public readonly DateTime TimeUtc;
-        public readonly int TaskStep;
-
-        public HostTaskCompletion(byte playerId, uint taskId, DateTime timeUtc, int taskStep)
-        {
-            PlayerId = playerId;
-            TaskId = taskId;
-            TimeUtc = timeUtc;
-            TaskStep = taskStep;
-        }
-    }
-
-    private sealed class ScheduledTaskUndo
-    {
-        public byte PlayerId { get; }
-        public uint TaskId { get; }
-        public float TriggerAtSeconds { get; }
-        public bool Done { get; set; }
-
-        public ScheduledTaskUndo(byte playerId, uint taskId, float triggerAtSeconds)
-        {
-            PlayerId = playerId;
-            TaskId = taskId;
-            TriggerAtSeconds = triggerAtSeconds;
-            Done = false;
-        }
-    }
+    private readonly record struct HostTaskCompletion(byte PlayerId, uint TaskId, DateTime TimeUtc, int TaskStep);
 
     private static readonly List<HostTaskCompletion> HostTaskCompletions = new(64);
     private static List<ScheduledTaskUndo>? _hostTaskUndos;
@@ -265,7 +194,7 @@ public static class TimeLordRewindSystem
         TaskBuffer.Clear();
         _lastRecordedPos = default;
         _hasLastRecordedPos = false;
-        _trackedTaskIds = Array.Empty<uint>();
+        _trackedTaskIds = [];
         _trackedTaskCount = 0;
         _lastRewindAnim = SpecialAnim.None;
         _lastKillCooldownSampleTime = 0f;
@@ -359,7 +288,7 @@ public static class TimeLordRewindSystem
             }
             catch
             {
-               // ignored
+                // ignored
             }
 
             return null;
@@ -398,7 +327,7 @@ public static class TimeLordRewindSystem
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
 
@@ -427,7 +356,7 @@ public static class TimeLordRewindSystem
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
 
@@ -467,7 +396,7 @@ public static class TimeLordRewindSystem
         {
             var npt = normalTask.Cast<NormalPlayerTask>();
             taskStep = npt.taskStep;
-            
+
             if (taskStep == 0)
             {
                 var taskType = npt.TaskType;
@@ -479,7 +408,7 @@ public static class TimeLordRewindSystem
                 {
                     taskStep = 3;
                 }
-                else if (taskType is TaskTypes.FuelEngines or global::TaskTypes.ExtractFuel)
+                else if (taskType is TaskTypes.FuelEngines or TaskTypes.ExtractFuel)
                 {
                     taskStep = 2;
                 }
@@ -508,12 +437,9 @@ public static class TimeLordRewindSystem
 
         var now = DateTime.UtcNow;
         HostTaskCompletions.Add(new HostTaskCompletion(player.PlayerId, task.Id, now, taskStep));
-        
+
         // Also store in the step map for immediate use
-        if (_hostTaskStepMap == null)
-        {
-            _hostTaskStepMap = new Dictionary<(byte PlayerId, uint TaskId), int>();
-        }
+        _hostTaskStepMap ??= [];
         _hostTaskStepMap[(player.PlayerId, task.Id)] = taskStep;
 
         var cutoff = now - TimeSpan.FromSeconds(120);
@@ -524,7 +450,7 @@ public static class TimeLordRewindSystem
                 HostTaskCompletions.RemoveAt(i);
             }
         }
-        
+
         // Clean up old entries from step map
         if (_hostTaskStepMap.Count > 128)
         {
@@ -573,7 +499,7 @@ public static class TimeLordRewindSystem
     {
         var player = MiscUtils.PlayerById(x.PlayerId);
         if (player == null) return false;
-        
+
         foreach (var t in player.myTasks.ToArray())
         {
             if (t == null || t.Id != x.TaskId) continue;
@@ -596,22 +522,19 @@ public static class TimeLordRewindSystem
     {
         var age = (float)(now - x.TimeUtc).TotalSeconds;
         var triggerAt = durationSeconds * (age / historySeconds);
-        return (x.PlayerId, x.TaskId, TriggerAtSeconds: triggerAt, TaskStep: x.TaskStep);
+        return (x.PlayerId, x.TaskId, TriggerAtSeconds: triggerAt, x.TaskStep);
     })
     .ToList();
 
         // Convert to the format expected by ConfigureHostTaskUndos
         var simpleSchedule = schedule.Select(x => (x.PlayerId, x.TaskId, x.TriggerAtSeconds)).ToList();
         ConfigureHostTaskUndos(simpleSchedule);
-        
+
         // Store task steps for later use in UndoTask
-        if (_hostTaskStepMap == null)
+        _hostTaskStepMap ??= [];
+        foreach (var (PlayerId, TaskId, _, TaskStep) in schedule)
         {
-            _hostTaskStepMap = new Dictionary<(byte PlayerId, uint TaskId), int>();
-        }
-        foreach (var item in schedule)
-        {
-            _hostTaskStepMap[(item.PlayerId, item.TaskId)] = item.TaskStep;
+            _hostTaskStepMap[(PlayerId, TaskId)] = TaskStep;
         }
     }
 
@@ -649,9 +572,9 @@ public static class TimeLordRewindSystem
         }
 
         var lp = PlayerControl.LocalPlayer;
-        
+
         // Only record snapshots when player is alive (not dead/ghost)
-        if (lp.Data.IsDead || lp.Data.Role is IRewindImmune immune && immune.IgnoredByRecording)
+        if (lp.Data.IsDead || lp.Data.Role is IRewindImmune { IgnoredByRecording: true })
         {
             return;
         }
@@ -666,7 +589,7 @@ public static class TimeLordRewindSystem
         var countBefore = Buffer.Count;
         Buffer.RemoveOlderThan(retentionCutoff);
         var removedCount = countBefore - Buffer.Count;
-        
+
         if (removedCount > 0)
         {
             TaskBuffer.RemoveCount(removedCount);
@@ -709,7 +632,7 @@ public static class TimeLordRewindSystem
             flags |= SnapshotState.InvisibleAnim;
         }
 
-        var inMinigame = Minigame.Instance || SpawnInMinigame.Instance;
+        var inMinigame = Minigame.Instance;
         if (inMinigame)
         {
             flags |= SnapshotState.InMinigame;
@@ -730,12 +653,17 @@ public static class TimeLordRewindSystem
             pos = _lastRecordedPos;
         }
 
+        if (IsInExcludedRewindRecordRoom(pos))
+        {
+            return;
+        }
+
         if (!IsValidSnapshotPos(lp, pos))
         {
             return;
         }
 
-        Buffer.Add(new TimeLord.Snapshot(Time.time, pos, (TimeLord.SpecialAnim)anim, (TimeLord.SnapshotState)flags, ventId));
+        Buffer.Add(new Snapshot(Time.time, pos, (TimeLord.SpecialAnim)anim, (TimeLord.SnapshotState)flags, ventId));
         _lastRecordedPos = pos;
         _hasLastRecordedPos = true;
 
@@ -1012,7 +940,7 @@ public static class TimeLordRewindSystem
 
             var sample = samples[idx];
             var restoredTimer = sample.Timer;
-            
+
             if (!sample.EffectActive)
             {
                 if (KillButtonCooldownMaxClampedThisRewind.Contains(button))
@@ -1037,7 +965,7 @@ public static class TimeLordRewindSystem
                     }
                 }
             }
-            
+
             if (Mathf.Abs(button.Timer - restoredTimer) > 0.01f || button.EffectActive != sample.EffectActive)
             {
                 button.Timer = restoredTimer;
@@ -1061,17 +989,17 @@ public static class TimeLordRewindSystem
 
         const float sampleInterval = 0.5f;
         var now = Time.time;
-        
+
         if (now - _lastKillCooldownSampleTime < sampleInterval)
         {
             return;
         }
 
         var currentCooldown = player.killTimer;
-        
+
         if (_lastKillCooldownValue >= 0f && Mathf.Abs(currentCooldown - _lastKillCooldownValue) > 0.1f)
         {
-            TownOfUs.Events.Crewmate.TimeLordEventHandlers.RecordKillCooldown(
+            Events.Crewmate.TimeLordEventHandlers.RecordKillCooldown(
                 player, _lastKillCooldownValue, currentCooldown);
         }
 
@@ -1081,8 +1009,7 @@ public static class TimeLordRewindSystem
 
     private static void RecordLocalTaskSteps(PlayerControl lp, int samplesNeeded)
     {
-        var tasks = lp.myTasks.ToArray()
-.Where(t => t != null && t.TryCast<NormalPlayerTask>() != null && !PlayerTask.TaskIsEmergency(t) &&
+        var tasks = lp.myTasks.Where(t => t != null && t.TryCast<NormalPlayerTask>() != null && !PlayerTask.TaskIsEmergency(t) &&
         t.TryCast<ImportantTextTask>() == null)
 .ToList();
 
@@ -1176,6 +1103,8 @@ public static class TimeLordRewindSystem
             RewindDuration = 0f;
             return;
         }
+        // This allows killers to be revived properly
+        HudManagerHelper.Instance.DeathTimer = Math.Max(HudManagerHelper.Instance.DeathTimer + RewindDuration, 0);
 
         if (Minigame.Instance)
         {
@@ -1186,7 +1115,7 @@ public static class TimeLordRewindSystem
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
 
@@ -1199,15 +1128,15 @@ public static class TimeLordRewindSystem
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
 
         // Exempt ghosts and ghost roles from Time Lord effects
-        var isGhost = PlayerControl.LocalPlayer.Data.IsDead || 
-                      PlayerControl.LocalPlayer.Data.Role is IGhostRole || 
-                      PlayerControl.LocalPlayer.Data.Role is IRewindImmune immune && immune.IgnoredByRewind;
-        
+        var isGhost = PlayerControl.LocalPlayer.Data.IsDead ||
+                      PlayerControl.LocalPlayer.Data.Role is IGhostRole ||
+                      PlayerControl.LocalPlayer.Data.Role is IRewindImmune { IgnoredByRewind: true };
+
         if (!isGhost)
         {
             PlayerControl.LocalPlayer.NetTransform.Halt();
@@ -1241,9 +1170,9 @@ public static class TimeLordRewindSystem
         Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.TimeLord, duration, 0.25f));
 
         ConfigureLocalBodyRestores(duration, history);
-        
+
         // Schedule event-based undos
-        var eventQueue = TownOfUs.Events.Crewmate.TimeLordEventHandlers.GetEventQueue();
+        var eventQueue = Events.Crewmate.TimeLordEventHandlers.GetEventQueue();
         var historySeconds = Math.Clamp(OptionGroupSingleton<TimeLordOptions>.Instance.RewindHistorySeconds, 0.25f, 120f);
         _scheduledEventUndos = eventQueue.GetUndoSchedule(Time.time, duration, historySeconds);
 
@@ -1270,7 +1199,7 @@ public static class TimeLordRewindSystem
             return;
         }
 
-        if (!IsRewinding || !OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind)
+        if (!IsRewinding || OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind == RewindRevive.Disabled)
         {
             return;
         }
@@ -1320,12 +1249,18 @@ public static class TimeLordRewindSystem
 
             if (!HostBodyPosHistory.TryGetValue(id, out var buf))
             {
-                buf = new TimeLord.BodyPosBuffer(cap);
+                buf = new BodyPosBuffer(cap);
                 HostBodyPosHistory[id] = buf;
             }
 
             buf.EnsureCapacity(cap);
-            buf.Add(body.transform.position);
+            var pos = (Vector2)body.transform.position;
+            if (IsInExcludedRewindRecordRoom(pos))
+            {
+                continue;
+            }
+
+            buf.Add(pos);
         }
 
         var keys = HostBodyPosHistory.Keys.ToList();
@@ -1336,6 +1271,12 @@ public static class TimeLordRewindSystem
                 HostBodyPosHistory.Remove(k);
             }
         }
+    }
+
+    private static bool IsInExcludedRewindRecordRoom(Vector2 pos)
+    {
+        var room = ShipStatus.Instance?.AllRooms?.FirstOrDefault(r => r.RoomId == (SystemTypes)84);
+        return room?.roomArea != null && room.roomArea.OverlapPoint(pos);
     }
 
 
@@ -1421,7 +1362,7 @@ public static class TimeLordRewindSystem
         }
     }
 
-    private static void ApplyVentSnapshotState(PlayerControl lp, TimeLord.Snapshot snap)
+    private static void ApplyVentSnapshotState(PlayerControl lp, Snapshot snap)
     {
         var wantInVent = (snap.Flags & (TimeLord.SnapshotState)SnapshotState.InVent) != 0;
 
@@ -1469,7 +1410,7 @@ public static class TimeLordRewindSystem
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
 
@@ -1491,31 +1432,28 @@ public static class TimeLordRewindSystem
 
         var elapsed = Time.time - _rewindStartTime;
 
+        if (OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind == RewindRevive.Disabled)
+        {
+            _hostRevives = null;
+        }
         if (_hostRevives != null && _hostRevives.Count > 0)
         {
-            if (!OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind)
+            for (var i = 0; i < _hostRevives.Count; i++)
             {
-                _hostRevives = null;
-            }
-            else
-            {
-                for (var i = 0; i < _hostRevives.Count; i++)
+                var entry = _hostRevives[i];
+                if (entry.Done)
                 {
-                    var entry = _hostRevives[i];
-                    if (entry.Done)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    if (elapsed + 0.0001f >= entry.KillAgeSeconds)
+                if (elapsed + 0.0001f >= entry.KillAgeSeconds)
+                {
+                    entry.Done = true;
+                    _hostPendingRewindRevives.Add(entry.VictimId);
+                    var victim = MiscUtils.PlayerById(entry.VictimId);
+                    if (victim != null && victim.Data != null && !victim.Data.Disconnected && victim.Data.IsDead)
                     {
-                        entry.Done = true;
-                        _hostPendingRewindRevives.Add(entry.VictimId);
-                        var victim = MiscUtils.PlayerById(entry.VictimId);
-                        if (victim != null && victim.Data != null && !victim.Data.Disconnected && victim.Data.IsDead)
-                        {
-                            TimeLordRole.RpcRewindRevive(victim);
-                        }
+                        TimeLordRole.RpcRewindRevive(victim);
                     }
                 }
             }
@@ -1534,7 +1472,7 @@ public static class TimeLordRewindSystem
                 if (elapsed + 0.0001f >= entry.TriggerAtSeconds)
                 {
                     entry.Done = true;
-                    TownOfUs.Roles.Crewmate.TimeLordRole.RpcSetDeadBodyPos(PlayerControl.LocalPlayer, entry.BodyId, entry.Position);
+                    TimeLordRole.RpcSetDeadBodyPos(PlayerControl.LocalPlayer, entry.BodyId, entry.Position);
                 }
             }
         }
@@ -1552,7 +1490,7 @@ public static class TimeLordRewindSystem
                 if (elapsed + 0.0001f >= entry.TriggerAtSeconds)
                 {
                     entry.Done = true;
-                    TownOfUs.Roles.Crewmate.TimeLordRole.RpcUndoTask(PlayerControl.LocalPlayer, entry.PlayerId, entry.TaskId);
+                    TimeLordRole.RpcUndoTask(PlayerControl.LocalPlayer, entry.PlayerId, entry.TaskId);
                 }
             }
         }
@@ -1569,10 +1507,10 @@ public static class TimeLordRewindSystem
         ProcessHostScheduledRewindActions();
 
         // Exempt ghosts and ghost roles from Time Lord effects - they can move freely
-        var isGhost = PlayerControl.LocalPlayer.Data.IsDead || 
-                      PlayerControl.LocalPlayer.Data.Role is IGhostRole || 
-                      PlayerControl.LocalPlayer.Data.Role is IRewindImmune immune && immune.IgnoredByRewind;
-        
+        var isGhost = PlayerControl.LocalPlayer.Data.IsDead ||
+                      PlayerControl.LocalPlayer.Data.Role is IGhostRole ||
+                      PlayerControl.LocalPlayer.Data.Role is IRewindImmune { IgnoredByRewind: true };
+
         if (isGhost)
         {
             if (Time.time >= RewindEndTime)
@@ -1620,19 +1558,13 @@ public static class TimeLordRewindSystem
         if (_popsRemaining <= 0 || Buffer.Count == 0)
         {
             lp.moveable = false;
-            if (physics.body != null)
-            {
-                physics.body.velocity = Vector2.zero;
-            }
+            physics.body?.velocity = Vector2.zero;
             physics.SetNormalizedVelocity(Vector2.zero);
 
             if (_hasFinalSnapPos && IsValidSnapshotPos(lp, _finalSnapPos))
             {
                 lp.transform.position = _finalSnapPos;
-                if (physics.body != null)
-                {
-                    physics.body.position = _finalSnapPos;
-                }
+                physics.body?.position = _finalSnapPos;
                 lp.NetTransform?.SnapTo(_finalSnapPos);
             }
             else if (_hasFinalSnapPos)
@@ -1675,7 +1607,7 @@ public static class TimeLordRewindSystem
                 {
                     // Fire the undo event through MiraEventManager
                     var undoEvent = CreateUndoEvent(evt);
-                    MiraAPI.Events.MiraEventManager.InvokeEvent(undoEvent);
+                    undoEvent.InvokeEvent();
                     _scheduledEventUndos.RemoveAt(i);
                 }
             }
@@ -1693,10 +1625,7 @@ public static class TimeLordRewindSystem
         else
         {
             // No snapshot pop this tick; freeze motion for this tick to avoid drifting.
-            if (physics.body != null)
-            {
-                physics.body.velocity = Vector2.zero;
-            }
+            physics.body?.velocity = Vector2.zero;
             physics.SetNormalizedVelocity(Vector2.zero);
             return true;
         }
@@ -1717,8 +1646,8 @@ public static class TimeLordRewindSystem
             return true;
         }
 
-        TimeLord.Snapshot snap = default;
-        TimeLord.TaskStepSnapshot taskSnap = default;
+        Snapshot snap = default;
+        TaskStepSnapshot taskSnap = default;
         var hitHistoryCutoff = false;
         for (var i = 0; i < popsThisTick; i++)
         {
@@ -1772,7 +1701,7 @@ public static class TimeLordRewindSystem
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
 
@@ -1879,8 +1808,8 @@ return true;*/
     public static void StopRewind()
     {
         var wasHost = AmongUsClient.Instance && AmongUsClient.Instance.AmHost;
-        byte[] pendingHostRevives = Array.Empty<byte>();
-        if (wasHost && OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind)
+        byte[] pendingHostRevives = [];
+        if (wasHost && OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind != RewindRevive.Disabled)
         {
             var ids = new HashSet<byte>(_hostPendingRewindRevives);
             if (_hostRevives != null)
@@ -1894,7 +1823,7 @@ return true;*/
                     }
                 }
             }
-            pendingHostRevives = ids.Count > 0 ? ids.ToArray() : Array.Empty<byte>();
+            pendingHostRevives = ids.Count > 0 ? ids.ToArray() : [];
         }
 
         IsRewinding = false;
@@ -1952,7 +1881,7 @@ return true;*/
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
 
@@ -1962,9 +1891,9 @@ return true;*/
         try { lp.MyPhysics?.ResetAnimState(); } catch { /* ignored */ }
 
         // Only apply final snap position if we're still in a valid game state and the position is valid
-        if (_hasFinalSnapPos && !endedInVent && 
-            AmongUsClient.Instance && 
-            (AmongUsClient.Instance.GameState == InnerNet.InnerNetClient.GameStates.Started || 
+        if (_hasFinalSnapPos && !endedInVent &&
+            AmongUsClient.Instance &&
+            (AmongUsClient.Instance.GameState == InnerNet.InnerNetClient.GameStates.Started ||
              AmongUsClient.Instance.NetworkMode == NetworkModes.FreePlay) &&
             IsValidSnapshotPos(lp, _finalSnapPos))
         {
@@ -2022,7 +1951,7 @@ return true;*/
             ModCompatibility.CheckOutOfBoundsElevator(lp);
         }
 
-        if (wasHost && pendingHostRevives.Length > 0 && OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind)
+        if (wasHost && pendingHostRevives.Length > 0 && OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind != RewindRevive.Disabled)
         {
             foreach (var victimId in pendingHostRevives)
             {
@@ -2077,8 +2006,8 @@ return true;*/
         }
 
         var wasHost = AmongUsClient.Instance && AmongUsClient.Instance.AmHost;
-        byte[] pendingHostRevives = Array.Empty<byte>();
-        if (wasHost && OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind)
+        byte[] pendingHostRevives = [];
+        if (wasHost && OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind != RewindRevive.Disabled)
         {
             var ids = new HashSet<byte>(_hostPendingRewindRevives);
             if (_hostRevives != null)
@@ -2092,7 +2021,7 @@ return true;*/
                     }
                 }
             }
-            pendingHostRevives = ids.Count > 0 ? ids.ToArray() : Array.Empty<byte>();
+            pendingHostRevives = ids.Count > 0 ? ids.ToArray() : [];
         }
 
         IsRewinding = false;
@@ -2164,7 +2093,7 @@ return true;*/
 
         lp.moveable = true;
 
-        if (wasHost && pendingHostRevives.Length > 0 && OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind)
+        if (wasHost && pendingHostRevives.Length > 0 && OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind != RewindRevive.Disabled)
         {
             foreach (var victimId in pendingHostRevives)
             {
@@ -2177,7 +2106,7 @@ return true;*/
         }
     }
 
-    private static void ApplyLocalTaskSteps(PlayerControl lp, TimeLord.TaskStepSnapshot snap)
+    private static void ApplyLocalTaskSteps(PlayerControl lp, TaskStepSnapshot snap)
     {
         if (lp.AmOwner && Minigame.Instance)
         {
@@ -2187,14 +2116,14 @@ return true;*/
         for (var i = 0; i < _trackedTaskCount; i++)
         {
             var id = _trackedTaskIds[i];
-            var target = lp.myTasks.ToArray().FirstOrDefault(t => t != null && t.Id == id && t.TryCast<NormalPlayerTask>() != null);
+            var target = lp.myTasks.FirstOrDefault(t => t != null && t.Id == id && t.TryCast<NormalPlayerTask>() != null);
             if (target == null)
             {
                 continue;
             }
 
             var npt = target.Cast<NormalPlayerTask>();
-            if (npt.TaskType is TaskTypes.InspectSample or TaskTypes.FuelEngines or global::TaskTypes.ExtractFuel or TaskTypes.ChartCourse or TaskTypes.UploadData or TaskTypes.SortRecords or TaskTypes.OpenWaterways or TaskTypes.EmptyGarbage or TaskTypes.EmptyChute or TaskTypes.SubmitScan or TaskTypes.RebootWifi or TaskTypes.WaterPlants or TaskTypes.PickUpTowels or TaskTypes.DevelopPhotos)
+            if (npt.TaskType is TaskTypes.InspectSample or TaskTypes.FuelEngines or TaskTypes.ExtractFuel or TaskTypes.ChartCourse or TaskTypes.UploadData or TaskTypes.SortRecords or TaskTypes.OpenWaterways or TaskTypes.EmptyGarbage or TaskTypes.EmptyChute or TaskTypes.SubmitScan or TaskTypes.RebootWifi or TaskTypes.WaterPlants or TaskTypes.PickUpTowels or TaskTypes.DevelopPhotos)
             {
                 continue;
             }
@@ -2267,32 +2196,32 @@ return true;*/
             return;
         }
 
-        var eventQueue = TownOfUs.Events.Crewmate.TimeLordEventHandlers.GetEventQueue();
+        var eventQueue = Events.Crewmate.TimeLordEventHandlers.GetEventQueue();
         var rewindWindowStart = _rewindHistoryCutoffTime;
         var rewindWindowEnd = _rewindStartTime; // Time when rewind started
-        
-        var killCooldownEvents = eventQueue.GetEvents<TownOfUs.Events.TouEvents.TimeLordKillCooldownEvent>(rewindWindowStart, rewindWindowEnd);
-        
-        TownOfUs.Events.TouEvents.TimeLordKillCooldownEvent? mostRecentEvent = null;
+
+        var killCooldownEvents = eventQueue.GetEvents<TimeLordKillCooldownEvent>(rewindWindowStart, rewindWindowEnd);
+
+        TimeLordKillCooldownEvent? mostRecentEvent = null;
         foreach (var kcEvent in killCooldownEvents)
         {
-            if (kcEvent.Player == player && kcEvent.Time <= snapshotTime && 
+            if (kcEvent.Player == player && kcEvent.Time <= snapshotTime &&
                 (mostRecentEvent == null || kcEvent.Time > mostRecentEvent.Time))
             {
                 mostRecentEvent = kcEvent;
             }
         }
-        
+
         if (mostRecentEvent != null)
         {
             var timeSinceEvent = snapshotTime - mostRecentEvent.Time;
             var expectedCooldown = Mathf.Max(0f, mostRecentEvent.CooldownAfter - timeSinceEvent);
-            
+
             var maxKillCooldown = GameOptionsManager.Instance.currentNormalGameOptions.KillCooldown;
-            
+
             if (!LocalKillCooldownMaxClampedThisRewind)
             {
-                var killEvents = eventQueue.GetEvents<TownOfUs.Events.TouEvents.TimeLordKillEvent>(rewindWindowStart, rewindWindowEnd);
+                var killEvents = eventQueue.GetEvents<TimeLordKillEvent>(rewindWindowStart, rewindWindowEnd);
                 foreach (var killEvent in killEvents)
                 {
                     if (killEvent.Player != player)
@@ -2312,11 +2241,11 @@ return true;*/
             {
                 expectedCooldown = maxKillCooldown;
             }
-            
+
             var maxvalue = expectedCooldown > maxKillCooldown
                 ? expectedCooldown + 1f
                 : maxKillCooldown;
-            
+
             player.killTimer = Mathf.Clamp(expectedCooldown, 0, maxvalue);
             if (HudManager.InstanceExists && HudManager.Instance.KillButton != null)
             {
@@ -2328,7 +2257,7 @@ return true;*/
     public static TimeLordUndoEvent CreateUndoEvent(TimeLordEvent evt)
     {
         // First, check if an extension has registered a factory for this event type
-        var eventQueue = TownOfUs.Events.Crewmate.TimeLordEventHandlers.GetEventQueue();
+        var eventQueue = Events.Crewmate.TimeLordEventHandlers.GetEventQueue();
         var extensionUndoEvent = eventQueue.CreateUndoEvent(evt);
         if (extensionUndoEvent != null)
         {
@@ -2437,7 +2366,7 @@ return true;*/
             }
             catch
             {
-               // ignored
+                // ignored
             }
         }
 
@@ -2455,7 +2384,7 @@ return true;*/
             {
                 var n = normal.Cast<NormalPlayerTask>();
                 var taskType = n.TaskType;
-                
+
                 // Exception: Don't undo tasks that consume objects (objects are removed on completion)
                 // These tasks would softlock if undone because the objects can't be restored
                 if (taskType is TaskTypes.PickUpTowels or TaskTypes.SortRecords)
@@ -2468,10 +2397,7 @@ return true;*/
         }
 
         var taskInfo = player.Data.FindTaskById(taskId);
-        if (taskInfo != null)
-        {
-            taskInfo.Complete = false;
-        }
+        taskInfo?.Complete = false;
 
         foreach (var t in player.myTasks.ToArray())
         {
@@ -2484,12 +2410,12 @@ return true;*/
             if (normal != null)
             {
                 var n = normal.Cast<NormalPlayerTask>();
-                
+
                 // Try to restore to the step before completion
                 int restoreStep = 0;
                 bool foundStoredStep = false;
                 int storedStep = 0;
-                
+
                 // First, try to get the stored step from when the task was completed
                 if (_hostTaskStepMap != null && _hostTaskStepMap.TryGetValue((targetPlayerId, taskId), out storedStep))
                 {
@@ -2498,12 +2424,12 @@ return true;*/
                     restoreStep = Math.Max(0, storedStep - 1);
                     foundStoredStep = true;
                 }
-                
+
                 // For tasks excluded from local step tracking, use special handling
                 var taskType = n.TaskType;
-                if (!foundStoredStep || taskType is TaskTypes.InspectSample or TaskTypes.FuelEngines or global::TaskTypes.ExtractFuel 
-                    or TaskTypes.ChartCourse or TaskTypes.UploadData or TaskTypes.SortRecords or TaskTypes.OpenWaterways 
-                    or TaskTypes.EmptyGarbage or TaskTypes.EmptyChute or TaskTypes.SubmitScan or TaskTypes.RebootWifi 
+                if (!foundStoredStep || taskType is TaskTypes.InspectSample or TaskTypes.FuelEngines or TaskTypes.ExtractFuel
+                    or TaskTypes.ChartCourse or TaskTypes.UploadData or TaskTypes.SortRecords or TaskTypes.OpenWaterways
+                    or TaskTypes.EmptyGarbage or TaskTypes.EmptyChute or TaskTypes.SubmitScan or TaskTypes.RebootWifi
                     or TaskTypes.WaterPlants or TaskTypes.PickUpTowels or TaskTypes.DevelopPhotos)
                 {
                     // For these special tasks, handle based on task type
@@ -2522,7 +2448,7 @@ return true;*/
                         // Waterwheels: if at 3/3, restore to 2/3
                         restoreStep = foundStoredStep ? Math.Max(2, storedStep - 1) : 2;
                     }
-                    else if (taskType is TaskTypes.FuelEngines or global::TaskTypes.ExtractFuel)
+                    else if (taskType is TaskTypes.FuelEngines or TaskTypes.ExtractFuel)
                     {
                         // Fuel tasks: restore to step 1 (first part done, second part pending)
                         restoreStep = foundStoredStep ? Math.Max(1, storedStep - 1) : 1;
@@ -2563,7 +2489,7 @@ return true;*/
                         restoreStep = 0;
                     }
                 }
-                
+
                 n.taskStep = restoreStep;
                 n.Initialize();
                 n.UpdateArrowAndLocation();
@@ -2652,7 +2578,7 @@ return true;*/
         {
             if (drag.BodyId == revived.PlayerId)
             {
-                drag.Player.GetModifierComponent()?.RemoveModifier(drag);
+                drag.RemoveSelf();
                 if (drag.Player.AmOwner && drag.Player.Data.Role is UndertakerRole)
                 {
                     CustomButtonSingleton<UndertakerDragDropButton>.Instance.SetDrag();
@@ -2674,19 +2600,36 @@ return true;*/
             FakePlayer.FakePlayers.Remove(fakePlayer);
         }
 
+        var stonedPlayer = StonedPlayer.FakePlayers.FirstOrDefault(x => x.PlayerId == revived.PlayerId);
+        if (stonedPlayer != null)
+        {
+            stonedPlayer.Destroy();
+            StonedPlayer.FakePlayers.Remove(stonedPlayer);
+        }
+
         var body = Object.FindObjectsOfType<DeadBody>().FirstOrDefault(b => b.ParentId == revived.PlayerId);
         var pos = revived.GetTruePosition();
         if (body != null)
         {
             pos = new Vector2(body.TruePosition.x, body.TruePosition.y + 0.3636f);
         }
-        
+
         var timeLord = SourceTimeLordId != byte.MaxValue ? MiscUtils.PlayerById(SourceTimeLordId) : null;
-        var revivedText = TouLocale.GetParsed("TouRoleTimeLordRevivedNotif", "You were revived thanks to the Time Lord!");
+        var isTemp = OptionGroupSingleton<TimeLordOptions>.Instance.ReviveOnRewind.Value is RewindRevive.UntilNextRound;
+        var revivedText = MiraLocaleManager.Get("TownOfUsMira.Role.TimeLordRevivedNotif", "You were revived thanks to the Time Lord!");
         var successText = string.Empty;
         if (timeLord != null && revived.Data != null && OptionGroupSingleton<TimeLordOptions>.Instance.NotifyOnRevive)
         {
-            successText = TouLocale.GetParsed("TouRoleAltruistReviveSuccessNotif").Replace("<player>", revived.Data.PlayerName);
+            successText = MiraLocaleManager.Get("TownOfUsMira.Role.AltruistReviveSuccessNotif").Replace("<player>", revived.Data.PlayerName);
+            if (isTemp)
+            {
+                successText += "\n<color=#D64042>They will perish next round.</color>";
+            }
+        }
+        if (isTemp)
+        {
+            revived.AddModifier<TimeLordTempReviveModifier>(timeLord!);
+            revivedText += "\n<color=#D64042>You will perish next round.</color>";
         }
 
         ReviveUtilities.RevivePlayer(
@@ -2697,7 +2640,9 @@ return true;*/
             flashColor: TownOfUsColors.TimeLord,
             revivedOwnerNotificationText: revivedText,
             reviverOwnerNotificationText: successText,
-            notificationIcon: TouRoleIcons.TimeLord.LoadAsset());
+            notificationIcon: TouRoleIcons.TimeLord);
+
+        Achievements.TouAchievementEvents.OnTimeLordRevive(revived);
 
         if (revived.AmOwner && PlayerControl.LocalPlayer && revived.AmOwner)
         {

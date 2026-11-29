@@ -15,6 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class SentryEvents
 {
     private static int ActiveCameraTaskCount;
@@ -104,12 +105,12 @@ public static class SentryEvents
             CustomButtonSingleton<SentryPortableCameraButton>.Instance.SetActive(true, sentryRole);
             CustomButtonSingleton<SentryPortableCameraSecondaryButton>.Instance.SetActive(true, sentryRole);
 
-            var notifText = TouLocale.GetParsed("TouRoleSentryPortableCameraUnlocked", "Portable Cameras Unlocked!");
+            var notifText = MiraLocaleManager.Get("TownOfUsMira.Role.SentryPortableCameraUnlocked", "Portable Cameras Unlocked!");
             var notif = Helpers.CreateAndShowNotification(
                 $"<b>{TownOfUsColors.Sentry.ToTextColor()}{notifText}</color></b>",
                 Color.white,
                 new Vector3(0f, 1f, -150f),
-                spr: TouRoleIcons.Sentry.LoadAsset());
+                spr: TouRoleIcons.Sentry);
             notif.AdjustNotification();
 
             Coroutines.Start(FlashActionButton(CustomButtonSingleton<SentryPortableCameraButton>.Instance.Button));
@@ -137,6 +138,12 @@ public static class SentryEvents
                 ActiveCameraTaskCount = 0;
             }
 
+            if (OptionGroupSingleton<SentryOptions>.Instance.PortableCamerasMode is SentryPortableCamerasMode
+                    .OnMapsWithoutCameras or SentryPortableCamerasMode.Immediately)
+            {
+                SentryPortableCameraButtonBase.BumpCharge();
+            }
+
             if (sentryRole.CompletedAllTasks && !sentryRole.PortableCamsUnlockedNotified)
             {
                 if (!ShouldUnlockPortableCameras(sentryRole))
@@ -151,12 +158,12 @@ public static class SentryEvents
                 CustomButtonSingleton<SentryPortableCameraButton>.Instance.SetActive(true, sentryRole);
                 CustomButtonSingleton<SentryPortableCameraSecondaryButton>.Instance.SetActive(true, sentryRole);
 
-                var notifText = TouLocale.GetParsed("TouRoleSentryPortableCameraUnlocked", "Portable Cameras Unlocked!");
+                var notifText = MiraLocaleManager.Get("TownOfUsMira.Role.SentryPortableCameraUnlocked", "Portable Cameras Unlocked!");
                 var notif = Helpers.CreateAndShowNotification(
                     $"<b>{TownOfUsColors.Sentry.ToTextColor()}{notifText}</color></b>",
                     Color.white,
                     new Vector3(0f, 1f, -150f),
-                    spr: TouRoleIcons.Sentry.LoadAsset());
+                    spr: TouRoleIcons.Sentry);
                 notif.AdjustNotification();
 
                 Coroutines.Start(FlashActionButton(CustomButtonSingleton<SentryPortableCameraButton>.Instance.Button));
@@ -165,7 +172,7 @@ public static class SentryEvents
     }
 
     [RegisterEvent]
-    public static void EjectionEventHandler(EjectionEvent @event)
+    public static void EjectionEventHandler(EjectionEvent _)
     {
         if (OptionGroupSingleton<SentryOptions>.Instance.DeployedCamerasVisibility is SentryDeployedCamerasVisibility.AfterMeeting)
         {
@@ -178,14 +185,11 @@ public static class SentryEvents
 
                 cameraPair.Key.gameObject.SetActive(true);
                 var spriteRenderer = cameraPair.Key.gameObject.GetComponent<SpriteRenderer>();
-                if (spriteRenderer != null)
-                {
-                    spriteRenderer.color = Color.white;
-                }
+                spriteRenderer?.color = Color.white;
             }
         }
 
-        if ((int)OptionGroupSingleton<SentryOptions>.Instance.CameraRoundsLast > 0)
+        if (OptionGroupSingleton<SentryOptions>.Instance.CameraRoundsLast > 0)
         {
             var cameraList = new List<KeyValuePair<SurvCamera, int>>();
             if (SentryRole.Cameras.Count > 0)

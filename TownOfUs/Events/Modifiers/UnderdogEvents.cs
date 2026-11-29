@@ -6,6 +6,7 @@ using TownOfUs.Roles.Impostor;
 
 namespace TownOfUs.Events.Modifiers;
 
+[RegisterEventContainer]
 public static class UnderdogEvents
 {
     [RegisterEvent(1)]
@@ -25,7 +26,7 @@ public static class UnderdogEvents
     [RegisterEvent]
     public static void RoundStartEventHandler(RoundStartEvent @event)
     {
-        if (!PlayerControl.LocalPlayer.HasModifier<UnderdogModifier>() ||
+        if (@event.TriggeredByIntro || !PlayerControl.LocalPlayer.HasModifier<UnderdogModifier>() ||
             PlayerControl.LocalPlayer.IsRole<ScavengerRole>())
         {
             return;

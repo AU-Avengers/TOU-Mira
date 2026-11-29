@@ -107,24 +107,15 @@ public sealed class ParasiteInfectedModifier(PlayerControl controller) : Disable
                 _overlayRoot.name = "ParasiteInfectedOverlay";
 
                 var tmp = _overlayRoot.GetComponent<TextMeshPro>();
-                if (tmp != null)
-                {
-                    tmp.enabled = false;
-                }
+                tmp?.enabled = false;
 
                 var meshRenderer = _overlayRoot.GetComponent<MeshRenderer>();
-                if (meshRenderer != null)
-                {
-                    meshRenderer.enabled = false;
-                }
+                meshRenderer?.enabled = false;
 
                 var aspect = _overlayRoot.GetComponent<AspectPosition>();
-                if (aspect != null)
-                {
-                    aspect.enabled = false;
-                }
-                
-                var borderObj = UnityEngine.Object.Instantiate(TouAssets.ParasiteOverlay.LoadAsset(), _overlayRoot.transform);
+                aspect?.enabled = false;
+
+                var borderObj = Object.Instantiate(TouAssets.ParasiteOverlay.LoadAsset(), _overlayRoot.transform);
                 borderObj.layer = _overlayRoot.layer;
                 borderObj.transform.localPosition = new Vector3(0f, 0f, 0f);
 
@@ -140,7 +131,7 @@ public sealed class ParasiteInfectedModifier(PlayerControl controller) : Disable
 
     public override void OnDeath(DeathReason reason)
     {
-        ModifierComponent!.RemoveModifier(this);
+        RemoveSelf();
     }
 
     public override void OnDeactivate()
@@ -171,8 +162,7 @@ public sealed class ParasiteInfectedModifier(PlayerControl controller) : Disable
             _controlledNotification = ControlledFeedbackUtilities.ShowControlledByNotification(
                 controllerName,
                 TownOfUsColors.Impostor,
-                TouRoleIcons.Parasite.LoadAsset())!;
-            _controlledNotification?.AdjustNotification();
+                TouRoleIcons.Parasite)!;
         }
     }
 

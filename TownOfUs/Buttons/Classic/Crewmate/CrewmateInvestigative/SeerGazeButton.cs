@@ -2,7 +2,6 @@ using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Modifiers;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Roles.Crewmate;
@@ -12,7 +11,7 @@ namespace TownOfUs.Buttons.Crewmate;
 
 public sealed class SeerGazeButton : TownOfUsRoleButton<SeerRole, PlayerControl>
 {
-    public override string Name => TouLocale.GetParsed("TouRoleSeerGaze", "Gaze");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.SeerGaze", "Gaze");
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Seer;
     public override int MaxUses => (int)OptionGroupSingleton<SeerOptions>.Instance.MaxCompares;
@@ -22,6 +21,13 @@ public sealed class SeerGazeButton : TownOfUsRoleButton<SeerRole, PlayerControl>
         return base.Enabled(role) &&
                OptionGroupSingleton<SeerOptions>.Instance.SalemSeer;
     }
+
+    public override bool CanUse()
+    {
+        return base.CanUse() &&
+               (OptionGroupSingleton<SeerOptions>.Instance.CanUseMultiplePerRound || !Role.UsedThisRound);
+    }
+
     public override float Cooldown => Math.Clamp(OptionGroupSingleton<SeerOptions>.Instance.SeerCooldown + MapCooldown, 5f, 120f);
     public override LoadableAsset<Sprite> Sprite => TouCrewAssets.GazeSprite;
 
@@ -33,7 +39,7 @@ public sealed class SeerGazeButton : TownOfUsRoleButton<SeerRole, PlayerControl>
     public override PlayerControl? GetTarget()
     {
         return PlayerControl.LocalPlayer.GetClosestLivingPlayer(true, Distance,
-            predicate: x => Role.GazeTarget != x && Role.IntuitTarget != x && !x.HasModifier<BaseRevealModifier>(y => y.RevealRole && y.Visible));
+            predicate: x => Role.GazeTarget != x && Role.IntuitTarget != x && Role.CanCompare(x) && !x.HasModifier<BaseRevealModifier>(y => y.RevealRole && y.Visible));
     }
 
     protected override void OnClick()
@@ -58,9 +64,9 @@ public sealed class SeerGazeButton : TownOfUsRoleButton<SeerRole, PlayerControl>
         }
         else
         {
-            var text = TouLocale.GetParsed("TouRoleSeerGazeNotif").Replace("<player>", Target.Data.PlayerName);
+            var text = MiraLocaleManager.Get("TownOfUsMira.Role.SeerGazeNotif").Replace("<player>", Target.Data.PlayerName);
             var notif = Helpers.CreateAndShowNotification($"<b>{text}</b>", Color.white, new Vector3(0f, 1f, -20f),
-                spr: TouRoleIcons.Seer.LoadAsset());
+                spr: TouRoleIcons.Seer);
             notif.AdjustNotification();
         }
     }

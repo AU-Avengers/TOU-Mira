@@ -1,6 +1,5 @@
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
-using MiraAPI.Utilities.Assets;
 using Reactor.Networking.Rpc;
 using TownOfUs.Modifiers.Game.Alliance;
 using TownOfUs.Networking;
@@ -13,9 +12,9 @@ namespace TownOfUs.Buttons.BaseFreeplay;
 /// <summary>
 /// Freeplay-only debug button to apply/toggle specific modifiers.
 /// </summary>
-public sealed class FreeplaySetModifiersButton : TownOfUsButton
+public sealed class FreeplaySetModifiersButton : TownOfUsButton, IAurialBypassButton
 {
-    public override string Name => TouLocale.GetParsed("FreeplaySetModifiersButton", "Set Modifiers");
+    public override string Name => MiraLocaleManager.Get("FreeplaySetModifiersButton", "Set Modifiers");
     public override Color TextOutlineColor => new Color32(89, 223, 231, 255);
     public override float Cooldown => 0.001f;
     public override float InitialCooldown => 0.001f;
@@ -53,9 +52,9 @@ public sealed class FreeplaySetModifiersButton : TownOfUsButton
         }
 
         var playerMenu = CustomPlayerMenu.Create();
-        playerMenu.transform.FindChild("PhoneUI").GetChild(0).GetComponent<SpriteRenderer>().material =
+        playerMenu.PhoneUI.GetChild(0).GetComponent<SpriteRenderer>().material =
             PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
-        playerMenu.transform.FindChild("PhoneUI").GetChild(1).GetComponent<SpriteRenderer>().material =
+        playerMenu.PhoneUI.GetChild(1).GetComponent<SpriteRenderer>().material =
             PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
 
         playerMenu.Begin(
@@ -80,7 +79,7 @@ public sealed class FreeplaySetModifiersButton : TownOfUsButton
                     var modifierType = modifier.GetType();
 
                     // If the player currently has this modifier type, show it so it can be removed.
-                    if (plr.GetModifiers<BaseModifier>().Any(x => x.GetType() == modifierType))
+                    if (plr.HasModifier<BaseModifier>(x => x.GetType() == modifierType))
                     {
                         return true;
                     }
@@ -141,12 +140,12 @@ public sealed class FreeplaySetModifiersButton : TownOfUsButton
             return;
         }
 
-        var existing = player.GetModifiers<BaseModifier>().Where(x => x.GetType() == modifierType).ToList();
+        var existing = player.GetModifiers<BaseModifier>(x => x.GetType() == modifierType).ToList();
         if (existing.Count > 0)
         {
             foreach (var mod in existing)
             {
-                comp.RemoveModifier(mod);
+                mod.RemoveSelf();
             }
             return;
         }
@@ -160,10 +159,7 @@ public sealed class FreeplaySetModifiersButton : TownOfUsButton
             return;
         }
 
-        if (Activator.CreateInstance(modifierType) is BaseModifier instance)
-        {
-            comp.AddModifier(instance);
-        }
+        comp.AddModifier(modifierType);
     }
 
     private static void OpenLoversPicker(PlayerControl loverA)
@@ -179,9 +175,9 @@ public sealed class FreeplaySetModifiersButton : TownOfUsButton
         }
 
         var player2Menu = CustomPlayerMenu.Create();
-        player2Menu.transform.FindChild("PhoneUI").GetChild(0).GetComponent<SpriteRenderer>().material =
+        player2Menu.PhoneUI.GetChild(0).GetComponent<SpriteRenderer>().material =
             loverA.cosmetics.currentBodySprite.BodySprite.material;
-        player2Menu.transform.FindChild("PhoneUI").GetChild(1).GetComponent<SpriteRenderer>().material =
+        player2Menu.PhoneUI.GetChild(1).GetComponent<SpriteRenderer>().material =
             loverA.cosmetics.currentBodySprite.BodySprite.material;
 
         player2Menu.Begin(

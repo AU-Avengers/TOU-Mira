@@ -9,97 +9,92 @@ namespace TownOfUs.Options.Maps;
 public sealed class BetterAirshipOptions : AbstractOptionGroup
 {
     public override MenuCategory ParentMenu => MenuCategory.CustomOne;
-    public override string GroupName => "Better Airship";
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.BetterAirship");
     public override uint GroupPriority => 6;
     public override Color GroupColor => new Color32(255, 76, 73, 255);
+    public override bool ShowInMatchInfoGuide => true;
+    public override LoadableAsset<Sprite> Sprite => TouAssets.IconAirship;
+
+    public override OptionNotifConfiguration Configuration => new(
+        GroupColor,
+        TmpSpriteUtils.CreateSpriteAsset(
+            TouAssets.IconAirship,
+            "AmongUs.Map.Airship",
+            1.45f));
 
     public ModdedToggleOption CamoComms { get; set; } =
-        new("TouOptionAdvancedSaboCamouflageComms", true)
+        new("TownOfUsMira.AdvancedSabo.Option.CamouflageComms", true)
         {
-            Visible = () =>
-                GlobalBetterMapOptions.GetMapTweakMode(OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapCamoCommsConfig) ==
-                MapTweakMode.PerMap
+            Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapCamoCommsConfig == MapTweakMode.PerMap
         };
 
     public ModdedNumberOption SpeedMultiplier { get; set; } =
-        new("TouOptionBetterMapsSpeedMultiplier", 1f, 0.25f, 1.5f, 0.05f, MiraNumberSuffixes.Multiplier, "0.00")
+        new("TownOfUsMira.BetterMaps.Option.MapsSpeedMultiplier", 1f, 0.25f, 1.5f, 0.05f, MiraNumberSuffixes.Multiplier, "0.00")
         {
-            Visible = () =>
-                GlobalBetterMapOptions.GetMapTweakMode(OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapSpeedConfig) ==
-                MapTweakMode.PerMap
+            Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapSpeedConfig == MapTweakMode.PerMap
         };
 
     public ModdedNumberOption CrewVisionMultiplier { get; set; } =
-        new("TouOptionBetterMapsCrewVisionMultiplier", 1f, 0.25f, 1.5f, 0.05f, MiraNumberSuffixes.Multiplier, "0.00")
+        new("TownOfUsMira.BetterMaps.Option.MapsCrewVisionMultiplier", 1f, 0.25f, 1.5f, 0.05f, MiraNumberSuffixes.Multiplier, "0.00")
         {
-            Visible = () =>
-                GlobalBetterMapOptions.GetMapTweakMode(OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapCrewVisionConfig) ==
-                MapTweakMode.PerMap
+            Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapCrewVisionConfig == MapTweakMode.PerMap
         };
 
     public ModdedNumberOption ImpVisionMultiplier { get; set; } =
-        new("TouOptionBetterMapsImpVisionMultiplier", 1f, 0.25f, 1.5f, 0.05f, MiraNumberSuffixes.Multiplier, "0.00")
+        new("TownOfUsMira.BetterMaps.Option.MapsImpVisionMultiplier", 1f, 0.25f, 1.5f, 0.05f, MiraNumberSuffixes.Multiplier, "0.00")
         {
-            Visible = () =>
-                GlobalBetterMapOptions.GetMapTweakMode(OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapImpVisionConfig) ==
-                MapTweakMode.PerMap
+            Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapImpVisionConfig == MapTweakMode.PerMap
         };
 
     public ModdedNumberOption CooldownOffset { get; set; } =
-        new("TouOptionBetterMapsCooldownOffset", 0f, -15f, 15f, 2.5f, MiraNumberSuffixes.Seconds)
+        new("TownOfUsMira.BetterMaps.Option.MapsCooldownOffset", 0f, -15f, 15f, 2.5f, MiraNumberSuffixes.Seconds)
         {
-            Visible = () =>
-                GlobalBetterMapOptions.GetMapTweakMode(OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapCooldownConfig) ==
-                MapTweakMode.PerMap
+            Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapCooldownConfig == MapTweakMode.PerMap
         };
 
     public ModdedNumberOption OffsetShortTasks { get; set; } =
-        new("TouOptionBetterMapsOffsetShortTasks", 0f, -5f, 5f, 1f, MiraNumberSuffixes.None)
+        new("TownOfUsMira.BetterMaps.Option.MapsOffsetShortTasks", 0f, -5f, 5f, 1f, MiraNumberSuffixes.None)
         {
-            Visible = () =>
-                GlobalBetterMapOptions.GetMapTweakMode(OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapShortTaskConfig) ==
-                MapTweakMode.PerMap
+            Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapShortTaskConfig == MapTweakMode.PerMap
         };
 
     public ModdedNumberOption OffsetLongTasks { get; set; } =
-        new("TouOptionBetterMapsOffsetLongTasks", 0f, -3f, 3f, 1f, MiraNumberSuffixes.None)
+        new("TownOfUsMira.BetterMaps.Option.MapsOffsetLongTasks", 0f, -3f, 3f, 1f, MiraNumberSuffixes.None)
         {
-            Visible = () =>
-                GlobalBetterMapOptions.GetMapTweakMode(OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapLongTaskConfig) ==
-                MapTweakMode.PerMap
+            Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapLongTaskConfig == MapTweakMode.PerMap
         };
 
-    public ModdedEnumOption AirshipDoorType { get; set; } = new("TouOptionBetterAirshipDoorType",
-        (int)MapDoorType.Airship, typeof(MapDoorType),
+    public ModdedEnumOption<MapDoorType> AirshipDoorType { get; set; } = new("TownOfUsMira.BetterMaps.Option.AirshipDoorType",
+        MapDoorType.Airship,
         [
-            "TouOptionBetterDoorsEnumSkeld", "TouOptionBetterDoorsEnumPolus", "TouOptionBetterDoorsEnumAirship",
-            "TouOptionBetterDoorsEnumFungle", "TouOptionBetterDoorsEnumSubmerged", "TouOptionBetterDoorsEnumNoDoors",
-            "TouOptionBetterDoorsEnumRandom"
+            "TownOfUsMira.BetterMaps.Option.DoorsEnumSkeld", "TownOfUsMira.BetterMaps.Option.DoorsEnumPolus", "TownOfUsMira.BetterMaps.Option.DoorsEnumAirship",
+            "TownOfUsMira.BetterMaps.Option.DoorsEnumFungle", "TownOfUsMira.BetterMaps.Option.DoorsEnumSubmerged", "TownOfUsMira.BetterMaps.Option.DoorsEnumNoDoors",
+            "TownOfUsMira.BetterMaps.Option.DoorsEnumRandom"
         ]);
 
-    [ModdedEnumOption("TouOptionBetterAirshipSpawnMode", typeof(SpawnModes), ["TouOptionBetterAirshipSpawnEnumNormal", "TouOptionBetterAirshipSpawnEnumSameSpawns", "TouOptionBetterAirshipSpawnEnumHostChoosesOne"])]
+    [ModdedEnumOption<SpawnModes>("TownOfUsMira.BetterMaps.Option.AirshipSpawnMode", ["TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumNormal", "TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumSameSpawns", "TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumHostChoosesOne"])]
     public SpawnModes SpawnMode { get; set; } = SpawnModes.Normal;
 
-    public ModdedEnumOption SingleLocation { get; } = new ModdedEnumOption("TouOptionBetterAirshipSingleLocation", 0, typeof(Locations),
-        ["TouOptionBetterAirshipSpawnLocationEnumMainHall", "TouOptionBetterAirshipSpawnLocationEnumKitchen", "TouOptionBetterAirshipSpawnLocationEnumCargoBay", "TouOptionBetterAirshipSpawnLocationEnumEngineRoom", "TouOptionBetterAirshipSpawnLocationEnumBrig", "TouOptionBetterAirshipSpawnLocationEnumRecords"])
+    public ModdedEnumOption<Locations> SingleLocation { get; } = new("TownOfUsMira.BetterMaps.Option.AirshipSingleLocation", Locations.MainHall,
+        ["TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumMainHall", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumKitchen", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumCargoBay", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumEngineRoom", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumBrig", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumRecords"])
     {
         Visible = () => OptionGroupSingleton<BetterAirshipOptions>.Instance.SpawnMode == SpawnModes.HostChoosesOne,
     };
 
-    [ModdedToggleOption("TouOptionBetterMapsNoLadderCooldown")]
+    [ModdedToggleOption("TownOfUsMira.BetterMaps.Option.MapsNoLadderCooldown")]
     public bool NoLadderCooldown { get; set; } = true;
 
-    /*public ModdedEnumOption MapTheme { get; set; } = new("TouOptionBetterMapsTheme",
-        (int)PolusTheme.Auto, typeof(PolusTheme),
+    /*public ModdedEnumOption<PolusTheme> MapTheme { get; set; } = new("TownOfUsMira.BetterMaps.Option.MapsTheme",
+        PolusTheme.Auto,
         [
-            "TouOptionBetterMapsThemeEnumAuto", "TouOptionBetterMapsThemeEnumBasic",
-            "TouOptionBetterMapsThemeEnumHalloween"
+            "TownOfUsMira.BetterMaps.Option.MapsThemeEnumAuto", "TownOfUsMira.BetterMaps.Option.MapsThemeEnumBasic",
+            "TownOfUsMira.BetterMaps.Option.MapsThemeEnumHalloween"
         ]);*/
 
-    [ModdedToggleOption("TouOptionBetterMapsChangeSaboTimers")]
+    [ModdedToggleOption("TownOfUsMira.BetterMaps.Option.MapsChangeSaboTimers")]
     public bool ChangeSaboTimers { get; set; } = true;
 
-    public ModdedNumberOption SaboCountdownReactor { get; set; } = new("TouOptionBetterMapsSaboCountdownCrashCourse", 90f, 15f, 90f,
+    public ModdedNumberOption SaboCountdownReactor { get; set; } = new("TownOfUsMira.BetterMaps.Option.MapsSaboCountdownCrashCourse", 90f, 15f, 90f,
         5f, MiraNumberSuffixes.Seconds, "0.#")
     {
         Visible = () =>

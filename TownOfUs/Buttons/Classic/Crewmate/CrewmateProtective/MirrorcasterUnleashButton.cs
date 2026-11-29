@@ -1,7 +1,7 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Networking;
-using MiraAPI.Utilities.Assets;
+using TownOfUs.Achievements;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options.Modifiers.Alliance;
 using TownOfUs.Options.Roles.Crewmate;
@@ -11,16 +11,16 @@ using UnityEngine;
 namespace TownOfUs.Buttons.Crewmate;
 
 public sealed class MirrorcasterUnleashButton : TownOfUsKillRoleButton<MirrorcasterRole, PlayerControl>, IDiseaseableButton,
-    IKillButton
+    IKillButton, ILegacyCapable
 {
-    public override string Name => TouLocale.GetParsed("TouRoleMirrorcasterUnleash", "Unleash");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.MirrorcasterUnleash", "Unleash");
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Mirrorcaster;
 
     public override float Cooldown =>
         Math.Clamp(OptionGroupSingleton<MirrorcasterOptions>.Instance.UnleashCooldown.Value + MapCooldown, 5f, 120f);
 
-    public override LoadableAsset<Sprite> Sprite => TouCrewAssets.UnleashSprite;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyVanillaAssets.KillSprite : TouCrewAssets.UnleashSprite;
 
     public void SetDiseasedTimer(float multiplier)
     {
@@ -37,6 +37,7 @@ public sealed class MirrorcasterUnleashButton : TownOfUsKillRoleButton<Mirrorcas
 
         PlayerControl.LocalPlayer.RpcCustomMurder(Target, MeetingCheck.OutsideMeeting);
         MirrorcasterRole.RpcMirrorcasterUnleash(PlayerControl.LocalPlayer);
+        TouAchievementEvents.OnMirrorcasterUnleash(PlayerControl.LocalPlayer, Target, Role.ContainedAttackerId);
     }
 
     public override PlayerControl? GetTarget()
@@ -58,8 +59,7 @@ public sealed class MirrorcasterUnleashButton : TownOfUsKillRoleButton<Mirrorcas
 
         var isValid = base.IsTargetValid(target);
 
-        if (isValid && target != null && target.TryGetModifier<MagicMirrorModifier>(out var mirrorMod) &&
-            mirrorMod.Mirrorcaster.AmOwner)
+        if (isValid && target != null && target.HasModifier<MagicMirrorModifier>(mirrorMod => mirrorMod.Mirrorcaster.AmOwner))
         {
             isValid = false;
         }

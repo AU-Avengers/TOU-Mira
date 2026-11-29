@@ -1,6 +1,5 @@
 using AmongUs.GameOptions;
 using HarmonyLib;
-using Rewired.Utils;
 using TownOfUs.Roles;
 
 namespace TownOfUs.Patches.Roles;
@@ -27,12 +26,21 @@ public static class GhostRolePatches
             return;
         }
 
-        var nearGhost = !PhysicsHelpers.AnythingBetween(PlayerControl.LocalPlayer.GetTruePosition(),
-            __instance.GetTruePosition(), Constants.ShipAndObjectsMask, false);
-
-        if (__instance.Data.Role is IGhostRole { CanBeClicked: true } ghost && nearGhost && ghost.CanCatch())
+        // apparently this is hella spotty in terms of crashing randomly?
+        try
         {
-            __instance.RpcCatchGhost();
+            var nearGhost = !PhysicsHelpers.AnythingBetween(PlayerControl.LocalPlayer.GetTruePosition(),
+                __instance.GetTruePosition(), Constants.ShipAndObjectsMask, false);
+
+            if (__instance.Data.Role is IGhostRole { CanBeClicked: true } ghost && nearGhost && ghost.CanCatch())
+            {
+                __instance.RpcCatchGhost();
+            }
+        }
+        catch (Exception e)
+        {
+            System.Console.WriteLine(e);
+            throw;
         }
     }
 
@@ -63,9 +71,9 @@ public static class GhostRolePatches
             return;
         }
 
-        if (__instance.myPlayer.Data.Role is IGhostRole ghost)
+        if (__instance.myPlayer.Data.Role is IGhostRole { GhostActive: var active })
         {
-            amDead = !ghost.GhostActive;
+            amDead = !active;
         }
     }
 
@@ -83,9 +91,9 @@ public static class GhostRolePatches
             return;
         }
 
-        if (__instance.myPlayer.Data.Role is IGhostRole ghost)
+        if (__instance.myPlayer.Data.Role is IGhostRole { GhostActive: var active })
         {
-            __instance.myPlayer.Collider.enabled = ghost.GhostActive;
+            __instance.myPlayer.Collider.enabled = active;
         }
     }
 
@@ -96,26 +104,6 @@ public static class GhostRolePatches
         if (__instance.Data.Role is IGhostRole { GhostActive: true })
         {
             value = !__instance.inVent;
-        }
-    }
-
-    [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
-    [HarmonyPostfix]
-    public static void HudManagerVentPatch(HudManager __instance)
-    {
-        if (!PlayerControl.LocalPlayer ||
-            !PlayerControl.LocalPlayer.Data ||
-            __instance.ImpostorVentButton == null ||
-            __instance.ImpostorVentButton.gameObject == null ||
-            __instance.ImpostorVentButton.IsNullOrDestroyed())
-        {
-            return;
-        }
-
-        if (PlayerControl.LocalPlayer.Data.Role is IGhostRole { GhostActive: true } &&
-            PlayerControl.LocalPlayer.inVent != __instance.ImpostorVentButton.gameObject.active)
-        {
-            __instance.ImpostorVentButton.gameObject.SetActive(PlayerControl.LocalPlayer.inVent);
         }
     }
 

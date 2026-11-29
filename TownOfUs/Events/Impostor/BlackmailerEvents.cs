@@ -8,10 +8,11 @@ using TownOfUs.Options.Roles.Impostor;
 
 namespace TownOfUs.Events.Impostor;
 
+[RegisterEventContainer]
 public static class BlackmailerEvents
 {
     [RegisterEvent]
-    public static void EjectionEvent(EjectionEvent @event)
+    public static void EjectionEvent(EjectionEvent _)
     {
         var sparedPlayers = ModifierUtils.GetPlayersWithModifier<BlackmailSparedModifier>().ToList();
         sparedPlayers.Do(x => x.RemoveModifier<BlackmailSparedModifier>());

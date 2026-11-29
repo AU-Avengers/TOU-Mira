@@ -23,12 +23,12 @@ public static class ParasiteMovementPatches
 
     private const float MovementChangeEpsilonSqr = 0.0001f * 0.0001f;
     private const float MovementKeepAliveSeconds = 0.03f;
-    private static readonly Dictionary<byte, Vector2> _lastSentDir = new();
-    private static readonly Dictionary<byte, Vector2> _lastSentPos = new();
-    private static readonly Dictionary<byte, Vector2> _lastSentVel = new();
-    private static readonly Dictionary<byte, float> _lastSentAt = new();
-    private static readonly Dictionary<byte, Vector2> _localDesiredDir = new();
-    
+    private static readonly Dictionary<byte, Vector2> _lastSentDir = [];
+    private static readonly Dictionary<byte, Vector2> _lastSentPos = [];
+    private static readonly Dictionary<byte, Vector2> _lastSentVel = [];
+    private static readonly Dictionary<byte, float> _lastSentAt = [];
+    private static readonly Dictionary<byte, Vector2> _localDesiredDir = [];
+
     private static void SendControlledInputIfNeeded(byte controlledId, Vector2 dir, Vector2 position, Vector2 velocity)
     {
         if (!PlayerControl.LocalPlayer)
@@ -91,17 +91,14 @@ public static class ParasiteMovementPatches
 
         if (player.AmOwner &&
             PlayerControl.LocalPlayer &&
-            PlayerControl.LocalPlayer.Data?.Role is ParasiteRole parasite &&
-            parasite.Controlled != null)
+            PlayerControl.LocalPlayer.Data?.Role is ParasiteRole { Controlled: { } victim })
         {
             if (TimeLordRewindSystem.IsRewinding)
             {
                 return true;
             }
 
-            var victim = parasite.Controlled;
-            
-            if (victim == null || victim.Data == null || victim.HasDied() || victim.Data.Disconnected)
+            if (victim.Data == null || victim.HasDied() || victim.Data.Disconnected)
             {
                 return true;
             }
@@ -116,21 +113,16 @@ public static class ParasiteMovementPatches
                                victim.onLadder ||
                                victim.walkingToVent;
 
-            Vector2 targetDir;
-
-            if (victimInAnim)
-            {
-                targetDir = Vector2.zero;
-            }
-            else
-            {
-                targetDir = canMoveIndependently ? GetSecondaryDirection() : GetNormalDirection();
-            }
+            Vector2 targetDir = canMoveIndependently ? GetSecondaryDirection() : GetNormalDirection();
             _localDesiredDir[victimId] = targetDir;
 
             if (victim.MyPhysics != null)
             {
-                if (targetDir == Vector2.zero)
+                if (victimInAnim)
+                {
+                    victim.MyPhysics.HandleAnimation(false);
+                }
+                else if (targetDir == Vector2.zero)
                 {
                     var cachedDir = _localDesiredDir.TryGetValue(victimId, out var cached) ? cached : Vector2.zero;
                     if (cachedDir != Vector2.zero)
@@ -147,12 +139,12 @@ public static class ParasiteMovementPatches
                     AdvancedMovementUtilities.ApplyControlledMovement(victim.MyPhysics, targetDir, stopIfZero: true);
                 }
             }
-            
-            var victimPos = victim.MyPhysics?.body != null 
-                ? victim.MyPhysics.body.position 
+
+            var victimPos = victim.MyPhysics?.body != null
+                ? victim.MyPhysics.body.position
                 : (Vector2)victim.transform.position;
-            var victimVel = victim.MyPhysics?.body != null 
-                ? victim.MyPhysics.body.velocity 
+            var victimVel = victim.MyPhysics?.body != null
+                ? victim.MyPhysics.body.velocity
                 : Vector2.zero;
 
             SendControlledInputIfNeeded(victimId, targetDir, victimPos, victimVel);
@@ -214,7 +206,7 @@ public static class ParasiteMovementPatches
                 // Apply direction directly - same as victim owner client
                 AdvancedMovementUtilities.ApplyControlledMovement(__instance, dir, stopIfZero: true);
             }
-            
+
             // Only correct position if there's a large desync (missed RPCs/lag)
             if (pos != Vector2.zero)
             {
@@ -222,20 +214,17 @@ public static class ParasiteMovementPatches
                 var delta = pos - currentPos;
                 if (delta.magnitude > 0.5f) // Only correct if significantly off
                 {
-                    if (__instance.body != null)
-                    {
-                        __instance.body.position = pos;
-                    }
+                    __instance.body?.position = pos;
                     __instance.myPlayer.transform.position = pos;
                 }
             }
-            
+
             // Apply velocity directly if provided
             if (__instance.body != null && vel != Vector2.zero)
             {
                 __instance.body.velocity = vel;
             }
-            
+
             return false;
         }
 
@@ -260,7 +249,7 @@ public static class ParasiteMovementPatches
             var dir = ParasiteControlState.GetDirection(player.PlayerId);
             var pos = ParasiteControlState.GetPosition(player.PlayerId);
             var vel = ParasiteControlState.GetVelocity(player.PlayerId);
-            
+
             if (dir == Vector2.zero)
             {
                 AdvancedMovementUtilities.ApplyControlledMovement(__instance, Vector2.zero, stopIfZero: true);
@@ -269,26 +258,23 @@ public static class ParasiteMovementPatches
             {
                 AdvancedMovementUtilities.ApplyControlledMovement(__instance, dir, stopIfZero: true);
             }
-            
+
             if (pos != Vector2.zero)
             {
                 var currentPos = __instance.body != null ? __instance.body.position : (Vector2)__instance.myPlayer.transform.position;
                 var delta = pos - currentPos;
                 if (delta.magnitude > 0.5f)
                 {
-                    if (__instance.body != null)
-                    {
-                        __instance.body.position = pos;
-                    }
+                    __instance.body?.position = pos;
                     __instance.myPlayer.transform.position = pos;
                 }
             }
-            
+
             if (__instance.body != null && vel != Vector2.zero)
             {
                 __instance.body.velocity = vel;
             }
-            
+
             return false;
         }
 

@@ -6,7 +6,9 @@ using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Networking;
+using TownOfUs.Achievements;
 using TownOfUs.Buttons;
+using TownOfUs.Buttons.Classic.Neutral.NeutralEvil;
 using TownOfUs.Buttons.Crewmate;
 using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Crewmate;
@@ -17,6 +19,7 @@ using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class VeteranEvents
 {
     [RegisterEvent]
@@ -71,7 +74,7 @@ public static class VeteranEvents
             return;
         }
 
-        if (source.TryGetModifier<AllianceGameModifier>(out var allyMod) && !allyMod.GetsPunished)
+        if (source.HasModifier<AllianceGameModifier>(allyMod => !allyMod.GetsPunished))
         {
             return;
         }
@@ -81,7 +84,7 @@ public static class VeteranEvents
         if (GameHistory.PlayerStats.TryGetValue(source.PlayerId, out var stats))
         {
             if (!target.IsCrewmate() ||
-                (target.TryGetModifier<AllianceGameModifier>(out var allyMod2) && !allyMod2.GetsPunished))
+                (target.HasModifier<AllianceGameModifier>(allyMod2 => !allyMod2.GetsPunished)))
             {
                 stats.CorrectKills += 1;
             }
@@ -99,7 +102,18 @@ public static class VeteranEvents
             return;
         }
 
-        var preventAttack = source.TryGetModifier<IndirectAttackerModifier>(out var indirectMod);
+        var ignoreAlert = false;
+        var indirect = false;
+        if (miraEvent is BeforeMurderEvent murderEvent)
+        {
+            ignoreAlert = murderEvent.IgnoreDefense;
+            indirect = murderEvent.IsIndirectAttack;
+        }
+        else if (miraEvent is ExtendedMiraButtonClickEvent clickEvent)
+        {
+            ignoreAlert = clickEvent.IgnoreDefense;
+            indirect = clickEvent.IsIndirectInteraction;
+        }
 
         if (target.HasModifier<VeteranAlertModifier>() && source != target)
         {
@@ -115,17 +129,23 @@ public static class VeteranEvents
                 }
             }
             if (!OptionGroupSingleton<VeteranOptions>.Instance.KilledOnAlert &&
-                (indirectMod == null || !indirectMod.IgnoreShield))
+                !ignoreAlert)
             {
                 miraEvent.Cancel();
             }
-            if (source.HasModifier<InvulnerabilityModifier>())
+
+            if (miraEvent is MiraButtonClickEvent { Button: JesterPokeButton })
             {
-                // stops pestilence from softlocking the game when attacking vet
+                TouAchievements.DontPokeTheBear.Unlock();
+            }
+
+            if (source.HasModifier<InvulnerabilityModifier>() || source.HasModifier<VeteranAlertModifier>())
+            {
+                // stops pestilence from softlocking the game when attacking vet, and stops vet from softlocking vet from other extension mod changes.
                 return;
             }
 
-            if ((TutorialManager.InstanceExists || source.AmOwner) && !preventAttack)
+            if ((TutorialManager.InstanceExists || source.AmOwner) && !indirect)
             {
                 target.RpcCustomMurder(source, MeetingCheck.OutsideMeeting);
             }

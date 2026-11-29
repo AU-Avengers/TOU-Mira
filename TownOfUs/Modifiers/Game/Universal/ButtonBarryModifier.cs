@@ -2,7 +2,6 @@
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Modifiers.Types;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Interfaces;
 using TownOfUs.Options.Modifiers;
 using TownOfUs.Options.Modifiers.Universal;
@@ -16,8 +15,12 @@ namespace TownOfUs.Modifiers.Game.Universal;
 
 public sealed class ButtonBarryModifier : UniversalGameModifier, IWikiDiscoverable, IButtonModifier
 {
-    public override string LocaleKey => "ButtonBarry";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.ButtonBarry,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.ButtonBarry,
+            "TouMira.Modifier.Universal.ButtonBarry", 1.45f));
+    public override string IdPart => "ButtonBarry";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.ButtonBarry;
     public override Color FreeplayFileColor => new Color32(180, 180, 180, 255);
 
@@ -26,12 +29,12 @@ public sealed class ButtonBarryModifier : UniversalGameModifier, IWikiDiscoverab
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
@@ -39,24 +42,25 @@ public sealed class ButtonBarryModifier : UniversalGameModifier, IWikiDiscoverab
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.Get($"TouModifier{LocaleKey}Button"),
-                    TouLocale.GetParsed($"TouModifier{LocaleKey}ButtonWikiDescription").Replace("<barryUses>",
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}Button"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}Button.WikiDescription").Replace("<barryUses>",
                         $"{Math.Round(OptionGroupSingleton<ButtonBarryOptions>.Instance.MaxNumButtons, 0)}"),
                     TouAssets.BarryButtonSprite)
-            };
+            ];
         }
     }
 
+    public override bool ShowModifierAsUnique => true;
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.ButtonBarryAmount != 0 ? 1 : 0;
+        return 1;
     }
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.ButtonBarryChance;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.ButtonBarryChance;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)

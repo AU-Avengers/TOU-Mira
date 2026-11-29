@@ -6,17 +6,17 @@ using MiraAPI.Events.Vanilla.Meeting;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
-using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class ClericEvents
 {
     [RegisterEvent]
-    public static void EjectionEventEventHandler(EjectionEvent @event)
+    public static void EjectionEventEventHandler(EjectionEvent _)
     {
         ModifierUtils.GetPlayersWithModifier<ClericCleanseModifier>()
             .Do(x => x.RemoveModifier<ClericCleanseModifier>());
@@ -71,9 +71,10 @@ public static class ClericEvents
             return false;
         }
 
-        if (!target.HasModifier<ClericBarrierModifier>() ||
+        if (!target.TryGetModifier<ClericBarrierModifier>(out var mod) ||
             target.PlayerId == source.PlayerId ||
-            (source.TryGetModifier<IndirectAttackerModifier>(out var indirect) && indirect.IgnoreShield))
+            @event is BeforeMurderEvent { IgnoreDefense: true } ||
+            @event is ExtendedMiraButtonClickEvent { IgnoreDefense: true })
         {
             return false;
         }
@@ -81,7 +82,7 @@ public static class ClericEvents
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, $"{target.Data.PlayerName} has a cleric barrier, stopping an interaction from {source.Data.PlayerName}!");
         @event.Cancel();
 
-        var cleric = target.GetModifier<ClericBarrierModifier>()?.Cleric.GetRole<ClericRole>();
+        var cleric = mod.Cleric.GetRole<ClericRole>();
 
         if (cleric != null && (TutorialManager.InstanceExists || source.AmOwner))
         {

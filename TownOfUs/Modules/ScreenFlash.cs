@@ -7,7 +7,7 @@ namespace TownOfUs.Modules;
 // Code Review: Should be using a MonoBehaviour
 public sealed class ScreenFlash : IDisposable
 {
-    private static readonly List<ScreenFlash> _screenFlashes = new();
+    private static readonly List<ScreenFlash> _screenFlashes = [];
 
     private readonly SpriteRenderer _renderer;
 
@@ -15,7 +15,7 @@ public sealed class ScreenFlash : IDisposable
     {
         _renderer = Object.Instantiate(HudManager.Instance.FullScreen, HudManager.Instance.FullScreen.transform.parent);
         _renderer.transform.localPosition = new Vector3(0, 0, -90f);
-        _renderer.sprite = TouAssets.ScreenFlash.LoadAsset();
+        _renderer.sprite = TouAssets.ScreenFlash;
         _renderer.color = Color.white;
 
         _screenFlashes.Add(this);
@@ -57,10 +57,7 @@ public sealed class ScreenFlash : IDisposable
 
     public void SetColour(Color color)
     {
-        if (_renderer != null)
-        {
-            _renderer.color = color;
-        }
+        _renderer?.color = color;
     }
 
     public void Destroy()

@@ -9,6 +9,7 @@ using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class TransporterEvents
 {
     [RegisterEvent]
@@ -42,7 +43,7 @@ public static class TransporterEvents
         var console = @event.Usable.TryCast<SystemConsole>();
 
         if (console == null)
-            // Not a SystemConsole, return
+        // Not a SystemConsole, return
         {
             return;
         }

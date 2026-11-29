@@ -3,6 +3,7 @@ using AmongUs.GameOptions;
 using MiraAPI.Events;
 using MiraAPI.Events.Vanilla.Gameplay;
 using MiraAPI.Events.Vanilla.Meeting;
+using MiraAPI.Events.Vanilla.Player;
 using MiraAPI.Events.Vanilla.Usables;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
@@ -10,21 +11,59 @@ using MiraAPI.Roles;
 using Reactor.Utilities;
 using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers;
-using TownOfUs.Modifiers.Game;
-using TownOfUs.Modules;
 using TownOfUs.Options;
 using TownOfUs.Roles;
-using TownOfUs.Roles.Crewmate;
-using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Events;
 
+[RegisterEventContainer]
 public static class GhostRoleEvents
 {
+    [RegisterEvent]
+    public static void PlayerDeathEventHandler(PlayerDeathEvent @event)
+    {
+        var player = @event.Player;
+        if (player && player.AmOwner && HudManager.InstanceExists)
+        {
+            HudManager.Instance.SetHudActive(false);
+
+            if (!MeetingHud.Instance)
+            {
+                HudManager.Instance.SetHudActive(true);
+                Coroutines.Start(CoRemoveChat());
+            }
+        }
+    }
+
+    public static IEnumerator CoRemoveChat()
+    {
+        var toHide = OptionGroupSingleton<PostmortemOptions>.Instance.HideChatButton &&
+                     OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() <
+                     RoleDistribution.HideAndSeek;
+
+        if (toHide)
+        {
+            HudManager.Instance.Chat.SetVisible(false);
+            HudManager.Instance.Chat.gameObject.SetActive(false);
+        }
+        yield return new WaitForSeconds(0.1f);
+        if (toHide)
+        {
+            HudManager.Instance.Chat.SetVisible(false);
+            HudManager.Instance.Chat.gameObject.SetActive(false);
+        }
+        yield return new WaitForSeconds(0.1f);
+
+        if (toHide)
+        {
+            HudManager.Instance.Chat.SetVisible(false);
+            HudManager.Instance.Chat.gameObject.SetActive(false);
+        }
+    }
     public static bool IsConsoleAllowed(this Console? console)
     {
-        if (OptionGroupSingleton<GameMechanicOptions>.Instance.GhostwalkerFixSabos.Value || console == null)
+        if (OptionGroupSingleton<GameMechanicOptions>.Instance.GhostwalkerFixSabos || console == null)
         {
             return true;
         }
@@ -44,29 +83,69 @@ public static class GhostRoleEvents
     [RegisterEvent]
     public static void ChangeRoleHandler(ChangeRoleEvent @event)
     {
-        if (!PlayerControl.LocalPlayer)
+        if (!PlayerControl.LocalPlayer || !@event.NewRole)
         {
             return;
         }
 
         var player = @event.Player;
-        if (@event.NewRole is GuardianAngelRole && !player.HasModifier<BasicGhostModifier>())
+        if (@event.NewRole.Role is RoleTypes.GuardianAngel or RoleTypes.SpiritGuide && !player.HasModifier<BasicGhostModifier>())
         {
             player.AddModifier<BasicGhostModifier>();
         }
     }
-    
+
+    [RegisterEvent]
+    public static void PlayerZiplineAndLadderUseEventHandler(PlayerUseEvent @event)
+    {
+        if (!PlayerControl.LocalPlayer || !PlayerControl.LocalPlayer.Data ||
+            !PlayerControl.LocalPlayer.Data.Role || PlayerControl.LocalPlayer.Data.Role is not IGhostRole ghostwalker || !ghostwalker.GhostActive)
+        {
+            return;
+        }
+
+        var cancel = false;
+        var zipConsole = @event.Usable.TryCast<ZiplineConsole>();
+        var ladderConsole = @event.Usable.TryCast<Ladder>();
+        if (zipConsole != null && !zipConsole.IsCoolingDown())
+        {
+            zipConsole.CanUse(PlayerControl.LocalPlayer.Data, out var flag, out _);
+            if (!flag)
+            {
+                return;
+            }
+            zipConsole.zipline.Use(zipConsole.atTop, zipConsole);
+            zipConsole.CoolDown = zipConsole.MaxCoolDown;
+            cancel = true;
+        }
+        if (ladderConsole != null && !ladderConsole.IsCoolingDown())
+        {
+            ladderConsole.CanUse(PlayerControl.LocalPlayer.Data, out var flag, out _);
+            if (!flag)
+            {
+                return;
+            }
+            PlayerControl.LocalPlayer.MyPhysics.RpcClimbLadder(ladderConsole);
+            ladderConsole.CoolDown = ladderConsole.MaxCoolDown;
+            cancel = true;
+        }
+
+        if (cancel)
+        {
+            @event.Cancel();
+        }
+    }
+
     [RegisterEvent]
     public static void PlayerCanUseEventHandler(PlayerCanUseEvent @event)
     {
-        if (!PlayerControl.LocalPlayer || !PlayerControl.LocalPlayer.Data ||
-            !PlayerControl.LocalPlayer.Data.Role || PlayerControl.LocalPlayer.Data.Role is not IGhostRole ghostwalker)
+        if (PlayerControl.LocalPlayer?.Data?.Role is not IGhostRole { GhostActive: true })
         {
             return;
         }
 
         var console = @event.Usable.TryCast<Console>();
-        if (!console || console.IsConsoleAllowed() || !ghostwalker.GhostActive)
+        if (!console || console.IsConsoleAllowed())
         {
             return;
         }
@@ -89,64 +168,15 @@ public static class GhostRoleEvents
     {
         yield return new WaitForSeconds(1f);
 
-        var haunterData = MiscUtils.GetAssignData((RoleTypes)RoleId.Get<HaunterRole>());
+        var basicGhosts = PlayerControl.AllPlayerControls.ToList();
 
-        if (CustomRoleUtils.GetActiveRoles().OfType<HaunterRole>().Count() < haunterData.Count)
+        foreach (var role in MiscUtils.AllTouRoles.OfType<IBasicGhostRole>().OrderBy(x => x.SpawnPriority))
         {
-            var isSkipped = haunterData.Chance < 100 && HashRandom.Next(101) > haunterData.Chance;
-
-            if (!isSkipped)
-            {
-                var deadCrew = PlayerControl.AllPlayerControls.ToArray().Where(x =>
-                    (x.Data.IsDead || x == exiled) && x.GetRoleWhenAlive().IsCrewmate() && !x.HasModifier<AllianceGameModifier>() &&
-                    x.CanGetGhostRole() &&
-                    x.Data.Role).ToList();
-
-                if (deadCrew.Count > 0)
-                {
-                    deadCrew.Shuffle();
-
-                    var player = deadCrew.TakeFirst();
-
-                    if (player != null)
-                    {
-                        player.RpcChangeRole(RoleId.Get<HaunterRole>());
-                    }
-                }
-            }
-        }
-
-        var phantomData = MiscUtils.GetAssignData((RoleTypes)RoleId.Get<SpectreRole>());
-
-        if (CustomRoleUtils.GetActiveRoles().OfType<SpectreRole>().Count() < phantomData.Count)
-        {
-            var isSkipped = phantomData.Chance < 100 && HashRandom.Next(101) > phantomData.Chance;
-
-            if (!isSkipped)
-            {
-                var deadNeutral = PlayerControl.AllPlayerControls.ToArray().Where(x =>
-                    x.Data.IsDead && x != exiled && x.GetRoleWhenAlive().IsNeutral() &&
-                    !x.GetRoleWhenAlive().DidWin(GameOverReason.CrewmatesByVote) &&
-                    x.CanGetGhostRole() &&
-                    !x.HasModifier<AllianceGameModifier>() &&
-                    !(x.GetRoleWhenAlive() is ITownOfUsRole touRole && touRole.WinConditionMet())).ToList();
-
-                if (deadNeutral.Count > 0)
-                {
-                    deadNeutral.Shuffle();
-
-                    var player = deadNeutral.TakeFirst();
-
-                    if (player != null)
-                    {
-                        player.RpcChangeRole(RoleId.Get<SpectreRole>());
-                    }
-                }
-            }
+            basicGhosts = role.GetAvailableGhosts(basicGhosts, exiled);
         }
     }
 
-    [RegisterEvent]
+    [RegisterEvent(10000000)]
     public static void RoundStartEventHandler(RoundStartEvent @event)
     {
         if (@event.TriggeredByIntro)

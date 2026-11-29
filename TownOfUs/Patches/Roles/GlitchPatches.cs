@@ -16,13 +16,16 @@ public static class GlitchPatches
     [HarmonyPrefix]
     public static bool GlitchHackedSabotageButtonPatch(ActionButton __instance)
     {
-        if (PlayerControl.LocalPlayer.HasModifier<GlitchHackedModifier>())
+        if (LobbyBehaviour.Instance)
         {
-            if (!PlayerControl.LocalPlayer.GetModifier<GlitchHackedModifier>()!.ShouldHideHacked)
+            return true;
+        }
+        if (PlayerControl.LocalPlayer.TryGetModifier<GlitchHackedModifier>(out var glitch))
+        {
+            if (glitch.ShouldHideHacked)
             {
-                return false;
+                GlitchRole.RpcTriggerGlitchHack(PlayerControl.LocalPlayer, false);
             }
-            GlitchRole.RpcTriggerGlitchHack(PlayerControl.LocalPlayer, false);
             return false;
         }
 
@@ -33,13 +36,7 @@ public static class GlitchPatches
     [HarmonyPrefix]
     public static bool GlitchHackedToggleMapVisiblePatch(HudManager __instance)
     {
-        if (PlayerControl.LocalPlayer.HasModifier<GlitchHackedModifier>() &&
-            !PlayerControl.LocalPlayer.GetModifier<GlitchHackedModifier>()!.ShouldHideHacked)
-        {
-            return false;
-        }
-
-        if (PlayerControl.LocalPlayer.GetModifiers<DisabledModifier>().Any(x => !x.CanOpenMap))
+        if (PlayerControl.LocalPlayer.HasModifier<DisabledModifier>(x => !x.CanOpenMap))
         {
             return false;
         }

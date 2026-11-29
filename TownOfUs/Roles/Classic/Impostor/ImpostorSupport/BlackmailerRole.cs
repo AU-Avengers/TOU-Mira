@@ -26,17 +26,13 @@ public sealed class BlackmailerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITown
             return;
         }
 
-        HudManager.Instance.KillButton.ToggleVisible(
-            OptionGroupSingleton<BlackmailerOptions>.Instance.BlackmailerKill ||
-            (Player != null && Player.GetModifiers<BaseModifier>().Any(x => x is ICachedRole)) ||
-            (Player != null && MiscUtils.ImpAliveCount == 1));
+        HudManager.Instance.KillButton.ToggleVisible(OptionGroupSingleton<BlackmailerOptions>.Instance.BlackmailerKill ||
+                                                     Player != null && (Player.HasModifierOfType<ICachedRole>() || MiscUtils.ImpAliveCount == 1));
     }
 
     public DoomableType DoomHintType => DoomableType.Insight;
-    public string LocaleKey => "Blackmailer";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Blackmailer";
+    public string RoleMedDescriptionLocale => $"TownOfUsMira.Role.{IdPart}.IntroBlurb";
 
     public Color RoleColor => TownOfUsColors.Impostor;
     public ModdedRoleTeams Team => ModdedRoleTeams.Impostor;
@@ -44,6 +40,7 @@ public sealed class BlackmailerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITown
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Blackmailer, "TouMira.Role.Impostor.Blackmailer", 1.45f),
         UseVanillaKillButton = true,
         OptionsScreenshot = TouBanners.ImpostorRoleBanner,
         Icon = TouRoleIcons.Blackmailer
@@ -51,24 +48,26 @@ public sealed class BlackmailerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITown
 
 
 
+    public string RoleWikiDescription => GetAdvancedDescription();
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription").Replace("<symbol>", "<color=#2A1119>M</color>") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription").Replace("<symbol>", "<color=#2A1119>M</color>") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Blackmail", "Blackmail"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}BlackmailWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Blackmail", "Blackmail"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Blackmail.WikiDescription"),
                     TouImpAssets.BlackmailSprite)
-            };
+            ];
         }
     }
 
@@ -80,14 +79,13 @@ public sealed class BlackmailerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITown
             MiscUtils.RunAnticheatWarning(source);
             return;
         }
-        var existingBmed = PlayerControl.AllPlayerControls.ToArray()
-            .FirstOrDefault(x => x.GetModifier<BlackmailedModifier>()?.BlackMailerId == source.PlayerId);
+        var existingBmed = PlayerControl.AllPlayerControls.FirstOrDefault(x => x.HasModifier<BlackmailedModifier>(x => x.BlackMailerId == source.PlayerId));
 
         existingBmed?.RemoveModifier<BlackmailedModifier>();
 
         var modifier = new BlackmailedModifier(source.PlayerId);
         target.AddModifier(modifier);
         var touAbilityEvent = new TouAbilityEvent(AbilityType.BlackmailerBlackmail, source, target);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
     }
 }

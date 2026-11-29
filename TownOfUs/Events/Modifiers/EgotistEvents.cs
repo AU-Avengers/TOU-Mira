@@ -12,6 +12,7 @@ using UnityEngine;
 
 namespace TownOfUs.Events.Modifiers;
 
+[RegisterEventContainer]
 public static class EgotistEvents
 {
     public static int EgotistRoundTracker;
@@ -24,12 +25,12 @@ public static class EgotistEvents
         {
             EgotistModifier.CooldownReduction = 0f;
             EgotistModifier.SpeedMultiplier = 1f;
-            EgotistRoundTracker = (int)egoOpts.RoundsToApplyEffects.Value;
+            EgotistRoundTracker = egoOpts.RoundsToApplyEffects;
             if (ego != null && ego.Player.AmOwner)
             {
                 var notif1 = Helpers.CreateAndShowNotification(
-                    TouLocale.GetParsed("TouModifierEgotistIntroMessage").Replace("<modifier>", $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>"),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist.LoadAsset());
+                    MiraLocaleManager.Get("TownOfUsMira.Modifier.EgotistIntroMessage").Replace("<modifier>", $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>"),
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist);
 
                 notif1.AdjustNotification();
             }
@@ -46,16 +47,16 @@ public static class EgotistEvents
             if (ego.Player.AmOwner)
             {
                 var notif1 = Helpers.CreateAndShowNotification(
-                    TouLocale.GetParsed("TouModifierEgotistVictoryMessageSelf").Replace("<modifier>", $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>"),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist.LoadAsset());
+                    MiraLocaleManager.Get("TownOfUsMira.Modifier.EgotistVictoryMessageSelf").Replace("<modifier>", $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>"),
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist);
 
                 notif1.AdjustNotification();
             }
             else
             {
                 var notif1 = Helpers.CreateAndShowNotification(
-                    TouLocale.GetParsed("TouModifierEgotistVictoryMessage").Replace("<player>", ego.Player.Data.PlayerName).Replace("<modifier>", $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>"),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist.LoadAsset());
+                    MiraLocaleManager.Get("TownOfUsMira.Modifier.EgotistVictoryMessage").Replace("<player>", ego.Player.Data.PlayerName).Replace("<modifier>", $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>"),
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist);
 
                 notif1.AdjustNotification();
             }
@@ -65,9 +66,9 @@ public static class EgotistEvents
         {
             ego.LeaveMessageSent = true;
             var notif1 = Helpers.CreateAndShowNotification(
-                TouLocale.GetParsed("TouModifierEgotistDeadMessage").Replace("<modifier>",
+                MiraLocaleManager.Get("TownOfUsMira.Modifier.EgotistDeadMessage").Replace("<modifier>",
                     $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>"),
-                Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist.LoadAsset());
+                Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist);
 
             notif1.AdjustNotification();
         }
@@ -84,13 +85,13 @@ public static class EgotistEvents
                 EgotistModifier.CooldownReduction += egoOpts.CooldowmOffset.Value;
                 EgotistModifier.SpeedMultiplier += egoOpts.SpeedMultiplier.Value;
 
-                var text = TouLocale.GetParsed("TouModifierEgotistCooldownSpeedChangeMessage").Replace("<modifier>",
+                var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.EgotistCooldownSpeedChangeMessage").Replace("<modifier>",
                     $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>");
                 text = text.Replace("<newOffset>", $"{Math.Round(EgotistModifier.CooldownReduction, 2)}");
 
                 var notif1 = Helpers.CreateAndShowNotification(
                     text.Replace("<newSpeed>", $"{Math.Round(EgotistModifier.SpeedMultiplier, 2)}"),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist.LoadAsset());
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist);
 
                 notif1.AdjustNotification();
             }
@@ -98,13 +99,13 @@ public static class EgotistEvents
             {
                 EgotistModifier.CooldownReduction += egoOpts.CooldowmOffset.Value;
 
-                var text = TouLocale.GetParsed("TouModifierEgotistCooldownChangeMessage").Replace("<modifier>",
+                var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.EgotistCooldownChangeMessage").Replace("<modifier>",
                     $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>");
                 text = text.Replace("<newOffset>", $"{Math.Round(EgotistModifier.CooldownReduction, 3)}");
 
                 var notif1 = Helpers.CreateAndShowNotification(
                     text,
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist.LoadAsset());
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist);
 
                 notif1.AdjustNotification();
             }
@@ -112,17 +113,17 @@ public static class EgotistEvents
             {
                 EgotistModifier.SpeedMultiplier += egoOpts.SpeedMultiplier.Value;
 
-                var text = TouLocale.GetParsed("TouModifierEgotistSpeedChangeMessage").Replace("<modifier>",
+                var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.EgotistSpeedChangeMessage").Replace("<modifier>",
                     $"{TownOfUsColors.Egotist.ToTextColor()}{ego.ModifierName}</color>");
                 text = text.Replace("<newSpeed>", $"{Math.Round(EgotistModifier.SpeedMultiplier, 3)}");
 
                 var notif1 = Helpers.CreateAndShowNotification(
                     text,
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist.LoadAsset());
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Egotist);
 
                 notif1.AdjustNotification();
             }
-            EgotistRoundTracker = (int)egoOpts.RoundsToApplyEffects.Value;
+            EgotistRoundTracker = egoOpts.RoundsToApplyEffects;
         }
     }
 

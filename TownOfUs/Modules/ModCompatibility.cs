@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Text;
@@ -6,15 +7,17 @@ using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using Il2CppInterop.Runtime;
+using MiraAPI;
+using MiraAPI.Events;
 using MiraAPI.GameOptions;
+using MiraAPI.Hud;
 using MiraAPI.Patches.Hud;
 using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
-using TownOfUs.Events;
-using TownOfUs.Modifiers;
+using TownOfUs.Cosmetics;
+using TownOfUs.Integrations;
 using TownOfUs.Modules.Components;
 using TownOfUs.Options.Maps;
-using TownOfUs.Patches;
 using TownOfUs.Roles;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -49,7 +52,7 @@ public static class ModCompatibility
     private static FieldInfo submergedInstance;
     private static FieldInfo submergedElevators;
 
-    public static FieldInfo lastMapID;
+    // public static FieldInfo lastMapID;
 
     private static PropertyInfo currentMap;
     private static PropertyInfo elements;
@@ -57,7 +60,7 @@ public static class ModCompatibility
     private static PropertyInfo liElementType;
     private static PropertyInfo liElementName;
 
-    public static Type MapObjectData;
+    // public static Type MapObjectData;
 
     public static Version SubVersion { get; private set; }
     public static bool SubLoaded { get; private set; }
@@ -93,6 +96,7 @@ public static class ModCompatibility
     public static bool BauLoaded { get; private set; }
     public static BasePlugin BauPlugin { get; private set; }
     public static Assembly BauAssembly { get; private set; }
+
     public static Type[] BauTypes { get; private set; }
     /*private static PropertyInfo bauCommandPrefix;
     public static bool TweakForBauCommands => bauCommandPrefix.GetValue(null)*/
@@ -110,28 +114,32 @@ public static class ModCompatibility
     public static bool AleLuduLoaded { get; private set; }
     public static BasePlugin AleLuduPlugin { get; private set; }
     public static Assembly AleLuduAssembly { get; private set; }
-    
-    /*public const string CorsacGuid = "CorsacCosmetics";
-    public static Version CorsacVersion { get; private set; }
-    public static bool CorsacLoaded { get; private set; }
-    public static BasePlugin CorsacPlugin { get; private set; }
-    public static Assembly CorsacAssembly { get; private set; }
-    public static Type[] CorsacTypes { get; private set; }
-    private static readonly Dictionary<Assembly, string> ResourceBundles = new();
-    public static void AddCorsacResourceBundle(Assembly assembly, string resourcePath)
-    {
-        ResourceBundles.Add(assembly, resourcePath);
-    }*/
-    
+
+
+    public const string MciGuid = "auavengers.tou.mci";
+    public static Version MciVersion { get; private set; }
+    public static bool MciLoaded { get; private set; }
+    public static BasePlugin MciPlugin { get; private set; }
+    public static Assembly MciAssembly { get; private set; }
+
+    public const string PerfectCommsGuid = "com.edgetel.perfectcomms";
+    public static readonly Dictionary<Type, List<MiraEventHandle>> ExposedEventHandlers = [];
+    public static BasePlugin ApiPlugin { get; private set; }
+    public static Assembly ApiAssembly { get; private set; }
+    public static Type[] ApiTypes { get; private set; }
+
     public static void Initialize()
     {
+        InitApiExposing();
         InitBetterAmongUs();
         InitSubmerged();
         InitLevelImpostor();
         InitCrowded();
         InitAleLudu();
+        InitMci();
         InitLaunchpad();
-        // InitCorsac();
+        InitCorsac();
+        InitPerfectComms();
 
         var sBuilder = new StringBuilder();
 
@@ -143,13 +151,70 @@ public static class ModCompatibility
         }
 
         InternalModList = sBuilder.ToString();
-        var customSysTypes = new List<SystemTypes>()
+    }
+
+    [SuppressMessage("Major Code Smell", "S3011:Reflection should not be used to increase accessibility of classes, methods, or fields", Justification = "It is safe.")]
+    private static void InitApiExposing()
+    {
+        if (!IL2CPPChainloader.Instance.Plugins.TryGetValue(MiraApiPlugin.Id, out var value))
         {
-            SkeldDoorsSystemType.SystemType,
-            ManualDoorsSystemType.SystemType,
-        };
-        // This allows the custom door types to update properly
-        SystemTypeHelpers.AllTypes = SystemTypeHelpers.AllTypes.Concat(customSysTypes).ToArray();
+            return;
+        }
+
+        ApiPlugin = (value.Instance as BasePlugin)!;
+        ApiAssembly = ApiPlugin.GetType().Assembly;
+        ApiTypes = AccessTools.GetTypesFromAssembly(ApiAssembly);
+        var staticClassType = typeof(MiraEventManager);
+        var dictField = staticClassType.GetField("EventHandlers", BindingFlags.NonPublic | BindingFlags.Static);
+
+        if (dictField != null)
+        {
+            // 3. Extract the dictionary object from the instance
+            var dictionaryObject = dictField.GetValue(null);
+
+            var dictionary = dictionaryObject as Dictionary<Type, List<MiraEventHandle>>;
+
+            if (dictionary != null)
+            {
+                Info($"Successfully found api event handlers");
+                foreach (var pair in dictionary)
+                {
+                    ExposedEventHandlers.Add(pair.Key, pair.Value);
+                }
+            }
+        }
+
+        // This is done to fix locale icons.
+        foreach (var locale in MiraLocaleManager.LangList)
+        {
+            var dict = MiraLocaleManager.Locale[locale.Key];
+            dict["TouOptionDoubleShotAmount.Imp"] = "<sprite name=\"AmongUs.Role.Impostor.Masked\"> " +
+                                                    MiraLocaleManager.Get(locale.Key, "TouOptionDoubleShotAmount");
+            dict["TouOptionDoubleShotChance.Imp"] = "<sprite name=\"AmongUs.Role.Impostor.Masked\"> " +
+                                                    MiraLocaleManager.Get(locale.Key, "TouOptionDoubleShotChance");
+            dict["TouOptionDoubleShotAmount.Neut"] = "<sprite name=\"AmongUs.Role.Neutral.Masked\"> " +
+                                                     MiraLocaleManager.Get(locale.Key, "TouOptionDoubleShotAmount");
+            dict["TouOptionDoubleShotChance.Neut"] = "<sprite name=\"AmongUs.Role.Neutral.Masked\"> " +
+                                                     MiraLocaleManager.Get(locale.Key, "TouOptionDoubleShotChance");
+            dict["TouOptionOverclockerAmount.Imp"] = "<sprite name=\"AmongUs.Role.Impostor.Masked\"> " +
+                                                     MiraLocaleManager.Get(locale.Key, "TouOptionOverclockerAmount");
+            dict["TouOptionOverclockerChance.Imp"] = "<sprite name=\"AmongUs.Role.Impostor.Masked\"> " +
+                                                     MiraLocaleManager.Get(locale.Key, "TouOptionOverclockerChance");
+            dict["TouOptionOverclockerAmount.Neut"] = "<sprite name=\"AmongUs.Role.Neutral.Masked\"> " +
+                                                      MiraLocaleManager.Get(locale.Key, "TouOptionOverclockerAmount");
+            dict["TouOptionOverclockerChance.Neut"] = "<sprite name=\"AmongUs.Role.Neutral.Masked\"> " +
+                                                      MiraLocaleManager.Get(locale.Key, "TouOptionOverclockerChance");
+        }
+    }
+
+    private static void InitPerfectComms()
+    {
+        if (!IL2CPPChainloader.Instance.Plugins.ContainsKey(PerfectCommsGuid))
+        {
+            return;
+        }
+
+        PerfectCommsRuntime.Register();
     }
 
 #pragma warning disable S3011
@@ -167,7 +232,7 @@ public static class ModCompatibility
         LaunchpadTypes = AccessTools.GetTypesFromAssembly(LaunchpadAssembly);
 
         LaunchpadTagManager = LaunchpadTypes.First(x => x.Name == "PlayerTagManager");
-        
+
         LaunchpadLoaded = true;
         IsWikiButtonOffset = true;
         Message("Launchpad Reloaded was detected");
@@ -212,30 +277,61 @@ public static class ModCompatibility
         harmony.Patch(detConstruct, new HarmonyMethod(AccessTools.Method(compatType, nameof(AdjustRoleBehaviour))));
     }
 #pragma warning restore S3011
-    /*public static void InitCorsac()
+    public static string StarlightPath => Environment.GetEnvironmentVariable("STAR_DATA_PATH")!;
+
+    public static string BasePath { get; } = Path.Combine(
+        TownOfUsPlugin.IsMobile ? StarlightPath : Paths.GameRootPath,
+        "CorsacCosmetics"
+    );
+
+    public static string BundlePath { get; } = Path.Combine(BasePath, "Bundles");
+
+    public static readonly string[] CosmeticsArray =
+    [
+        "15Streamers",
+        "Atony",
+        "GhostEjims",
+        "HannahTheBeef",
+        "Kazumai",
+        "LittleDooDoo",
+        "OneOffs",
+        "Ophidian",
+        "PhasmoFireGod",
+        "Pigoletto",
+        "Ressnie",
+        "Rum",
+        "Sarinjin",
+        "SugaNope",
+        "Sweetrolled",
+        "TheLastShaymin",
+        "Tori"
+    ];
+
+    public static readonly CorsacUtils.QuickPetMetadata[] Pets =
+    [
+        new ("Black Minipostor", "BlackMinipostorPet.prefab", false),
+        new ("Flopster", "FlopsterPet.prefab", false),
+        new ("Tortellini", "TortelliniPet.prefab", false)
+    ];
+    public static void InitCorsac()
     {
-        if (!IL2CPPChainloader.Instance.Plugins.TryGetValue(CorsacGuid, out var plugin))
+        if (TownOfUsPlugin.AutoDownloadCosmetics.Value)
         {
-            return;
-        }
+            Message("Attempting to add ToU Cosmetics and Pets.");
+            Directory.CreateDirectory(BundlePath);
 
-        CorsacPlugin = (plugin!.Instance as BasePlugin)!;
-        CorsacVersion = plugin.Metadata.Version;
-
-        CorsacAssembly = CorsacPlugin.GetType().Assembly;
-        CorsacTypes = AccessTools.GetTypesFromAssembly(CorsacAssembly);
-        var bundleLoader = CorsacTypes.First(t => t.Name == "BundleLoader");
-        var addResourceHandler = AccessTools.Method(bundleLoader, "AddResourceBundle", [typeof(Assembly), typeof(string)]);
-        if (ResourceBundles.HasAny())
-        {
-            foreach (var pair in ResourceBundles)
+            foreach (var cosmetic in CosmeticsArray)
             {
-                addResourceHandler.Invoke(null, [pair.Key, pair.Value]);
+                CorsacUtils.TryDownloadCosmeticBundle(Path.Combine(BundlePath, $"TownOfUs.{cosmetic}.ccb"),
+                    $"https://github.com/AU-Avengers/TownOfUs-Cosmetics/raw/refs/heads/main/Bundles/TownOfUs.{cosmetic}.ccb");
             }
         }
-        CorsacLoaded = true;
-        Message("Corsac Cosmetics was detected");
-    }*/
+        else
+        {
+            Message("Attempting to load ToU Pets.");
+        }
+        CorsacUtils.AddMultiplePets("TouPetsSource", "Atony", Pets, TouAssets.MainBundle);
+    }
 
     public static void InitSubmerged()
     {
@@ -291,7 +387,7 @@ public static class ModCompatibility
 
         SubmarineSurvillanceMinigameType = SubTypes.FirstOrDefault(t => t.Name == "SubmarineSurvillanceMinigame")!;
         SubmarineSecuritySabotageSystemType = SubTypes.FirstOrDefault(t => t.Name == "SubmarineSecuritySabotageSystem")!;
-        
+
         var floorButtonPatch = SubTypes.First(t => t.Name == "ChangeFloorButtonPatches");
         var floorButtonStyleMethod = AccessTools.Method(floorButtonPatch, "SetButtonStyle", [typeof(bool)]);
 
@@ -304,7 +400,7 @@ public static class ModCompatibility
             types,
             null
         );
-            
+
         var compatType = typeof(ModCompatibility);
         var harmony = new Harmony("tou.submerged.patch");
 
@@ -327,19 +423,19 @@ public static class ModCompatibility
 
     public static bool FloorStylePrefix(bool isMovingUp)
     {
-        var hoverRend = HudManagerPatches.SubmergedFloorButtonRendererHover;
-        var basicRend = HudManagerPatches.SubmergedFloorButtonRenderer;
+        var hoverRend = MiraHudHelper.SubmergedFloorButtonRendererHover;
+        var basicRend = MiraHudHelper.SubmergedFloorButtonRenderer;
         if (basicRend && hoverRend)
         {
             if (isMovingUp)
             {
-                basicRend.sprite = TouAssets.SubmergedFloorUp.LoadAsset();
-                hoverRend.sprite = TouAssets.SubmergedFloorUpHover.LoadAsset();
+                basicRend.sprite = TouAssets.SubmergedFloorUp;
+                hoverRend.sprite = TouAssets.SubmergedFloorUpHover;
             }
             else
             {
-                basicRend.sprite = TouAssets.SubmergedFloorDown.LoadAsset();
-                hoverRend.sprite = TouAssets.SubmergedFloorDownHover.LoadAsset();
+                basicRend.sprite = TouAssets.SubmergedFloorDown;
+                hoverRend.sprite = TouAssets.SubmergedFloorDownHover;
             }
         }
 
@@ -449,9 +545,9 @@ public static class ModCompatibility
 
     public static void OxygenDeathPostfix(PlayerControl player)
     {
-        DeathHandlerModifier.UpdateDeathHandlerImmediate(player, TouLocale.Get("DiedToSubmergedOxygen"),
-        DeathEventHandlers.CurrentRound, DeathHandlerOverride.SetTrue,
-        lockInfo: DeathHandlerOverride.SetTrue);
+        GameHistory.UpdatePlayerDeathData(player.PlayerId, MiraLocaleManager.Get("DiedToSubmergedOxygen"),
+            0f, HudManagerHelper.Instance.CurrentRound, DeathHandlerOverride.SetTrue,
+            lockInfo: DeathHandlerOverride.SetTrue);
     }
 
     public static string SelectedRoleName;
@@ -519,7 +615,7 @@ public static class ModCompatibility
             return;
         }
 
-        if (PlayerControl.LocalPlayer.Data.Role is IGhostRole ghost && !ghost.Caught)
+        if (PlayerControl.LocalPlayer.Data.Role is IGhostRole { Caught: false } ghost)
         {
             var startingVent =
                 ShipStatus.Instance.AllVents[Random.RandomRangeInt(0, ShipStatus.Instance.AllVents.Count)];
@@ -547,7 +643,7 @@ public static class ModCompatibility
         {
             var player = __instance.myPlayer;
 
-            if (player.Data.Role is IGhostRole ghost && ghost.GhostActive)
+            if (player.Data.Role is IGhostRole { GhostActive: true })
             {
                 if (player.AmOwner)
                 {
@@ -629,7 +725,7 @@ public static class ModCompatibility
 
     public static bool IsLevelImpostor()
     {
-        var map = GameOptionsManager.Instance.currentGameOptions.MapId;
+        var map = GameOptionsManager.Instance.CurrentGameOptions.MapId;
         return LILoaded && ShipStatus.Instance && map == 7;
     }
 
@@ -645,9 +741,9 @@ public static class ModCompatibility
 
         LITypes = AccessTools.GetTypesFromAssembly(LIAssembly);
 
-        var mapLoader = LITypes.First(x => x.Name == "MapLoader");
-        lastMapID = AccessTools.Field(mapLoader, "_lastMapID");
-        currentMap = AccessTools.Property(mapLoader, "CurrentMap");
+        var gameConfig = LITypes.First(x => x.Name == "GameConfiguration");
+        //lastMapID = AccessTools.Field(gameConfig, "_lastMapID"); // Unused? (Also, only accessible through CurrentMap.ID)
+        currentMap = AccessTools.Property(gameConfig, "CurrentMap");
 
         var liMap = LITypes.First(x => x.Name == "LIMap");
         elements = AccessTools.Property(liMap, "elements");
@@ -662,7 +758,7 @@ public static class ModCompatibility
         var console = LITypes.First(x => x.Name == "TriggerConsole");
         var canUseMethod = AccessTools.Method(console, "CanUse");
 
-        MapObjectData = LITypes.First(x => x.Name == "MapObjectData");
+        // MapObjectData = LITypes.First(x => x.Name == "MapObjectData");
 
         var compatType = typeof(ModCompatibility);
         var harmony = new Harmony("tou.levelimposter.patch");
@@ -734,6 +830,21 @@ public static class ModCompatibility
 
         AleLuduLoaded = true;
         Message("AleLuduMod was detected");
+    }
+
+    private static void InitMci()
+    {
+        if (!IL2CPPChainloader.Instance.Plugins.TryGetValue(MciGuid, out var value))
+        {
+            return;
+        }
+
+        MciPlugin = (value.Instance as BasePlugin)!;
+        MciAssembly = MciPlugin.GetType().Assembly;
+        MciVersion = value.Metadata.Version;
+
+        MciLoaded = true;
+        Message("ToU MCI was detected.");
     }
 
     public static string GetLIVentType(Vent vent)

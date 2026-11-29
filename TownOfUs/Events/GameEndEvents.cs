@@ -10,12 +10,13 @@ using TownOfUs.Roles;
 
 namespace TownOfUs.Events;
 
+[RegisterEventContainer]
 public static class EndGameEvents
 {
     public static int winType;
 
     [RegisterEvent(-100)]
-    public static void OnGameEnd(GameEndEvent @event)
+    public static void OnGameEnd(GameEndEvent _)
     {
         // Ensure no per-round history persists across games.
         TimeLordRewindSystem.Reset();
@@ -35,14 +36,14 @@ public static class EndGameEvents
         {
             winType = 1;
             GameHistory.WinningFaction =
-                $"<color=#{Palette.CrewmateBlue.ToHtmlStringRGBA()}>{TouLocale.Get("CrewmateWin")}</color>";
+                $"<color=#{Palette.CrewmateBlue.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("CrewmateWin")}</color>";
         }
         else if (reason is GameOverReason.ImpostorsByKill or GameOverReason.ImpostorsBySabotage
                  or GameOverReason.ImpostorsByVote or GameOverReason.CrewmateDisconnect or GameOverReason.HideAndSeek_ImpostorsByKills)
         {
             winType = 2;
             GameHistory.WinningFaction =
-                $"<color=#{Palette.ImpostorRed.ToHtmlStringRGBA()}>{TouLocale.Get("ImpostorWin")}</color>";
+                $"<color=#{Palette.ImpostorRed.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("ImpostorWin")}</color>";
         }
 
         if (reason == CustomGameOver.GameOverReason<DrawGameOver>() || reason == CustomGameOver.GameOverReason<HostGameOver>())

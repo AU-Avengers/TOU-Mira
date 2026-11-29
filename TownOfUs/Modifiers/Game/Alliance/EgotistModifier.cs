@@ -1,7 +1,6 @@
 ﻿using MiraAPI.GameEnd;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.GameOver;
 using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Crewmate;
@@ -14,28 +13,31 @@ namespace TownOfUs.Modifiers.Game.Alliance;
 
 public sealed class EgotistModifier : AllianceGameModifier, IWikiDiscoverable
 {
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Egotist,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Egotist,
+            "TouMira.Modifier.Alliance.Egotist", 1.45f));
     public bool LeaveMessageSent { get; set; }
     public bool HasSurvived { get; set; } = true;
     public static float CooldownReduction { get; set; }
     public static float SpeedMultiplier { get; set; } = 1f;
-    public override string LocaleKey => "Egotist";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
-    public string ShortName => TouLocale.Get($"TouModifier{LocaleKey}ShortName");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    public override string IdPart => "Egotist";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public string ShortName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}ShortName");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription")
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription")
             .Replace("<symbol>", "<color=#669966>#</color>") + MiscUtils.AppendOptionsText(GetType());
     }
 
     public override string Symbol => "#";
-    public override float IntroSize => 4f;
     public override bool DoesTasks => false;
     public override bool GetsPunished => false;
     public override bool CrewContinuesGame => false;
@@ -56,15 +58,12 @@ public sealed class EgotistModifier : AllianceGameModifier, IWikiDiscoverable
             Player.AddModifier<BasicGhostModifier>();
         }
 
-        if (Player.HasModifier<ToBecomeTraitorModifier>())
-        {
-            Player.RemoveModifier<ToBecomeTraitorModifier>();
-        }
+        Player.TryRemoveModifier<ToBecomeTraitorModifier>();
     }
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<AllianceModifierOptions>.Instance.EgotistChance;
+        return OptionGroupSingleton<AllianceModifierOptions>.Instance.EgotistChance;
     }
 
     public override int GetAmountPerGame()
@@ -81,12 +80,12 @@ public sealed class EgotistModifier : AllianceGameModifier, IWikiDiscoverable
     public override bool IsModifierValidOn(RoleBehaviour role)
     {
         return base.IsModifierValidOn(role) && role.IsCrewmate() && !role.Player.HasModifier<ToBecomeTraitorModifier>() &&
-            (role is not ILoyalCrewmate loyalCrew || loyalCrew.CanBeEgotist);
+            (role is not ILoyalCrewmate { CanBeEgotist: false });
     }
 
     public override bool? DidWin(GameOverReason reason)
     {
-        return (!OptionGroupSingleton<EgotistOptions>.Instance.EgotistMustSurvive.Value || HasSurvived || !Player.HasDied()) && !(reason is GameOverReason.CrewmatesByVote or GameOverReason.CrewmatesByTask
+        return (!OptionGroupSingleton<EgotistOptions>.Instance.EgotistMustSurvive || HasSurvived || !Player.HasDied()) && !(reason is GameOverReason.CrewmatesByVote or GameOverReason.CrewmatesByTask
             or GameOverReason.ImpostorDisconnect || reason == CustomGameOver.GameOverReason<DrawGameOver>());
     }
 }

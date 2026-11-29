@@ -5,6 +5,8 @@ using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities;
+using TownOfUs.Achievements;
+using TownOfUs.Modules.RainbowMod;
 using TownOfUs.Options.Roles.Crewmate;
 using UnityEngine;
 using Color = UnityEngine.Color;
@@ -13,17 +15,14 @@ namespace TownOfUs.Roles.Crewmate;
 
 public sealed class AurialRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable
 {
-    private readonly Dictionary<(Vector3, int), ArrowBehaviour> _senseArrows = new();
+    private readonly Dictionary<(Vector3, int), ArrowBehaviour> _senseArrows = [];
     public DoomableType DoomHintType => DoomableType.Perception;
-    public string LocaleKey => "Aurial";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Aurial";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -33,6 +32,7 @@ public sealed class AurialRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Aurial, "TouMira.Role.Crewmate.Aurial", 1.45f),
         Icon = TouRoleIcons.Aurial,
         OptionsScreenshot = TouBanners.AurialRoleBanner,
         IntroSound = TouAudio.MediumIntroSound
@@ -55,25 +55,46 @@ public sealed class AurialRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
     }
 
     [HideFromIl2Cpp]
-    public IEnumerator Sense(PlayerControl player)
+    public IEnumerator Sense(PlayerControl player, bool willDie)
     {
         if (!CheckRange(player, OptionGroupSingleton<AurialOptions>.Instance.AuraOuterRadius))
         {
             yield break;
         }
 
+        var willColor = CheckRange(player,
+            OptionGroupSingleton<AurialOptions>.Instance.AuraInnerRadius);
+        if (willDie)
+        {
+            if (!willColor)
+            {
+                TouAchievements.StrangerDanger.Unlock();
+            }
+            yield break;
+        }
+
+        TouAchievements.ForceBeWithYou.Increment(1,
+            TouAchievements.ForceBeWithYou.GetCurrentValue() == 4);
+
         var position = player.transform.position;
         var colorID = player.Data.DefaultOutfit.ColorId;
         var color = Color.white;
 
-        if (CheckRange(player,
-                OptionGroupSingleton<AurialOptions>.Instance.AuraInnerRadius) /* && !CamouflageUnCamouflage.IsCamoed*/)
+        if (willColor)
         {
             color = Palette.PlayerColors[colorID];
         }
 
         var arrow = MiscUtils.CreateArrow(Player.transform, color);
         arrow.target = position;
+
+        if (willColor)
+        {
+            var spr = arrow.gameObject.GetComponent<SpriteRenderer>();
+            var r = arrow.gameObject.AddComponent<BasicRainbowBehaviour>();
+
+            r.AddRend(spr, Player.cosmetics.ColorId);
+        }
 
         try
         {
@@ -131,7 +152,7 @@ public sealed class AurialRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
     }
 
     [MethodRpc((uint)TownOfUsRpc.AurialSense)]
-    public static void RpcSense(PlayerControl player, PlayerControl source)
+    public static void RpcSense(PlayerControl player, PlayerControl source, bool willDie)
     {
         if (LobbyBehaviour.Instance)
         {
@@ -146,7 +167,7 @@ public sealed class AurialRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
         if (player.AmOwner)
         {
-            Coroutines.Start(aurial.Sense(source));
+            Coroutines.Start(aurial.Sense(source, willDie));
         }
     }
 }

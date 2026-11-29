@@ -1,6 +1,7 @@
 using System.Text;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Patches.Stubs;
@@ -9,7 +10,8 @@ using MiraAPI.Utilities;
 using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Buttons.Crewmate;
-using TownOfUs.Events;
+using TownOfUs.Events.TouEvents;
+using TownOfUs.Modules.Components;
 using TownOfUs.Options.Roles.Crewmate;
 using UnityEngine;
 
@@ -19,38 +21,37 @@ public sealed class SeerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRol
 {
     public override bool IsAffectedByComms => false;
     public DoomableType DoomHintType => DoomableType.Fearmonger;
-    public string LocaleKey => "Seer";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public static string ReworkString => OptionGroupSingleton<SeerOptions>.Instance.SalemSeer.Value ? "Alt" : string.Empty;
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}{ReworkString}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}{ReworkString}TabDescription");
-    public List<string> ComparisonList = new ();
+    public string IdPart => "Seer";
+    public static string ReworkString => OptionGroupSingleton<SeerOptions>.Instance.SalemSeer ? "Alt" : string.Empty;
+    public string RoleDescription => MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.{ReworkString}IntroBlurb");
+    public string RoleLongDescription => MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.{ReworkString}TabDescription");
+    public List<string> ComparisonList = [];
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}{ReworkString}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.{ReworkString}WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
             var sprite = TouCrewAssets.SeerSprite;
-            var abilityName = TouLocale.GetParsed($"TouRole{LocaleKey}Reveal", "Reveal");
-            var abilityDesc = TouLocale.GetParsed($"TouRole{LocaleKey}RevealWikiDescription");
-            if (OptionGroupSingleton<SeerOptions>.Instance.SalemSeer.Value)
+            var abilityName = MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Reveal", "Reveal");
+            var abilityDesc = MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Reveal.WikiDescription");
+            if (OptionGroupSingleton<SeerOptions>.Instance.SalemSeer)
             {
-                abilityName = TouLocale.GetParsed($"TouRole{LocaleKey}Compare", "Compare");
-                abilityDesc = TouLocale.GetParsed($"TouRole{LocaleKey}CompareWikiDescription");
+                abilityName = MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Compare", "Compare");
+                abilityDesc = MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Compare.WikiDescription");
                 sprite = TouCrewAssets.SeerButtonSprites.AsEnumerable().Random()!;
             }
-            return new List<CustomButtonWikiDescription>
-            {
-                new(abilityName, abilityDesc, sprite)
-            };
+            return
+            [
+                new(abilityName, MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"), abilityDesc, sprite)
+            ];
         }
     }
 
@@ -60,21 +61,31 @@ public sealed class SeerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRol
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Seer, "TouMira.Role.Crewmate.Seer", 1.45f),
         Icon = TouRoleIcons.Seer,
         OptionsScreenshot = TouBanners.SeerRoleBanner,
         IntroSound = TouAudio.QuestionSound
     };
     [HideFromIl2Cpp] public PlayerControl? GazeTarget { get; set; }
     [HideFromIl2Cpp] public PlayerControl? IntuitTarget { get; set; }
+    [HideFromIl2Cpp] public List<PlayerControl> ComparedPlayers { get; } = [];
+    public bool UsedThisRound { get; set; }
 
-    public static string TabHeaderString = TouLocale.GetParsed("TouRoleSeerTabHeader");
+    public static string TabHeaderString = MiraLocaleManager.Get("TownOfUsMira.Role.SeerTabHeader");
     public override void Initialize(PlayerControl player)
     {
         GazeTarget = null;
         IntuitTarget = null;
         RoleBehaviourStubs.Initialize(this, player);
-        ComparisonList = new List<string>();
-        TabHeaderString = TouLocale.GetParsed("TouRoleSeerTabHeader");
+        ComparisonList = [];
+        ComparedPlayers.Clear();
+        TabHeaderString = MiraLocaleManager.Get("TownOfUsMira.Role.SeerTabHeader");
+    }
+
+    [HideFromIl2Cpp]
+    public bool CanCompare(PlayerControl player)
+    {
+        return !OptionGroupSingleton<SeerOptions>.Instance.CompareEachPlayerOnce || !ComparedPlayers.Contains(player);
     }
 
     public override void OnMeetingStart()
@@ -108,14 +119,14 @@ public sealed class SeerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRol
         if (GazeTarget == null || IntuitTarget == null)
         {
             Coroutines.Start(MiscUtils.CoFlash(Color.red));
-            ShowNotification($"<b>{TouLocale.GetParsed("TouRoleSeerCompareErrorAmountNotif")}</b>");
+            ShowNotification($"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.SeerCompareErrorAmountNotif")}</b>");
             return;
         }
 
         if (GazeTarget == seer || IntuitTarget == seer)
         {
             Coroutines.Start(MiscUtils.CoFlash(Color.red));
-            ShowNotification($"<b>{TouLocale.GetParsed("TouRoleSeerCompareErrorSelfNotif")}</b>");
+            ShowNotification($"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.SeerCompareErrorSelfNotif")}</b>");
             return;
         }
         var gazeButton = CustomButtonSingleton<SeerGazeButton>.Instance;
@@ -128,7 +139,7 @@ public sealed class SeerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRol
         void ShowNotification(string message)
         {
             var notif = Helpers.CreateAndShowNotification(message, Color.white, new Vector3(0f, 1f, -20f),
-                spr: TouRoleIcons.Seer.LoadAsset());
+                spr: TouRoleIcons.Seer);
             notif.AdjustNotification();
         }
 
@@ -162,24 +173,39 @@ public sealed class SeerRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRol
 
         var players = new [] {playerA, playerB}.OrderBy(x => x.ToLowerInvariant()).ToArray();
 
+        var touAbilityEvent = new TouAbilityEvent(AbilityType.SeerComparisonResult, enemies ? "Enemies" : "Friends", seer, GazeTarget, IntuitTarget);
+        touAbilityEvent.InvokeEvent();
+
         if (enemies)
         {
             Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.ImpSoft));
-            var text = TouLocale.GetParsed("TouRoleSeerCompareEnemiesNotif").Replace("<gazed>", players[0]).Replace("<intuited>", players[1]);
+            var text = MiraLocaleManager.Get("TownOfUsMira.Role.SeerCompareEnemiesNotif").Replace("<gazed>", players[0]).Replace("<intuited>", players[1]);
             ShowNotification($"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{text}</color></b>");
-            var compareResult = TouLocale.GetParsed("TouRoleSeerTabComparison").Replace("<gazed>", players[0]).Replace("<intuited>", players[1]);
-            ComparisonList.Add($"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{compareResult.Replace("<num>", DeathEventHandlers.CurrentRound.ToString(TownOfUsPlugin.Culture))}</color></b>");
+            var compareResult = MiraLocaleManager.Get("TownOfUsMira.Role.SeerTabComparison").Replace("<gazed>", players[0]).Replace("<intuited>", players[1]);
+            ComparisonList.Add($"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{compareResult.Replace("<num>", HudManagerHelper.Instance.CurrentRound.ToString(TownOfUsPlugin.Culture))}</color></b>");
         }
         else
         {
             Coroutines.Start(MiscUtils.CoFlash(Palette.CrewmateBlue));
-            var text = TouLocale.GetParsed("TouRoleSeerCompareFriendsNotif").Replace("<gazed>", players[0]).Replace("<intuited>", players[1]);
+            var text = MiraLocaleManager.Get("TownOfUsMira.Role.SeerCompareFriendsNotif").Replace("<gazed>", players[0]).Replace("<intuited>", players[1]);
             ShowNotification($"<b>{Palette.CrewmateBlue.ToTextColor()}{text}</color></b>");
-            var compareResult = TouLocale.GetParsed("TouRoleSeerTabComparison").Replace("<gazed>", players[0]).Replace("<intuited>", players[1]);
-            ComparisonList.Add($"<b>{Palette.CrewmateBlue.ToTextColor()}{compareResult.Replace("<num>", DeathEventHandlers.CurrentRound.ToString(TownOfUsPlugin.Culture))}</color></b>");
+            var compareResult = MiraLocaleManager.Get("TownOfUsMira.Role.SeerTabComparison").Replace("<gazed>", players[0]).Replace("<intuited>", players[1]);
+            ComparisonList.Add($"<b>{Palette.CrewmateBlue.ToTextColor()}{compareResult.Replace("<num>", HudManagerHelper.Instance.CurrentRound.ToString(TownOfUsPlugin.Culture))}</color></b>");
         }
+
+        if (GazeTarget != null)
+        {
+            ComparedPlayers.Add(GazeTarget);
+        }
+
+        if (IntuitTarget != null)
+        {
+            ComparedPlayers.Add(IntuitTarget);
+        }
+
         IntuitTarget = null;
         GazeTarget = null;
+        UsedThisRound = true;
     }
 
     [HideFromIl2Cpp]

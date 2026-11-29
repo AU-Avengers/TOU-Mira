@@ -34,7 +34,7 @@ public sealed class NeutralGameOver : CustomGameOver
         }
 
         _role = mainRole!;
-        if (PlayerControl.AllPlayerControls.ToArray().Any(x => x != role.Player && x.GetRoleWhenAlive().GetType() == _role.GetType()))
+        if (PlayerControl.AllPlayerControls.Any(x => x != role.Player && x.GetRoleWhenAlive().GetType() == _role.GetType()))
         {
             _soloWin = false;
         }
@@ -48,17 +48,16 @@ public sealed class NeutralGameOver : CustomGameOver
         endGameManager.BackgroundBar.material.SetColor(ShaderID.Color, _roleColor);
 
         var text = Object.Instantiate(endGameManager.WinText);
-        var winText = _soloWin ? TouLocale.GetParsed("SoloWin") : TouLocale.GetParsed("TeamWin");
+        var winText = _soloWin ? MiraLocaleManager.Get("SoloWin") : MiraLocaleManager.Get("TeamWin");
         winText = winText.Replace("<role>", _role.GetRoleName());
         text.text = $"{winText}!";
         text.color = _roleColor;
-        GameHistory.WinningFaction = $"<color=#{_roleColor.ToHtmlStringRGBA()}>{TouLocale.GetParsed("TeamWin").Replace("<role>", _role.GetRoleName())}</color>";
+        GameHistory.WinningFaction = $"<color=#{_roleColor.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TeamWin").Replace("<role>", _role.GetRoleName())}</color>";
 
         var pos = endGameManager.WinText.transform.localPosition;
         pos.y = 1.5f;
         pos += Vector3.down * 0.15f;
         text.transform.localScale = new Vector3(1f, 1f, 1f);
-
         text.transform.position = pos;
         text.text = $"<size=4>{text.text}</size>";
     }

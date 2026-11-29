@@ -3,8 +3,8 @@ using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Networking;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities;
+using TownOfUs.Achievements;
 using TownOfUs.Modifiers.Game.Alliance;
 using TownOfUs.Modules;
 using TownOfUs.Options.Modifiers.Alliance;
@@ -14,25 +14,25 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons.Crewmate;
 
-public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>
+public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>, ILegacyCapable
 {
-    public override string Name => TouLocale.GetParsed("TouRoleAltruistRevive", "Revive");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.AltruistRevive", "Revive");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Altruist;
     public override float Cooldown => Math.Clamp(MapCooldown, 0.001f, 120f);
     public override float EffectDuration => OptionGroupSingleton<AltruistOptions>.Instance.ReviveDuration.Value;
     public override bool ZeroIsInfinite { get; set; } = true;
-    public override int MaxUses => OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive.Value
+    public override int MaxUses => OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive
         ? 0
-        : (int)OptionGroupSingleton<AltruistOptions>.Instance.MaxRevives;
-    public override LoadableAsset<Sprite> Sprite => TouCrewAssets.ReviveSprite;
+        : OptionGroupSingleton<AltruistOptions>.Instance.MaxRevives;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyCrewAssets.ReviveSprite : TouCrewAssets.ReviveSprite;
     public override bool UsableInDeath => true;
 
     public bool RevivedInRound { get; set; }
 
     public override void SetActive(bool visible, RoleBehaviour role)
     {
-        var killOnStart = OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive.Value;
+        var killOnStart = OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive;
         var shouldShowWhenDead = killOnStart && EffectActive;
 
         if (shouldShowWhenDead)
@@ -47,7 +47,7 @@ public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>
 
     public override bool Enabled(RoleBehaviour? role)
     {
-        var mode = (ReviveType)OptionGroupSingleton<AltruistOptions>.Instance.ReviveMode.Value;
+        var mode = OptionGroupSingleton<AltruistOptions>.Instance.ReviveMode.Value;
         if (mode is ReviveType.Sacrifice)
         {
             return false;
@@ -60,7 +60,7 @@ public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>
 
         // If we sacrificed at the start, we become a ghost role.
         // Keep the button alive while the effect is running so the animation can continue as a ghost.
-        if (!EffectActive || !OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive.Value)
+        if (!EffectActive || OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive)
         {
             return false;
         }
@@ -72,16 +72,16 @@ public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>
     {
         base.CreateButton(parent);
 
-        Button!.usesRemainingSprite.sprite = TouAssets.AbilityCounterBodySprite.LoadAsset();
+        Button!.usesRemainingSprite.sprite = LegacyAssets.IsLegacy ? TouAssets.BlankSprite : TouAssets.AbilityCounterBodySprite;
         UpdateUsesCounterVisibility();
     }
 
     private void UpdateUsesCounterVisibility()
     {
         if (Button == null) return;
-        
+
         // Hide uses counter if KillOnStartRevive is enabled
-        if (OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive.Value)
+        if (OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive)
         {
             Button.usesRemainingText.gameObject.SetActive(false);
             Button.usesRemainingSprite.gameObject.SetActive(false);
@@ -137,7 +137,7 @@ public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>
 
     protected override void OnClick()
     {
-        var killOnStart = OptionGroupSingleton<AltruistOptions>.Instance.KillOnStartRevive.Value;
+        var killOnStart = OptionGroupSingleton < AltruistOptions >.Instance.KillOnStartRevive;
 
         var bodiesInRange = Helpers.GetNearestDeadBodies(
             PlayerControl.LocalPlayer.transform.position,
@@ -145,6 +145,8 @@ public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>
             Helpers.CreateFilter(Constants.NotShipMask));
 
         var playersToRevive = bodiesInRange.Select(x => x.ParentId).ToList();
+
+        TouAchievementEvents.OnAltruistRevive(PlayerControl.LocalPlayer, playersToRevive.Count);
 
         foreach (var playerId in playersToRevive)
         {
@@ -170,7 +172,7 @@ public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>
             Coroutines.Start(CoKillOnStart(PlayerControl.LocalPlayer));
         }
 
-        OverrideName(TouLocale.Get("TouRoleAltruistReviving", "Reviving"));
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.AltruistReviving", "Reviving"));
     }
 
     public static IEnumerator CoKillOnStart(PlayerControl player)
@@ -185,8 +187,8 @@ public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>
     public override void OnEffectEnd()
     {
         RevivedInRound = true;
-        OverrideName(TouLocale.Get("TouRoleAltruistRevive", "Revive"));
-        if ((ReviveType)OptionGroupSingleton<AltruistOptions>.Instance.ReviveMode.Value is ReviveType.GroupSacrifice)
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.AltruistRevive", "Revive"));
+        if (OptionGroupSingleton<AltruistOptions>.Instance.ReviveMode.Value is ReviveType.GroupSacrifice)
         {
             Coroutines.Start(CoSacrifite(PlayerControl.LocalPlayer));
         }

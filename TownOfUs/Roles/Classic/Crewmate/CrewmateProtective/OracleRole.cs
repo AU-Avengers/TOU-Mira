@@ -7,6 +7,7 @@ using MiraAPI.Utilities;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
+using TownOfUs.Achievements;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Utilities.Appearances;
@@ -18,34 +19,34 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 {
     public override bool IsAffectedByComms => false;
     public DoomableType DoomHintType => DoomableType.Insight;
-    public string LocaleKey => "Oracle";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Oracle";
 
+    public string RoleWikiDescription => GetAdvancedDescription();
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription").Replace("<revealAccuracy>",
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription").Replace("<revealAccuracy>",
                 $"{OptionGroupSingleton<OracleOptions>.Instance.RevealAccuracyPercentage}") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Bless", "Bless"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}BlessWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Bless", "Bless"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Bless.WikiDescription"),
                     TouCrewAssets.BlessSprite),
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Confess", "Confess"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}ConfessWikiDescription").Replace("<revealAccuracy>",
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Confess", "Confess"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Confess.WikiDescription").Replace("<revealAccuracy>",
                         $"{OptionGroupSingleton<OracleOptions>.Instance.RevealAccuracyPercentage}"),
                     TouCrewAssets.ConfessSprite)
-            };
+            ];
         }
     }
 
@@ -55,6 +56,7 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Oracle, "TouMira.Role.Crewmate.Oracle", 1.45f),
         Icon = TouRoleIcons.Oracle,
         OptionsScreenshot = TouBanners.CrewmateRoleBanner,
         IntroSound = TouAudio.GuardianAngelSound
@@ -86,7 +88,12 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
         var report = BuildReport(confessing);
 
-        var title = $"<color=#{TownOfUsColors.Oracle.ToHtmlStringRGBA()}>{TouLocale.GetParsed("TouRoleOracleConfessionTitle")}</color>";
+        if (report == MiraLocaleManager.Get("TownOfUsMira.Role.OracleTooFew"))
+        {
+            TouAchievementEvents.OnOracleConfessEmpty(Player);
+        }
+
+        var title = $"<color=#{TownOfUsColors.Oracle.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.OracleConfessionTitle")}</color>";
         MiscUtils.AddFakeChat(confessing.Data, title, report, false, true);
     }
 
@@ -94,36 +101,35 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
     {
         if (player.HasDied())
         {
-            return TouLocale.GetParsed("TouRoleOracleConfessorDied");
+            return MiraLocaleManager.Get("TownOfUsMira.Role.OracleConfessorDied");
         }
 
-        var allPlayers = PlayerControl.AllPlayerControls.ToArray()
-            .Where(x => !x.HasDied() && !x.AmOwner && x != player).ToList();
+        var allPlayers = PlayerControl.AllPlayerControls.Where(x => !x.HasDied() && !x.AmOwner && x != player).ToList();
         if (allPlayers.Count < 2)
         {
-            return TouLocale.GetParsed("TouRoleOracleTooFew");
+            return MiraLocaleManager.Get("TownOfUsMira.Role.OracleTooFew");
         }
 
         var options = OptionGroupSingleton<OracleOptions>.Instance;
 
-        var evilPlayers = PlayerControl.AllPlayerControls.ToArray().Where(x => !x.HasDied() &&
+        var evilPlayers = PlayerControl.AllPlayerControls.Where(x => !x.HasDied() &&
                                                                                (x.IsImpostor() ||
                                                                                    (x.Is(RoleAlignment.NeutralOutlier) &&
-                                                                                       options.ShowNeutralOutlierAsEvil.Value) ||
+                                                                                       options.ShowNeutralOutlierAsEvil) ||
                                                                                    (x.Is(RoleAlignment
                                                                                            .NeutralKilling) &&
                                                                                        options
-                                                                                           .ShowNeutralKillingAsEvil.Value) ||
+                                                                                           .ShowNeutralKillingAsEvil) ||
                                                                                    (x.Is(RoleAlignment.NeutralEvil) &&
-                                                                                       options.ShowNeutralEvilAsEvil.Value) ||
+                                                                                       options.ShowNeutralEvilAsEvil) ||
                                                                                    (x.Is(RoleAlignment.NeutralBenign) &&
                                                                                        options
-                                                                                           .ShowNeutralBenignAsEvil.Value)))
+                                                                                           .ShowNeutralBenignAsEvil)))
             .ToList();
 
         if (evilPlayers.Count == 0)
         {
-            return TouLocale.GetParsed("TouRoleOracleNoMoreEvil")
+            return MiraLocaleManager.Get("TownOfUsMira.Role.OracleNoMoreEvil")
                 .Replace("<player>", player.GetDefaultAppearance().PlayerName);
         }
 
@@ -136,7 +142,7 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         {
             var thirdPlayer = allPlayers[1];
 
-            return TouLocale.GetParsed("TouRoleOracleThreePlayers")
+            return MiraLocaleManager.Get("TownOfUsMira.Role.OracleThreePlayers")
                 .Replace("<player1>", player.GetDefaultAppearance().PlayerName)
                 .Replace("<player2>", secondPlayer.GetDefaultAppearance().PlayerName)
                 .Replace("<player3>", thirdPlayer.GetDefaultAppearance().PlayerName);
@@ -145,7 +151,7 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         {
             var thirdPlayer = evilPlayers[0];
 
-            return TouLocale.GetParsed("TouRoleOracleThreePlayers")
+            return MiraLocaleManager.Get("TownOfUsMira.Role.OracleThreePlayers")
                 .Replace("<player1>", player.GetDefaultAppearance().PlayerName)
                 .Replace("<player2>", secondPlayer.GetDefaultAppearance().PlayerName)
                 .Replace("<player3>", thirdPlayer.GetDefaultAppearance().PlayerName);
@@ -162,10 +168,7 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         }
         var mod = ModifierUtils.GetActiveModifiers<OracleConfessModifier>(x => x.Oracle == player).FirstOrDefault();
 
-        if (mod != null)
-        {
-            mod.ConfessToAll = true;
-        }
+        mod?.ConfessToAll = true;
     }
 
     [MethodRpc((uint)TownOfUsRpc.OracleBless)]
@@ -177,12 +180,10 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
             return;
         }
         // Message($"RpcOracleBless exiled '{exiled.Data.PlayerName}'");
-        var mod = exiled.GetModifier<OracleBlessedModifier>();
-
-        if (mod != null)
-            // Message($"RpcOracleBless exiled '{exiled.Data.PlayerName}' SavedFromExile");
+        if (exiled.TryGetModifier<OracleBlessedModifier>(out var mod))
         {
             mod.SavedFromExile = true;
+            TouAchievementEvents.OnOracleBlessSaved(mod.Oracle, exiled);
         }
     }
 
@@ -204,16 +205,16 @@ public sealed class OracleRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         {
             Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Oracle));
             var notif1 = Helpers.CreateAndShowNotification(
-                $"<b>{TouLocale.GetParsed("TouRoleOracleBlessingMessageSelf").Replace("<player>", target.Data.PlayerName)}</b>",
-                Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Oracle.LoadAsset());
+                $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.OracleBlessingMessageSelf").Replace("<player>", target.Data.PlayerName)}</b>",
+                Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Oracle);
             notif1.AdjustNotification();
         }
         else if (source.AmOwner)
         {
             Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Oracle));
             var notif1 = Helpers.CreateAndShowNotification(
-                $"<b>{TouLocale.GetParsed("TouRoleOracleBlessingMessageOthers").Replace("<player>", target.Data.PlayerName)}</b>",
-                Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Oracle.LoadAsset());
+                $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.OracleBlessingMessageOthers").Replace("<player>", target.Data.PlayerName)}</b>",
+                Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Oracle);
             notif1.AdjustNotification();
         }
     }

@@ -1,6 +1,4 @@
 ﻿using MiraAPI.GameOptions;
-using MiraAPI.Utilities.Assets;
-using TownOfUs.Modifiers.Game;
 using TownOfUs.Options.Modifiers;
 using TownOfUs.Utilities.Appearances;
 using UnityEngine;
@@ -9,7 +7,11 @@ namespace TownOfUs.Modifiers.HnsGame.Crewmate;
 
 public sealed class HnsMiniModifier : HnsGameModifier, IVisualAppearance
 {
-    public override string LocaleKey => "Mini";
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Mini,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Mini,
+            "TouMira.Modifier.HnS.Hider.Mini", 1.45f));
+    public override string IdPart => "Mini";
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.Mini;
     public override ModifierFaction FactionType => ModifierFaction.HiderVisibility;
 
@@ -27,12 +29,12 @@ public sealed class HnsMiniModifier : HnsGameModifier, IVisualAppearance
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<HnsCrewmateModifierOptions>.Instance.MiniChance;
+        return OptionGroupSingleton<HnsCrewmateModifierOptions>.Instance.MiniChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<HnsCrewmateModifierOptions>.Instance.MiniAmount;
+        return OptionGroupSingleton<HnsCrewmateModifierOptions>.Instance.MiniAmount;
     }
 
     public override void OnActivate()

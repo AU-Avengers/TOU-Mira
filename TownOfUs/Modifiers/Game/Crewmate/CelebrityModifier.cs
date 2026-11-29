@@ -1,7 +1,5 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
-using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Networking.Attributes;
 using TownOfUs.Modules;
 using TownOfUs.Options.Modifiers;
@@ -14,18 +12,22 @@ namespace TownOfUs.Modifiers.Game.Crewmate;
 
 public sealed class CelebrityModifier : TouGameModifier, IWikiDiscoverable
 {
-    public override string LocaleKey => "Celebrity";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Celebrity,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Celebrity,
+            "TouMira.Modifier.Crewmate.Celebrity", 1.45f));
+    public override string IdPart => "Celebrity";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription");
     }
 
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.Celebrity;
@@ -42,14 +44,15 @@ public sealed class CelebrityModifier : TouGameModifier, IWikiDiscoverable
 
     public List<CustomButtonWikiDescription> Abilities { get; } = [];
 
+    public override bool ShowModifierAsUnique => true;
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.CelebrityChance;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.CelebrityChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.CelebrityAmount != 0 ? 1 : 0;
+        return 1;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)
@@ -59,7 +62,7 @@ public sealed class CelebrityModifier : TouGameModifier, IWikiDiscoverable
 
     public static void CelebrityKilled(PlayerControl source, PlayerControl player, string customDeath = "")
     {
-        if (!player.HasModifier<CelebrityModifier>())
+        if (!player.TryGetModifier<CelebrityModifier>(out var celeb))
         {
             Error("RpcCelebrityKilled - Invalid Celebrity");
             return;
@@ -67,10 +70,9 @@ public sealed class CelebrityModifier : TouGameModifier, IWikiDiscoverable
 
         var room = MiscUtils.GetRoomName(player.GetTruePosition());
 
-        var celeb = player.GetModifier<CelebrityModifier>()!;
         celeb.StoredRoom = room;
         celeb.DeathTime = DateTime.UtcNow;
-        var splitCelebrityString = TouLocale.GetParsed("TouModifierCelebrityPopup").Split(":");
+        var splitCelebrityString = MiraLocaleManager.Get("TownOfUsMira.Modifier.CelebrityPopup").Split(":");
 
         var announceText = splitCelebrityString[0];
         if (splitCelebrityString.Length > 1)
@@ -87,34 +89,34 @@ public sealed class CelebrityModifier : TouGameModifier, IWikiDiscoverable
             celeb.Announced = true;
         }
 
-        var celebHyperlink = $"&{TouLocale.Get("TouModifierCelebrity")}";
+        var celebHyperlink = $"&{MiraLocaleManager.Get("TownOfUsMira.Modifier.Celebrity")}";
 
         if (source == player)
         {
-            celeb.DeathMessage = TouLocale.GetParsed("TouModifierCelebrityDetailsSelf");
+            celeb.DeathMessage = MiraLocaleManager.Get("TownOfUsMira.Modifier.CelebrityDetailsSelf");
         }
         else
         {
-            var role = source.GetRoleWhenAlive();
+            var role = source.Data.Role is IGhostRole ? source.Data.Role : source.GetRoleWhenAlive();
             var cod = "Killer";
-            
+
             var roleToCheck = role is MirrorcasterRole mirror ? mirror.ContainedRole ?? mirror : role;
-            var localeKey = roleToCheck.GetRoleLocaleKey();
-            if (localeKey != "KEY_MISS" &&
-                !TouLocale.Get($"DiedTo{localeKey}").Contains("STRMISS"))
+            var IdPart = roleToCheck.GetRoleIdPart();
+            if (IdPart != "KEY_MISS" &&
+                MiraLocaleManager.Get($"DiedTo{IdPart}") != $"DiedTo{IdPart}")
             {
-                cod = localeKey;
+                cod = IdPart;
             }
 
-            if (source.Data.Role is IGhostRole && source.Data.Role is ITownOfUsRole touRole)
+            if (source.Data.Role is IGhostRole and ITownOfUsRole touRole)
             {
-                cod = touRole.LocaleKey;
+                cod = touRole.IdPart;
             }
 
-            var text = TouLocale.Get($"DiedTo{cod}").ToLowerInvariant();
-            celeb.DeathMessage = TouLocale.GetParsed("TouModifierCelebrityDetailsKilled").Replace("<killed>", text);
+            var text = MiraLocaleManager.Get($"DiedTo{cod}").ToLowerInvariant();
+            celeb.DeathMessage = MiraLocaleManager.Get("TownOfUsMira.Modifier.CelebrityDetailsKilled").Replace("<killed>", text);
             celeb.DeathMessage =
-                celeb.DeathMessage.Replace("<role>", $"#{role.GetRoleName().ToLowerInvariant().Replace(" ", "-")}");
+                celeb.DeathMessage.Replace("<role>", MiscUtils.GetReliableHyperlinkText(role));
         }
 
         celeb.DeathMessage = celeb.DeathMessage.Replace("<modifier>", celebHyperlink);
@@ -125,15 +127,13 @@ public sealed class CelebrityModifier : TouGameModifier, IWikiDiscoverable
     [MethodRpc((uint)TownOfUsRpc.UpdateCelebrityKilled)]
     public static void RpcUpdateCelebrityKilled(PlayerControl player, float milliseconds)
     {
-        if (!player.HasModifier<CelebrityModifier>())
+        if (!player.TryGetModifier<CelebrityModifier>(out var celeb))
         {
             Error("RpcUpdateCelebrityKilled - Invalid Celebrity");
             return;
         }
 
         Error($"RpcUpdateCelebrityKilled milliseconds: {milliseconds}");
-
-        var celeb = player.GetModifier<CelebrityModifier>()!;
 
         celeb.DeathTimeMilliseconds = milliseconds;
     }

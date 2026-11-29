@@ -33,6 +33,9 @@ public static class VanillaRolePatches
                 RoleTypes.Tracker => TownOfUsColors.Tracker,
                 RoleTypes.Scientist => TownOfUsColors.Scientist,
                 RoleTypes.Noisemaker => TownOfUsColors.Noisemaker,
+                RoleTypes.Engineer => TownOfUsColors.Engineer,
+                RoleTypes.Judge => TownOfUsColors.Prosecutor,
+                RoleTypes.SpiritGuide => TownOfUsColors.Spectator,
                 _ => Palette.CrewmateBlue
             };
             __result = newColor;

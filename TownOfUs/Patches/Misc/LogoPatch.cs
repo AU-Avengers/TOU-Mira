@@ -5,15 +5,16 @@ using BepInEx;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Roles;
-using Reactor.Localization.Utilities;
 using Reactor.Utilities;
 using UnityEngine;
 
 namespace TownOfUs.Patches.Misc;
 
 [HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Start))]
+[HarmonyAfter(nameof(MiraAPI.Patches.Roles.GameStartupPatch))]
 public static class LogoPatch
 {
+    public static SpriteRenderer GameLogo;
     public const string BepInVersionPrefix = "6.0.0-be.";
     public const int BepInVersionMinimum = 738;
 #pragma warning disable S1075 // URIs should not be hardcoded
@@ -21,13 +22,14 @@ public static class LogoPatch
     public const string BepInExDownloadUrl64 = "https://builds.bepinex.dev/projects/bepinex_be/752/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.752%2Bdd0655f.zip";
 #pragma warning restore S1075
     public static string BepInExDownloadUrl => Environment.Is64BitProcess ? BepInExDownloadUrl64 : BepInExDownloadUrl32;
+
     //public static bool UpdateRequired => !TownOfUsPlugin.IsMobile && Paths.BepInExVersion.ToString().Remove(BepInVersionPrefix.Length);
     public static void Postfix()
     {
-        RoleManager.Instance.GetRole(RoleTypes.CrewmateGhost).StringName =
-            CustomStringName.CreateAndRegister("Crewmate Ghost");
-        RoleManager.Instance.GetRole(RoleTypes.ImpostorGhost).StringName =
-            CustomStringName.CreateAndRegister("Impostor Ghost");
+        /*var requiredVersion = new Version(2026, 6, 5);
+        var version = Version.Parse(Application.version);*/
+        // NeedsDeepDestroy = version >= requiredVersion;
+        ModStampPatch.StampPlacement = LocalSettingsTabSingleton<TouLocalTabButtons>.Instance.ModStampPlacement.Value;
 
         var roles = MiscUtils.AllRoles.Where(x =>
                 x is not IWikiDiscoverable or ICustomRole { Configuration.HideSettings: false })
@@ -41,7 +43,7 @@ public static class LogoPatch
             }
         }
 
-        Dictionary<RoleBehaviour, RoleTypes> vanillaRoles = new Dictionary<RoleBehaviour, RoleTypes>()
+        Dictionary<RoleBehaviour, RoleTypes> vanillaRoles = new()
         {
             { RoleManager.Instance.GetRole(RoleTypes.Scientist), RoleTypes.Scientist },
             { RoleManager.Instance.GetRole(RoleTypes.Noisemaker), RoleTypes.Noisemaker },
@@ -51,6 +53,7 @@ public static class LogoPatch
             { RoleManager.Instance.GetRole(RoleTypes.Shapeshifter), RoleTypes.Shapeshifter },
             { RoleManager.Instance.GetRole(RoleTypes.Phantom), RoleTypes.Phantom },
             { RoleManager.Instance.GetRole(RoleTypes.Viper), RoleTypes.Viper },
+            { RoleManager.Instance.GetRole(RoleTypes.SpiritGuide), RoleTypes.SpiritGuide },
         };
         foreach (var rolePair in vanillaRoles)
         {
@@ -61,13 +64,11 @@ public static class LogoPatch
         var sizer = GameObject.Find("Sizer");
         if (newLogo != null)
         {
-            newLogo.GetComponent<SpriteRenderer>().sprite = TouAssets.Banner.LoadAsset();
+            GameLogo = newLogo.GetComponent<SpriteRenderer>();
+            GameLogo.sprite = TouAssets.Banner;
         }
 
-        if (sizer != null)
-        {
-            sizer.GetComponent<AspectSize>().PercentWidth = 0.3f;
-        }
+        sizer?.GetComponent<AspectSize>().PercentWidth = 0.3f;
 
         var menuBg = GameObject.Find("BackgroundTexture");
 
@@ -87,13 +88,13 @@ public static class LogoPatch
         var bgFill = GameObject.Find("AccountManager/BackgroundFill");
         var loading = bgFill.transform.GetChild(0).gameObject;
         var loadRend = loading.GetComponent<SpriteRenderer>();
-        loadRend.sprite = TouAssets.MayorPet.LoadAsset();
+        loadRend.sprite = TouAssets.MayorPet;
         loadRend.flipX = false;
         loadRend.SetMaterial(newLogo!.GetComponent<SpriteRenderer>().GetMaterial());
         loadRend.color = Color.white;
         var loading2 = GameObject.Find("AccountManager/Loading").transform.GetChild(1).GetChild(0);
         var logo2 = loading2.GetComponent<SpriteRenderer>();
-        logo2.sprite = TouAssets.BannerDark.LoadAsset();
+        logo2.sprite = TouAssets.BannerDark;
         logo2.transform.localScale = new Vector3(0.15f, 0.15f, 1);
         logo2.transform.localPosition = new Vector3(1.21f, 0.7556f, 1);
 

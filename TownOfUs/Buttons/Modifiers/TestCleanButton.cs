@@ -3,7 +3,6 @@ using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Events.TouEvents;
@@ -16,9 +15,9 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons.Modifiers;
 
-public sealed class TestCleanButton : TownOfUsTargetButton<DeadBody>
+public sealed class TestCleanButton : TownOfUsTargetButton<DeadBody>, IAurialBypassButton
 {
-    public override string Name => TouLocale.GetParsed("TouRoleJanitorClean", "Clean");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.JanitorClean", "Clean");
     public override BaseKeybind Keybind => Keybinds.ModifierAction;
     public override Color TextOutlineColor => TownOfUsColors.Impostor;
     public override float Cooldown => 10f;
@@ -40,12 +39,12 @@ public sealed class TestCleanButton : TownOfUsTargetButton<DeadBody>
         }
 
         CleaningBody = Target;
-        OverrideName(TouLocale.Get("TouRoleJanitorCleaning", "Cleaning"));
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.JanitorCleaning", "Cleaning"));
     }
 
     public override void OnEffectEnd()
     {
-        OverrideName(TouLocale.GetParsed("TouRoleJanitorClean", "Clean"));
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.JanitorClean", "Clean"));
         if (CleaningBody == Target && CleaningBody != null)
         {
             // Directly call the clean logic without role check (for testing modifier)
@@ -64,15 +63,15 @@ public sealed class TestCleanButton : TownOfUsTargetButton<DeadBody>
         }
 
         var touAbilityEvent = new TouAbilityEvent(AbilityType.JanitorClean, PlayerControl.LocalPlayer, body);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
-        var destroyBody = (BodyVitalsMode)OptionGroupSingleton<GameMechanicOptions>.Instance.CleanedBodiesAppearance.Value;
+        touAbilityEvent.InvokeEvent();
+        var destroyBody = OptionGroupSingleton<GameMechanicOptions>.Instance.CleanedBodiesAppearance;
 
         if (OptionGroupSingleton<TimeLordOptions>.Instance.UncleanBodiesOnRewind)
         {
             var bodyPlayer = MiscUtils.PlayerById(body.ParentId);
             if (bodyPlayer != null)
             {
-                TownOfUs.Events.Crewmate.TimeLordEventHandlers.RecordBodyCleaned(PlayerControl.LocalPlayer, body, body.transform.position, 
+                Events.Crewmate.TimeLordEventHandlers.RecordBodyCleaned(PlayerControl.LocalPlayer, body, body.transform.position,
                     TimeLordBodyManager.CleanedBodySource.Janitor);
             }
             Coroutines.Start(TimeLordBodyManager.CoHideBodyForTimeLord(body, destroyBody));

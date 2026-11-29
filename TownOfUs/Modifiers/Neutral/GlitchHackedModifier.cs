@@ -2,19 +2,21 @@
 using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
-using MiraAPI.Modifiers.Types;
+using TownOfUs.Achievements;
 using TownOfUs.Buttons;
 using TownOfUs.Events.TouEvents;
 using TownOfUs.Options.Roles.Neutral;
+using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Modifiers.Neutral;
 
-public sealed class GlitchHackedModifier(byte glitchId) : TimedModifier
+public sealed class GlitchHackedModifier(byte glitchId) : DisabledModifier
 {
     public override string ModifierName => "Hacked";
     public override float Duration => OptionGroupSingleton<GlitchOptions>.Instance.HackDuration;
-    public override bool AutoStart => false;
+    public override bool CanUseAbilities => ShouldHideHacked;
+    public override bool CanReport => ShouldHideHacked;
     public override bool HideOnUi => ShouldHideHacked;
     public byte GlitchId { get; } = glitchId;
 
@@ -28,9 +30,9 @@ public sealed class GlitchHackedModifier(byte glitchId) : TimedModifier
 
     public override void OnActivate()
     {
-        var glitch = PlayerControl.AllPlayerControls.ToArray().FirstOrDefault(x => x.PlayerId == GlitchId);
+        var glitch = PlayerControl.AllPlayerControls.FirstOrDefault(x => x.PlayerId == GlitchId);
         var touAbilityEvent = new TouAbilityEvent(AbilityType.GlitchInitialHack, glitch!, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
         if (Player.AmOwner)
         {
             ReportButtonHackedSprite = HudManager.Instance.ReportButton.CreateHackedIcon();
@@ -53,12 +55,12 @@ public sealed class GlitchHackedModifier(byte glitchId) : TimedModifier
 
     public override void OnDeath(DeathReason reason)
     {
-        ModifierComponent!.RemoveModifier(this);
+        RemoveSelf();
     }
 
     public override void OnMeetingStart()
     {
-        ModifierComponent!.RemoveModifier(this);
+        RemoveSelf();
     }
 
     public void ShowHacked()
@@ -69,12 +71,19 @@ public sealed class GlitchHackedModifier(byte glitchId) : TimedModifier
         }
 
         ShouldHideHacked = false;
-        var glitch = PlayerControl.AllPlayerControls.ToArray().FirstOrDefault(x => x.PlayerId == GlitchId);
+        // TimedModifier removes itself locally, so every client that received the trigger
+        // must run the timer. Otherwise observers retain a stale hacked modifier forever.
+        StartTimer();
+        var glitch = PlayerControl.AllPlayerControls.FirstOrDefault(x => x.PlayerId == GlitchId);
         var touAbilityEvent = new TouAbilityEvent(AbilityType.GlitchHackTrigger, glitch!, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
 
         if (Player.AmOwner)
         {
+            if (Player.Data.Role is GlitchRole)
+            {
+                TouAchievements.Anomaly.Unlock();
+            }
             TouAudio.PlaySound(TouAudio.HackedSound);
 
             ReportButtonHackedSprite?.SetHackActive(true);
@@ -85,7 +94,6 @@ public sealed class GlitchHackedModifier(byte glitchId) : TimedModifier
 
             CustomButtonHackedSprites.Do(x => x.SetHackActive(true));
 
-            StartTimer();
         }
     }
 

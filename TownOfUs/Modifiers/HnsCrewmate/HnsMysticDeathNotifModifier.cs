@@ -1,5 +1,6 @@
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers.Types;
+using MiraAPI.Utilities;
 using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Options.Roles.HnsCrewmate;
@@ -21,8 +22,7 @@ public sealed class HnsMysticDeathNotifModifier(PlayerControl mystic) : TimedMod
     {
         base.OnActivate();
 
-        var deadPlayer = GameData.Instance.AllPlayers.ToArray()
-            .FirstOrDefault(x => x.PlayerId == Player.PlayerId && x.IsDead);
+        var deadPlayer = GameData.Instance.AllPlayers.FirstOrDefault(x => x.PlayerId == Player.PlayerId && x.IsDead);
         if (deadPlayer == null)
         {
             return;
@@ -38,7 +38,7 @@ public sealed class HnsMysticDeathNotifModifier(PlayerControl mystic) : TimedMod
     {
         if (!_arrow.IsDestroyedOrNull())
         {
-            _arrow?.gameObject.Destroy();
+            _arrow?.gameObject.DeepDestroy();
             _arrow?.Destroy();
         }
     }

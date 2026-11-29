@@ -2,6 +2,7 @@ using MiraAPI.GameOptions;
 using Reactor.Utilities.Attributes;
 using TMPro;
 using TownOfUs.Modules.Components;
+using TownOfUs.Modules.DraftMode;
 using TownOfUs.Options;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ public sealed class RoleListHoverComponent(nint cppPtr) : MonoBehaviour(cppPtr)
 
     private int _lastLine = -1;
     private string _originalText = string.Empty;
+    private string _hoveredLinkId = string.Empty;
 
     private GameObject _tooltipGo;
     private TextMeshPro _tooltipTmp;
@@ -27,8 +29,23 @@ public sealed class RoleListHoverComponent(nint cppPtr) : MonoBehaviour(cppPtr)
 
     public void Update()
     {
+        if (DraftManager.IsDraftActive)
+        {
+            HudManagerPatches.IsHoveringRoleList = false;
+            return;
+        }
+
         if (TextTarget == null || !TextTarget.gameObject.activeSelf)
         {
+            HideTooltip();
+            return;
+        }
+
+        if (HudManagerPatches.IsAnyMenuOpen)
+        {
+            _lastLine = -1;
+            _hideDelay = 0f;
+            RestoreRoleListText();
             HideTooltip();
             return;
         }
@@ -39,6 +56,14 @@ public sealed class RoleListHoverComponent(nint cppPtr) : MonoBehaviour(cppPtr)
         if (_tooltipGo != null && _tooltipGo.activeSelf)
         {
             UpdateTooltipLinks();
+        }
+
+        if (UpdateRoleListLinks())
+        {
+            _lastLine = -1;
+            _hideDelay = 0f;
+            HideTooltip();
+            return;
         }
 
         var line = GetLineUnderMouse();
@@ -117,7 +142,7 @@ public sealed class RoleListHoverComponent(nint cppPtr) : MonoBehaviour(cppPtr)
                 $"<link=\"{linkId}\"><i>").Replace(
                 // close italic before link closes
                 $"</link>",
-                $"</i></link>", System.StringComparison.Ordinal);
+                $"</i></link>", StringComparison.Ordinal);
 
             if (Input.GetMouseButtonDown(0))
             {
@@ -129,20 +154,76 @@ public sealed class RoleListHoverComponent(nint cppPtr) : MonoBehaviour(cppPtr)
         }
     }
 
+    // ── Role list link hover/click ────────────────────────────────────────────
+
+    private bool UpdateRoleListLinks()
+    {
+        var cam = Camera.main;
+        if (cam == null)
+        {
+            return false;
+        }
+
+        var linkIndex = TMP_TextUtilities.FindIntersectingLink(TextTarget, Input.mousePosition, cam);
+        if (linkIndex < 0 || linkIndex >= TextTarget.textInfo.linkCount)
+        {
+            if (_hoveredLinkId != string.Empty)
+            {
+                _hoveredLinkId = string.Empty;
+                RestoreRoleListText();
+            }
+            return false;
+        }
+
+        var linkInfo = TextTarget.textInfo.linkInfo[linkIndex];
+        var linkId = linkInfo.GetLinkID();
+        if (linkId != _hoveredLinkId)
+        {
+            RestoreRoleListText();
+            _hoveredLinkId = linkId;
+            _originalText = TextTarget.text;
+            TextTarget.text = ItaliciseLink(_originalText, linkId);
+            HudManagerPatches.IsHoveringRoleList = true;
+        }
+
+        if (Input.GetMouseButtonDown(0) && !Minigame.Instance)
+        {
+            WikiHyperlink.OpenHyperlink(linkInfo);
+        }
+
+        return true;
+    }
+
+    private static string ItaliciseLink(string text, string linkId)
+    {
+        var openTag = $"<link=\"{linkId}\">";
+        var start = text.IndexOf(openTag, StringComparison.Ordinal);
+        if (start < 0)
+        {
+            return text;
+        }
+
+        var contentStart = start + openTag.Length;
+        var end = text.IndexOf("</link>", contentStart, StringComparison.Ordinal);
+        return end < 0
+            ? text
+            : text[..contentStart] + "<i>" + text[contentStart..end] + "</i>" + text[end..];
+    }
+
     // ── Tooltip show/hide ─────────────────────────────────────────────────────
 
     private void EnsureTooltip()
     {
         if (_tooltipGo != null) return;
 
-        var pingTracker = UnityEngine.Object.FindObjectOfType<PingTracker>(true);
+        var pingTracker = FindObjectOfType<PingTracker>(true);
         if (pingTracker == null) return;
 
-        _tooltipGo = UnityEngine.Object.Instantiate(pingTracker.gameObject, HudManager.Instance.transform);
+        _tooltipGo = Instantiate(pingTracker.gameObject, HudManager.Instance.transform);
         _tooltipGo.name = "BucketTooltipText";
 
         var pt = _tooltipGo.GetComponent<PingTracker>();
-        if (pt != null) UnityEngine.Object.Destroy(pt);
+        if (pt != null) Destroy(pt);
 
         _tooltipAp = _tooltipGo.GetComponent<AspectPosition>();
         _tooltipAp.Alignment = AspectPosition.EdgeAlignments.LeftTop;
@@ -161,8 +242,7 @@ public sealed class RoleListHoverComponent(nint cppPtr) : MonoBehaviour(cppPtr)
 
     private void HideTooltip()
     {
-        if (_tooltipGo != null)
-            _tooltipGo.SetActive(false);
+        _tooltipGo?.SetActive(false);
         _tooltipBaseText = string.Empty;
     }
 
@@ -222,25 +302,61 @@ public sealed class RoleListHoverComponent(nint cppPtr) : MonoBehaviour(cppPtr)
     private void ShowTooltipForSlot(int slotIndex, int hoveredLine)
     {
         var roleList = OptionGroupSingleton<RoleOptions>.Instance;
-        var bucket = slotIndex switch
+        var distribution = roleList.CurrentRoleDistribution();
+        if (distribution > RoleDistribution.Draft || distribution is RoleDistribution.Vanilla)
         {
-            0  => roleList.Slot1.Value,
-            1  => roleList.Slot2.Value,
-            2  => roleList.Slot3.Value,
-            3  => roleList.Slot4.Value,
-            4  => roleList.Slot5.Value,
-            5  => roleList.Slot6.Value,
-            6  => roleList.Slot7.Value,
-            7  => roleList.Slot8.Value,
-            8  => roleList.Slot9.Value,
-            9  => roleList.Slot10.Value,
-            10 => roleList.Slot11.Value,
-            11 => roleList.Slot12.Value,
-            12 => roleList.Slot13.Value,
-            13 => roleList.Slot14.Value,
-            14 => roleList.Slot15.Value,
-            _  => (RoleListOption)(-1)
-        };
+            return;
+        }
+        RoleListOption bucket;
+        if (distribution is RoleDistribution.Draft)
+        {
+            if (roleList.UseRoleListForPool)
+            {
+                var draftList = OptionGroupSingleton<RoleDraftRoleListOptions>.Instance;
+                bucket = slotIndex >= HudManagerPatches.DisplayedRoleListSlots || slotIndex >= draftList.Slots.Count
+                         ? (RoleListOption)(-1)
+                         : draftList.Slots[slotIndex];
+            }
+            else
+            {
+                bucket = slotIndex switch
+                {
+                    0 => RoleListOption.CrewInvest,
+                    1 => RoleListOption.CrewKilling,
+                    2 => RoleListOption.CrewPower,
+                    3 => RoleListOption.CrewProtective,
+                    4 => RoleListOption.CrewSupport,
+                    5 => RoleListOption.ImpRandom,
+                    6 => RoleListOption.ImpConceal,
+                    7 => RoleListOption.ImpKilling,
+                    8 => RoleListOption.ImpPower,
+                    9 => RoleListOption.ImpSupport,
+                    10 => RoleListOption.NeutRandom,
+                    11 => RoleListOption.NeutBenign,
+                    12 => RoleListOption.NeutEvil,
+                    13 => RoleListOption.NeutKilling,
+                    14 => RoleListOption.NeutOutlier,
+                    _ => (RoleListOption)(-1)
+                };
+            }
+        }
+        else if (roleList.CurrentRoleDistribution() is RoleDistribution.MinMaxList)
+        {
+            bucket = slotIndex switch
+            {
+                0 => RoleListOption.NeutBenign,
+                1 => RoleListOption.NeutEvil,
+                2 => RoleListOption.NeutKilling,
+                3 => RoleListOption.NeutOutlier,
+                _ => (RoleListOption)(-1)
+            };
+        }
+        else
+        {
+            bucket = slotIndex >= HudManagerPatches.DisplayedRoleListSlots || slotIndex >= roleList.Slots.Count
+                     ? (RoleListOption)(-1)
+                     : roleList.Slots[slotIndex];
+        }
 
         if ((int)bucket < 0) return;
         if (!BucketTooltipData.TryGet(bucket, out var info)) return;
@@ -284,6 +400,7 @@ public sealed class RoleListHoverComponent(nint cppPtr) : MonoBehaviour(cppPtr)
     private void RestoreRoleListText()
     {
         HudManagerPatches.IsHoveringRoleList = false;
+        _hoveredLinkId = string.Empty;
 
         if (_originalText != string.Empty && TextTarget != null)
         {

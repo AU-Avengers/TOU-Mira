@@ -1,6 +1,5 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Options.Modifiers;
 using TownOfUs.Roles.Crewmate;
 using UnityEngine;
@@ -9,8 +8,12 @@ namespace TownOfUs.Modifiers.Game.Universal;
 
 public sealed class SleuthModifier : UniversalGameModifier, IWikiDiscoverable
 {
-    public override string LocaleKey => "Sleuth";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Sleuth,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Sleuth,
+            "TouMira.Modifier.Universal.Sleuth", 1.45f));
+    public override string IdPart => "Sleuth";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.Sleuth;
 
     public override ModifierFaction FactionType => ModifierFaction.UniversalPassive;
@@ -19,24 +22,24 @@ public sealed class SleuthModifier : UniversalGameModifier, IWikiDiscoverable
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     public List<CustomButtonWikiDescription> Abilities { get; } = [];
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.SleuthChance;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.SleuthChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.SleuthAmount;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.SleuthAmount;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)
@@ -46,10 +49,9 @@ public sealed class SleuthModifier : UniversalGameModifier, IWikiDiscoverable
 
     public static bool SleuthVisibilityFlag(PlayerControl player)
     {
-        if (PlayerControl.LocalPlayer.HasModifier<SleuthModifier>())
+        if (PlayerControl.LocalPlayer.TryGetModifier<SleuthModifier>(out var sleuth))
         {
-            var mod = PlayerControl.LocalPlayer.GetModifier<SleuthModifier>()!;
-            return mod.Reported.Contains(player.PlayerId);
+            return sleuth.Reported.Contains(player.PlayerId);
         }
 
         return false;

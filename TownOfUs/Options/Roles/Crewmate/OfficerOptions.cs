@@ -6,9 +6,9 @@ using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Options.Roles.Crewmate;
 
-public sealed class OfficerOptions : AbstractOptionGroup<OfficerRole>, IWikiOptionsSummaryProvider
+public sealed class OfficerOptions : AbstractRoleOptionGroup<OfficerRole>, IWikiOptionsSummaryProvider
 {
-    public override string GroupName => TouLocale.Get("TouRoleOfficer", "Officer");
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Officer", "Officer");
 
     public ModdedNumberOption ShootCooldown { get; set; } = new("TouOptionOfficerShootCooldown", 5f, 2.5f, 30f, 2.5f,
         MiraNumberSuffixes.Seconds);
@@ -26,13 +26,13 @@ public sealed class OfficerOptions : AbstractOptionGroup<OfficerRole>, IWikiOpti
     public ModdedToggleOption CrewKillingAreInnocent { get; set; } =
         new("TouOptionOfficerCrewKillingAreInnocent", false)
         {
-            Visible = () => OptionGroupSingleton<OfficerOptions>.Instance.CanOnlyShootActiveKillers.Value
+            Visible = () => OptionGroupSingleton<OfficerOptions>.Instance.CanOnlyShootActiveKillers
         };
 
     public ModdedToggleOption NonKillingNeutralsAreInnocent { get; set; } =
         new("TouOptionOfficerNonKillingNeutralsAreInnocent", false)
         {
-            Visible = () => !OptionGroupSingleton<OfficerOptions>.Instance.CanOnlyShootActiveKillers.Value
+            Visible = () => !OptionGroupSingleton<OfficerOptions>.Instance.CanOnlyShootActiveKillers
         };
 
     public ModdedNumberOption MaxBulletsTotal { get; set; } = new("TouOptionOfficerMaxBulletsTotal", 9f, 3f, 15f, 1f,
@@ -55,10 +55,10 @@ public sealed class OfficerOptions : AbstractOptionGroup<OfficerRole>, IWikiOpti
 
     public IEnumerable<string> GetWikiOptionSummaryLines()
     {
-        var bullets = TouLocale.GetParsed("TouOptionOfficerBulletsSummary");
-        var maxBullets = (int)MaxBulletsTotal.Value;
-        var activeBullets = (int)MaxBulletsAtOnce.Value;
-        var cooldowns = TouLocale.GetParsed("TouOptionOfficerCooldownSummary");
+        var bullets = MiraLocaleManager.Get("TouOptionOfficerBulletsSummary");
+        int maxBullets = MaxBulletsTotal;
+        int activeBullets = MaxBulletsAtOnce;
+        var cooldowns = MiraLocaleManager.Get("TouOptionOfficerCooldownSummary");
         var shootCd = ShootCooldown.Value;
         var loadCd = LoadCooldown.Value;
 

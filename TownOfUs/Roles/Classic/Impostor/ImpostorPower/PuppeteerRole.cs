@@ -1,4 +1,6 @@
-﻿using Il2CppInterop.Runtime.Attributes;
+﻿using System.Collections;
+using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
@@ -6,14 +8,15 @@ using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Networking.Attributes;
-using Reactor.Utilities.Extensions;
+using Reactor.Utilities;
+using TownOfUs.Events.Impostor;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Modules.ControlSystem;
 using TownOfUs.Options.Roles.Impostor;
 using TownOfUs.Patches.ControlSystem;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace TownOfUs.Roles.Impostor;
 
@@ -30,14 +33,11 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     private LobbyNotificationMessage? controllerNotification;
 
     public DoomableType DoomHintType => DoomableType.Trickster;
-    public string LocaleKey => "Puppeteer";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Puppeteer";
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     public Color RoleColor => TownOfUsColors.Impostor;
@@ -46,6 +46,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Puppeteer, "TouMira.Role.Impostor.Puppeteer", 1.45f),
         UseVanillaKillButton = false,
         Icon = TouRoleIcons.Puppeteer,
         OptionsScreenshot = TouBanners.ImpostorRoleBanner,
@@ -54,10 +55,11 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     };
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities =>
+    public List<AdvancedWikiAbilityDescription> WikiAbilities =>
     [
-        new(TouLocale.GetParsed($"TouRole{LocaleKey}Control", "Control"),
-            TouLocale.GetParsed($"TouRole{LocaleKey}ControlWikiDescription"),
+        new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Control", "Control"),
+            MiraLocaleManager.Get("MiraApi.AbilityType.Menu"),
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Control.WikiDescription"),
             TouImpAssets.ControlSprite),
     ];
 
@@ -65,6 +67,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     {
         RoleBehaviourStubs.Initialize(this, player);
         ClearControlLocal();
+        PuppeteerEvents.CanPuppeteerMove = true;
     }
 
     public override void Deinitialize(PlayerControl targetPlayer)
@@ -72,6 +75,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
         ClearControlLocal();
+        PuppeteerEvents.CanPuppeteerMove = true;
     }
 
     public override void OnMeetingStart()
@@ -80,7 +84,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
 
         if (Player.AmOwner && Controlled != null)
         {
-            RpcPuppeteerEndControl(PlayerControl.LocalPlayer, Controlled);
+            RpcPuppeteerEndControl(PlayerControl.LocalPlayer, Controlled, Controlled.transform.position);
         }
     }
 
@@ -94,7 +98,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
             return;
         }
 
-        RpcPuppeteerEndControl(PlayerControl.LocalPlayer, Controlled);
+        RpcPuppeteerEndControl(PlayerControl.LocalPlayer, Controlled, Controlled.transform.position);
     }
 
     public void FixedUpdate()
@@ -111,7 +115,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
 
         if (Controlled.Data == null || Controlled.HasDied() || Controlled.Data.Disconnected || Player.HasDied())
         {
-            RpcPuppeteerEndControl(PlayerControl.LocalPlayer, Controlled);
+            RpcPuppeteerEndControl(PlayerControl.LocalPlayer, Controlled, Controlled.transform.position);
             return;
         }
 
@@ -127,7 +131,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
 
             if (ControlTimer <= 0f && Controlled != null)
             {
-                RpcPuppeteerEndControl(PlayerControl.LocalPlayer, Controlled);
+                RpcPuppeteerEndControl(PlayerControl.LocalPlayer, Controlled, Controlled.transform.position);
             }
         }
     }
@@ -149,11 +153,12 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
 
         if (controllerNotification == null)
         {
-            var controllerText = TouLocale.GetParsed("TouRolePuppeteerControlNotif", $"You are controlling {Controlled.Data.PlayerName}!");
+            var controllerText = MiraLocaleManager.Get("TownOfUsMira.Role.PuppeteerControlNotifSelf");
             controllerNotification = Helpers.CreateAndShowNotification(
                 $"<b>{TownOfUsColors.Impostor.ToTextColor()}{controllerText.Replace("<player>", Controlled.Data.PlayerName)}</color></b>",
-                Color.white, new Vector3(0f, 2f, -20f), spr: TouRoleIcons.Puppeteer.LoadAsset());
-            controllerNotification?.AdjustNotification();
+                Color.white, new Vector3(0f, 2f, -20f), spr: TouRoleIcons.Puppeteer);
+            controllerNotification.AdjustNotification();
+            controllerNotification.alphaTimer = OptionGroupSingleton<PuppeteerOptions>.Instance.ControlDuration.Value;
         }
     }
 
@@ -161,7 +166,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     {
         if (controllerNotification != null && controllerNotification.gameObject != null)
         {
-            controllerNotification.gameObject.Destroy();
+            controllerNotification.gameObject.DeepDestroy();
             controllerNotification = null;
         }
     }
@@ -180,18 +185,27 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
             return;
         }
 
-        if (target == null || target.Data == null || target.HasDied())
+        if (target?.Data == null || target.HasDied())
         {
             return;
         }
 
-        if (target.IsInTargetingAnimState())
+        Coroutines.Start(role.CoFinishControl(target));
+    }
+
+    [HideFromIl2Cpp]
+    public IEnumerator CoFinishControl(PlayerControl target)
+    {
+        var puppeteer = Player;
+        while (target.IsInTargetingAnimState())
         {
-            return;
+            yield return null;
         }
 
-        role.Controlled = target;
-        role.ControlTimer = OptionGroupSingleton<PuppeteerOptions>.Instance.ControlDuration.Value;
+        Controlled = target;
+        ControlTimer = OptionGroupSingleton<PuppeteerOptions>.Instance.ControlDuration.Value;
+
+        new TouAbilityEvent(AbilityType.PuppeteerControl, puppeteer, target).InvokeEvent();
 
         PuppeteerControlState.SetControl(target.PlayerId, puppeteer.PlayerId);
         if (!target.HasModifier<PuppeteerControlModifier>())
@@ -203,6 +217,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
         {
             target.MyPhysics.ExitAllVents();
         }
+        target.MyPhysics.ResetMoveState();
 
         if (target.AmOwner)
         {
@@ -230,17 +245,17 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
 
         if (puppeteer.AmOwner)
         {
-            CustomButtonSingleton<TownOfUs.Buttons.Impostor.PuppeteerControlButton>.Instance.SetActive(true, role);
-            role.CreateNotification();
+            CustomButtonSingleton<Buttons.Impostor.PuppeteerControlButton>.Instance.SetActive(true, this);
+            CreateNotification();
         }
-        else if (target.AmOwner && OptionGroupSingleton<PuppeteerOptions>.Instance.VictimSeesControlDirection.Value > 0)
+        else if (target.AmOwner && OptionGroupSingleton<PuppeteerOptions>.Instance.VictimSeesControlDirection > 0)
         {
-            puppeteer.AddModifier<PuppeteerHintArrowModifier>(PlayerControl.LocalPlayer);
+            puppeteer.AddModifier<PuppeteerHintArrowModifier>(target);
         }
     }
 
     [MethodRpc((uint)TownOfUsRpc.PuppeteerEndControl)]
-    public static void RpcPuppeteerEndControl(PlayerControl puppeteer, PlayerControl target)
+    public static void RpcPuppeteerEndControl(PlayerControl puppeteer, PlayerControl target, Vector2 finalPos)
     {
         if (LobbyBehaviour.Instance)
         {
@@ -255,27 +270,21 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
         if (target != null)
         {
             PuppeteerControlState.ClearControl(target.PlayerId);
-            if (target.TryGetModifier<PuppeteerControlModifier>(out var mod))
-            {
-                target.RemoveModifier(mod);
-            }
+            target.TryRemoveModifier<PuppeteerControlModifier>();
 
             if (target.MyPhysics != null)
             {
-                if (target.MyPhysics.body != null)
-                {
-                    target.MyPhysics.body.velocity = Vector2.zero;
-                }
+                target.MyPhysics.body?.velocity = Vector2.zero;
                 target.MyPhysics.SetNormalizedVelocity(Vector2.zero);
+                target.MyPhysics.ResetMoveState();
             }
 
-            var finalPos = (Vector2)target.transform.position;
             if (target.NetTransform != null)
             {
                 try
                 {
                     NetTransformBacklogUtils.FlushBacklog(target);
-                    
+
                     if (target.AmOwner)
                     {
                         target.NetTransform.SnapTo(finalPos);
@@ -322,7 +331,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
 
             if (puppeteer.AmOwner)
             {
-                var btn = CustomButtonSingleton<TownOfUs.Buttons.Impostor.PuppeteerControlButton>.Instance;
+                var btn = CustomButtonSingleton<Buttons.Impostor.PuppeteerControlButton>.Instance;
                 btn.ResetCooldownAndOrEffect();
             }
         }
@@ -338,18 +347,18 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
             MiscUtils.RunAnticheatWarning(puppeteer);
             return;
         }
-        if (puppeteer.Data.Role is not PuppeteerRole role)
+        if (puppeteer.Data.Role is not PuppeteerRole { Controlled: { } puppet })
         {
             Error("RpcPuppeteerTriggerInteraction - Invalid puppeteer");
             return;
         }
 
-        if (controlled == null || controlled.Data == null || controlled.HasDied())
+        if (controlled?.Data == null || controlled.HasDied())
         {
             return;
         }
 
-        if (role.Controlled != controlled || !PuppeteerControlState.IsControlled(controlled.PlayerId, out _))
+        if (puppet != controlled || !PuppeteerControlState.IsControlled(controlled.PlayerId, out _))
         {
             return;
         }
@@ -374,8 +383,8 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
         IUsable? closestInteractable = null;
 
         var cached = ControlledPlayerInteractionPatches.GetCachedInteractables();
-        var interactablesToCheck = cached != null && cached.Count > 0 
-            ? cached 
+        var interactablesToCheck = cached != null && cached.Count > 0
+            ? cached
             : GetInteractablesList();
 
         const float maxCheckDistance = 5f;
@@ -400,8 +409,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
                 continue;
             }
 
-            bool canUse;
-            usable.CanUse(player.Data, out canUse, out _);
+            usable.CanUse(player.Data, out bool canUse, out _);
             if (!canUse)
             {
                 continue;
@@ -420,7 +428,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     private static List<IUsable> GetInteractablesList()
     {
         var result = new List<IUsable>();
-        var allUsables = UnityEngine.Object.FindObjectsOfType<MonoBehaviour>();
+        var allUsables = FindObjectsOfType<MonoBehaviour>();
         foreach (var obj in allUsables)
         {
             if (obj.TryCast<IUsable>() is { } usable && usable.TryCast<Vent>() == null)
@@ -471,7 +479,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
             if (player.AmOwner)
             {
                 player.NetTransform.Halt();
-                var minigame = Object.Instantiate(doorConsole.MinigamePrefab, Camera.main.transform);
+                var minigame = Instantiate(doorConsole.MinigamePrefab, Camera.main.transform);
                 minigame.transform.localPosition = new Vector3(0f, 0f, -50f);
 
                 try

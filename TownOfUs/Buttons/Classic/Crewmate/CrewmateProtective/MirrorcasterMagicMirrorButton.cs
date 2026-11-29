@@ -1,9 +1,7 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities.Extensions;
-using TownOfUs.Modules;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Roles.Crewmate;
 using UnityEngine;
@@ -13,7 +11,7 @@ namespace TownOfUs.Buttons.Crewmate;
 
 public sealed class MirrorcasterMagicMirrorButton : TownOfUsRoleButton<MirrorcasterRole>, IAftermathableButton
 {
-    public override string Name => TouLocale.GetParsed("TouRoleMirrorcasterMagicMirror", "Magic Mirror");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.MirrorcasterMagicMirror", "Magic Mirror");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Mirrorcaster;
 
@@ -46,7 +44,7 @@ public sealed class MirrorcasterMagicMirrorButton : TownOfUsRoleButton<Mirrorcas
 
     public void AftermathHandler()
     {
-        var player = PlayerControl.AllPlayerControls.ToArray().Where(plr => !plr.HasDied()).Random();
+        var player = PlayerControl.AllPlayerControls.Where(plr => !plr.HasDied()).Random();
         if (player == null)
         {
             return;
@@ -55,7 +53,7 @@ public sealed class MirrorcasterMagicMirrorButton : TownOfUsRoleButton<Mirrorcas
         MirrorcasterRole.RpcMagicMirror(PlayerControl.LocalPlayer, player);
         EffectActive = true;
         Timer = EffectDuration;
-        OverrideName(TouLocale.Get("TouRoleMirrorcasterMagicMirrorProtecting", "Protecting"));
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.MirrorcasterMagicMirrorProtecting", "Protecting"));
         TargetWasValid = true;
     }
 
@@ -67,14 +65,14 @@ public sealed class MirrorcasterMagicMirrorButton : TownOfUsRoleButton<Mirrorcas
         }*/
 
         var playerMenu = CustomPlayerMenu.Create();
-        playerMenu.transform.FindChild("PhoneUI").GetChild(0).GetComponent<SpriteRenderer>().material =
+        playerMenu.PhoneUI.GetChild(0).GetComponent<SpriteRenderer>().material =
             PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
-        playerMenu.transform.FindChild("PhoneUI").GetChild(1).GetComponent<SpriteRenderer>().material =
+        playerMenu.PhoneUI.GetChild(1).GetComponent<SpriteRenderer>().material =
             PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
         playerMenu.Begin(
             plr => (!plr.HasDied() ||
                     Object.FindObjectsOfType<DeadBody>().FirstOrDefault(x => x.ParentId == plr.PlayerId) ||
-                    FakePlayer.FakePlayers.FirstOrDefault(x => x?.body?.name == $"Fake {plr.gameObject.name}")
+                    MiscUtils.GetFakePlayer(plr)
                         ?.body) && !plr.AmOwner,
             plr =>
             {
@@ -86,7 +84,7 @@ public sealed class MirrorcasterMagicMirrorButton : TownOfUsRoleButton<Mirrorcas
 
                     EffectActive = true;
                     Timer = EffectDuration;
-                    OverrideName(TouLocale.Get("TouRoleMirrorcasterMagicMirrorProtecting", "Protecting"));
+                    OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.MirrorcasterMagicMirrorProtecting", "Protecting"));
                     TargetWasValid = !plr.HasDied();
                 }
                 else
@@ -114,7 +112,7 @@ public sealed class MirrorcasterMagicMirrorButton : TownOfUsRoleButton<Mirrorcas
         }
         else
         {
-            text = TouLocale.GetParsed("TouRoleMirrorcasterAlreadyDiedNotif");
+            text = MiraLocaleManager.Get("TownOfUsMira.Role.MirrorcasterAlreadyDiedNotif");
         }
 
         // Incase the player changed roles
@@ -122,11 +120,11 @@ public sealed class MirrorcasterMagicMirrorButton : TownOfUsRoleButton<Mirrorcas
         {
             if (Role.Protected != null && Role.Protected.HasDied())
             {
-                text = TouLocale.GetParsed("TouRoleMirrorcasterTargetDiedNotif");
+                text = MiraLocaleManager.Get("TownOfUsMira.Role.MirrorcasterTargetDiedNotif");
             }
             else if (Role.Protected != null && !Role.Protected.HasDied())
             {
-                text = TouLocale.GetParsed("TouRoleMirrorcasterTargetDidNotDieNotif");
+                text = MiraLocaleManager.Get("TownOfUsMira.Role.MirrorcasterTargetDidNotDieNotif");
             }
 
             if (text.Contains("<player>") && Role.Protected != null)
@@ -137,13 +135,13 @@ public sealed class MirrorcasterMagicMirrorButton : TownOfUsRoleButton<Mirrorcas
             if (text != string.Empty && !MeetingHud.Instance)
             {
                 var notif1 = Helpers.CreateAndShowNotification(text,
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Mirrorcaster.LoadAsset());
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Mirrorcaster);
                 notif1.AdjustNotification();
             }
             MirrorcasterRole.RpcClearMagicMirror(PlayerControl.LocalPlayer);
         }
 
         TargetWasValid = false;
-        OverrideName(TouLocale.Get("TouRoleMirrorcasterMagicMirror", "Magic Mirror"));
+        OverrideName(MiraLocaleManager.Get("TownOfUsMira.Role.MirrorcasterMagicMirror", "Magic Mirror"));
     }
 }

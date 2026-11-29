@@ -24,19 +24,20 @@ public sealed class JailedModifier(byte jailorId) : BaseModifier
     public override void OnActivate()
     {
         base.OnActivate();
-        var jailor = PlayerControl.AllPlayerControls.ToArray().FirstOrDefault(x => x.PlayerId == JailorId);
+        var jailor = PlayerControl.AllPlayerControls.FirstOrDefault(x => x.PlayerId == JailorId);
         var touAbilityEvent = new TouAbilityEvent(AbilityType.JailorJail, jailor!, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
     }
 
     public override void OnMeetingStart()
     {
         Clear();
+        var meeting = MeetingHud.Instance;
         if (GameData.Instance.GetPlayerById(JailorId).Object.HasDied() ||
             GameData.Instance.GetPlayerById(JailorId).Object.Data.Role is not JailorRole || Player.HasDied() ||
-            !MeetingHud.Instance)
+            meeting == null)
         {
-            ModifierComponent!.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 
@@ -47,27 +48,28 @@ public sealed class JailedModifier(byte jailorId) : BaseModifier
 
         if (Player.AmOwner)
         {
-            var title = $"<color=#{TownOfUsColors.Jailor.ToHtmlStringRGBA()}>Jailee Feedback</color>";
-            var text =
-                "You are jailed, convince the Jailor that you are Crew to avoid being executed in the chatbox above the user report button.";
+            var title =
+                $"<color=#{TownOfUsColors.Jailor.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Modifier.JailedFeedbackTitle")}</color>";
+
+            var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.JailedNonCrewFeedback");
+
             if (PlayerControl.LocalPlayer.Is(ModdedRoleTeams.Crewmate))
             {
-                text =
-                    "You are jailed, provide relevant information to the Jailor to prove you are Crew in the chatbox above the user report button.";
+                text = MiraLocaleManager.Get("TownOfUsMira.Modifier.JailedCrewFeedback");
             }
 
             MiscUtils.AddFakeChat(PlayerControl.LocalPlayer.Data, title, text, false, true);
 
             var notif1 = Helpers.CreateAndShowNotification(
                 $"<b>{TownOfUsColors.Jailor.ToTextColor()}{text}</color></b>", Color.white,
-                new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Jailor.LoadAsset());
+                new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Jailor);
 
             notif1.AdjustNotification();
         }
 
-        foreach (var voteArea in MeetingHud.Instance.playerStates)
+        foreach (var voteArea in meeting.playerStates)
         {
-            if (Player.PlayerId == voteArea.TargetPlayerId)
+            if (Player.PlayerId == voteArea.PlayerId)
             {
                 GenCell(voteArea);
             }
@@ -90,13 +92,13 @@ public sealed class JailedModifier(byte jailorId) : BaseModifier
         var jailCellObj = Object.Instantiate(confirmButton, voteArea.transform);
 
         var cellRenderer = jailCellObj.GetComponent<SpriteRenderer>();
-        cellRenderer.sprite = TouAssets.InJailSprite.LoadAsset();
+        cellRenderer.sprite = TouAssets.InJailSprite;
 
         jailCellObj.transform.localPosition = new Vector3(-0.95f, 0f, -2f);
         jailCellObj.transform.localScale = new Vector3(0.6f, 0.6f, 0.6f);
         jailCellObj.layer = 5;
         jailCellObj.transform.parent = parent;
-        jailCellObj.transform.GetChild(0).gameObject.Destroy();
+        jailCellObj.transform.GetChild(0).gameObject.DeepDestroy();
 
         var passive = jailCellObj.GetComponent<PassiveButton>();
         passive.OnClick = new Button.ButtonClickedEvent();
@@ -106,6 +108,6 @@ public sealed class JailedModifier(byte jailorId) : BaseModifier
 
     public override void OnDeath(DeathReason reason)
     {
-        ModifierComponent!.RemoveModifier(this);
+        RemoveSelf();
     }
 }

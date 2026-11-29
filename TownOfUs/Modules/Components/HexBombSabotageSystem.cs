@@ -2,8 +2,7 @@ using Hazel;
 using Il2CppInterop.Runtime.Injection;
 using MiraAPI.Roles;
 using Reactor.Utilities.Attributes;
-using TownOfUs.Events;
-using TownOfUs.Modifiers;
+using TownOfUs.Achievements;
 using TownOfUs.Roles.Impostor;
 
 namespace TownOfUs.Modules.Components;
@@ -12,6 +11,7 @@ namespace TownOfUs.Modules.Components;
 public sealed class HexBombSabotageSystem(nint cppPtr) : Il2CppSystem.Object(cppPtr)
 {
     public const byte SabotageId = 150;
+    public const SystemTypes SystemType = (SystemTypes)SabotageId;
     public readonly float duration;
 
     public bool IsActive => (TimeRemaining > 0 || Stage == HexBombStage.Finished);
@@ -29,6 +29,18 @@ public sealed class HexBombSabotageSystem(nint cppPtr) : Il2CppSystem.Object(cpp
         this.duration = duration;
     }
 
+    internal void DecreaseTimer(float time)
+    {
+        TimeRemaining -= time;
+        _dirtyTimer += time;
+
+        if (_dirtyTimer > 2f)
+        {
+            _dirtyTimer = 0f;
+            IsDirty = true;
+        }
+    }
+
     public static HexBombSabotageSystem Instance { get; private set; }
     public void Deteriorate(float deltaTime)
     {
@@ -44,11 +56,6 @@ public sealed class HexBombSabotageSystem(nint cppPtr) : Il2CppSystem.Object(cpp
             return;
         }
 
-        if (InMeeting)
-        {
-            return;
-        }
-
         if (!PlayerTask.PlayerHasTaskOfType<HexBombSabotageTask>(PlayerControl.LocalPlayer))
         {
             PlayerControl.LocalPlayer.AddSystemTask((SystemTypes)SabotageId);
@@ -58,14 +65,7 @@ public sealed class HexBombSabotageSystem(nint cppPtr) : Il2CppSystem.Object(cpp
 
         if (!InMeeting)
         {
-            TimeRemaining -= deltaTime;
-            _dirtyTimer += deltaTime;
-            
-            if (_dirtyTimer > 2f)
-            {
-                _dirtyTimer = 0f;
-                IsDirty = true;
-            }
+            DecreaseTimer(deltaTime);
         }
 
         if (TimeRemaining <= 0)
@@ -83,12 +83,13 @@ public sealed class HexBombSabotageSystem(nint cppPtr) : Il2CppSystem.Object(cpp
                 var spellslinger = CustomRoleUtils.GetActiveRolesOfType<SpellslingerRole>().FirstOrDefault();
                 if (spellslinger != null)
                 {
-                    foreach (var player in PlayerControl.AllPlayerControls.ToArray()
-                                 .Where(x => !x.HasDied() && !x.IsImpostorAligned()))
+                    TouAchievementEvents.OnHexBombComplete(spellslinger.Player);
+                    foreach (var player in PlayerControl.AllPlayerControls.Where(x => !x.HasDied() && !x.IsImpostorAligned()))
                     {
-                        DeathHandlerModifier.UpdateDeathHandlerImmediate(player, TouLocale.Get("DiedToSpellslingerHexBomb"), DeathEventHandlers.CurrentRound, DeathHandlerOverride.SetTrue,
-                            TouLocale.GetParsed("DiedByStringBasic").Replace("<player>", spellslinger.Player.Data.PlayerName),
-                            lockInfo: DeathHandlerOverride.SetTrue);
+                        GameHistory.UpdatePlayerDeathData(player, MiraLocaleManager.Get("DiedToSpellslingerHexBomb"), 0, HudManagerHelper.Instance.CurrentRound,
+                            DeathHandlerOverride.SetTrue,
+                            MiraLocaleManager.Get("DiedByStringBasic").Replace("<player>", spellslinger.Player.Data.PlayerName),
+                            lockInfo: DeathHandlerOverride.SetTrue, playerState: StoredPlayerState.Dead);
                     }
                 }
                 TimeRemaining = 7f;
@@ -113,7 +114,7 @@ public sealed class HexBombSabotageSystem(nint cppPtr) : Il2CppSystem.Object(cpp
                 BombFinished = true;
             }
         }
-        else if (Stage == HexBombStage.Countdown && !CustomRoleUtils.GetActiveRolesOfType<SpellslingerRole>().HasAny())
+        else if (Stage == HexBombStage.Countdown && !CustomRoleUtils.GetActiveRolesOfType<SpellslingerRole>().Any())
         {
             Stage = HexBombStage.SpellslingerDead;
             TimeRemaining = 3f;
@@ -144,9 +145,9 @@ public sealed class HexBombSabotageSystem(nint cppPtr) : Il2CppSystem.Object(cpp
     }
 
     public void MarkClean()
-	{
-		IsDirty = false;
-	}
+    {
+        IsDirty = false;
+    }
 }
 
 public enum HexBombStage

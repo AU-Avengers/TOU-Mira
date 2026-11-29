@@ -6,10 +6,11 @@ using TownOfUs.Modifiers;
 
 namespace TownOfUs.Events.Misc;
 
+[RegisterEventContainer]
 public static class ScatterEvents
 {
     [RegisterEvent]
-    public static void RoundStartHandler(RoundStartEvent @event)
+    public static void RoundStartHandler(RoundStartEvent _)
     {
         //Error($"ScatterEvents - RoundStartHandler");
 

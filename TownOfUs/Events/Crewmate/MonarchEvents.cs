@@ -15,10 +15,10 @@ using UnityEngine;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class MonarchEvents
 {
     [RegisterEvent]
-    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
     public static void OnKnightKilled(AfterMurderEvent @event)
     {
         var deadPlayer = @event.Target;
@@ -30,17 +30,16 @@ public static class MonarchEvents
             return;
 
         var monarch = PlayerControl.AllPlayerControls
-            .ToArray()
             .FirstOrDefault(p => !p.HasDied() && p.Data.Role is MonarchRole);
 
         if (monarch == null || !monarch.AmOwner)
             return;
 
         var notif = Helpers.CreateAndShowNotification(
-            $"<b>{TouLocale.GetParsed("TouRoleMonarchKnightFallenFeedback").Replace("<player>", deadPlayer.Data.PlayerName)}</b>",
+            $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.MonarchKnightFallenFeedback").Replace("<player>", deadPlayer.Data.PlayerName)}</b>",
             Color.white,
             new Vector3(0f, 1f, -20f),
-            spr: TouRoleIcons.Monarch.LoadAsset());
+            spr: TouRoleIcons.Monarch);
 
         notif.Text.SetOutlineThickness(0.4f);
     }
@@ -51,26 +50,18 @@ public static class MonarchEvents
         var button = @event.Button as CustomActionButton<PlayerControl>;
         var target = button?.Target;
 
-        if (target == null || button == null || !button.CanClick())
+        if (target == null || button == null || button is not IKillButton || !button.CanClick())
             return;
 
-        CheckForMonarchImmunity(@event, target);
-    }
-
-    [RegisterEvent]
-    public static void MiraButtonCancelledEventHandler(MiraButtonCancelledEvent @event)
-    {
-        var source = PlayerControl.LocalPlayer;
-        var button = @event.Button as CustomActionButton<PlayerControl>;
-        var target = button?.Target;
-
-        if (target == null || button is not IKillButton)
+        if (PlayerControl.LocalPlayer == target || @event is ExtendedMiraButtonClickEvent { IgnoreDefense: true })
+        {
             return;
+        }
 
-        if (!CheckForMonarchImmunity(null, target))
-            return;
-
-        ResetButtonTimer(source, button);
+        if (CheckForMonarchImmunity(@event, target))
+        {
+            ResetButtonTimer(PlayerControl.LocalPlayer, button);
+        }
     }
 
     [RegisterEvent]
@@ -79,6 +70,10 @@ public static class MonarchEvents
         var source = @event.Source;
         var target = @event.Target;
 
+        if (source == target || @event.IgnoreDefense)
+        {
+            return;
+        }
         if (CheckForMonarchImmunity(@event, target))
         {
             ResetButtonTimer(source);
@@ -101,7 +96,7 @@ public static class MonarchEvents
         var knightedAlive = Helpers.GetAlivePlayers()
             .Any(p =>
                 p.HasModifier<KnightedModifier>() &&
-                (p.IsCrewmate() || (allowEvilKnights && (p.IsImpostor() || p.IsNeutral())))
+                (allowEvilKnights || p.IsCrewmate())
             );
 
         if (!knightedAlive)

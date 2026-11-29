@@ -1,5 +1,7 @@
 ﻿using System.Text;
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.Events;
+using MiraAPI.Colors;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
@@ -9,6 +11,7 @@ using Reactor.Networking.Attributes;
 using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Buttons.Crewmate;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modules;
 using TownOfUs.Options;
@@ -17,12 +20,14 @@ using UnityEngine;
 
 namespace TownOfUs.Roles.Crewmate;
 
-public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable
+public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, IBodyReportChat
 {
     private MeetingMenu meetingMenu;
     public override bool IsAffectedByComms => false;
 
     [HideFromIl2Cpp] public PlayerControl? Shielded { get; set; }
+    public bool IsProtecting { get; set; }
+    public bool ProtectedAttackedThisRound { get; set; }
 
     public void FixedUpdate()
     {
@@ -31,36 +36,35 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
             return;
         }
 
-        if (Shielded != null && Shielded.HasDied())
+        var dced = IsProtecting && Shielded == null;
+        if (Shielded != null && Shielded.HasDied() || dced)
         {
-            Clear();
+            Clear(dced);
         }
     }
 
     public DoomableType DoomHintType => DoomableType.Protective;
-    public string LocaleKey => "Medic";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Medic";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Shield", "Shield"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}ShieldWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Shield", "Shield"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Shield.WikiDescription"),
                     TouCrewAssets.MedicSprite)
-            };
+            ];
         }
     }
 
@@ -70,6 +74,7 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Medic, "TouMira.Role.Crewmate.Medic", 1.45f),
         IntroSound = TouAudio.ScientistIntroSound,
         OptionsScreenshot = TouBanners.MedicRoleBanner,
         Icon = TouRoleIcons.Medic
@@ -88,12 +93,12 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
         return stringB;
     }
 
-    public static string ProtectionString = TouLocale.GetParsed("TouRoleMedicTabProtecting");
+    public static string ProtectionString = MiraLocaleManager.Get("TownOfUsMira.Role.MedicTabProtecting");
 
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        ProtectionString = TouLocale.GetParsed("TouRoleMedicTabProtecting");
+        ProtectionString = MiraLocaleManager.Get("TownOfUsMira.Role.MedicTabProtecting");
 
         if (Player.AmOwner)
         {
@@ -103,22 +108,27 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
                 MeetingAbilityType.Click,
                 TouAssets.LighterSprite,
                 null!,
-                voteArea => { return Player.Data.IsDead || voteArea!.AmDead; },
+                IsExempt,
                 hoverColor: Color.white)
             {
                 Position = new Vector3(1.1f, -0.18f, -3f)
             };
         }
     }
+    public static bool IsExempt(PlayerVoteArea voteArea)
+    {
+        return false;
+    }
 
     public override void OnMeetingStart()
     {
         RoleBehaviourStubs.OnMeetingStart(this);
 
-        if (Player.AmOwner)
+        var meeting = MeetingHud.Instance;
+        if (Player.AmOwner && meeting != null)
         {
-            meetingMenu.GenButtons(MeetingHud.Instance,
-                Player.AmOwner && !Player.HasDied() && !Player.HasModifier<JailedModifier>());
+            meetingMenu.GenButtons(meeting,
+                true);
 
             foreach (var button in meetingMenu.Buttons)
             {
@@ -136,7 +146,7 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
                     continue;
                 }
 
-                var colorType = GetColorTypeForPlayer(player);
+                var colorType = GetColorTypeForPlayer(player.Data.DefaultOutfit.ColorId);
 
                 var renderer = button.Value.GetComponent<SpriteRenderer>();
 
@@ -147,8 +157,8 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
 
                 renderer.sprite = colorType switch
                 {
-                    "lighter" => TouAssets.LighterSprite.LoadAsset(),
-                    _ => TouAssets.DarkerSprite.LoadAsset()
+                    "lighter" => TouAssets.LighterSprite,
+                    _ => TouAssets.DarkerSprite
                 };
             }
         }
@@ -164,8 +174,19 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
         }
     }
 
-    public void Clear()
+    public void Clear(bool playerLeft = false)
     {
+        if (playerLeft)
+        {
+            IsProtecting = false;
+            Shielded = null;
+            if (Player.AmOwner)
+            {
+                var button = CustomButtonSingleton<MedicShieldButton>.Instance;
+                button.ResetCooldownAndOrEffect();
+                button.SetUses(button.UsesLeft + 1);
+            }
+        }
         SetShieldedPlayer(null);
     }
 
@@ -191,134 +212,65 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
 
     public void SetShieldedPlayer(PlayerControl? player)
     {
+        IsProtecting = false;
         if (Shielded?.TryGetModifier<MedicShieldModifier>(out var mod) == true)
         {
             mod.RemoveMedic(Player);
         }
         Shielded = player;
-        if (player?.TryGetModifier<MedicShieldModifier>(out var mod2) == true)
+        if (Shielded != null)
         {
-            mod2.SetNewMedic(Player);
-        }
-        else if (Shielded != null)
-        {
-            Shielded.AddModifier<MedicShieldModifier>(Player);
+            IsProtecting = true;
+            if (Shielded.TryGetModifier<MedicShieldModifier>(out var mod2))
+            {
+                mod2.SetNewMedic(Player);
+            }
+            else
+            {
+                Shielded.AddModifier<MedicShieldModifier>(Player);
+            }
         }
     }
 
-    public void Report(byte deadPlayerId)
+    public bool ReportEnabled => OptionGroupSingleton<MedicOptions>.Instance.ShowReports;
+
+    public string BodyReportTitle => $"<color=#{TownOfUsColors.Medic.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.MedicMessageTitle")}</color>";
+
+    [HideFromIl2Cpp]
+    public string ParseReport(BodyReport br)
     {
-        var areReportsEnabled = OptionGroupSingleton<MedicOptions>.Instance.ShowReports;
-
-        if (!areReportsEnabled)
+        var reportColorDuration = OptionGroupSingleton<MedicOptions>.Instance.MedicReportColorDuration;
+        var reportNameDuration = OptionGroupSingleton<MedicOptions>.Instance.MedicReportNameDuration;
+        var text = MiraLocaleManager.Get("TownOfUsMira.Role.MedicBodyError");
+        if (br.Killer != null)
         {
-            return;
+            if (br.KillAge > reportColorDuration * 1000 && reportColorDuration > 0)
+            {
+                text = MiraLocaleManager.Get("TownOfUsMira.Role.MedicBodyOld");
+            }
+            else if (br.Killer.PlayerId == br.Body?.PlayerId)
+            {
+                text = MiraLocaleManager.Get("TownOfUsMira.Role.MedicBodySuicide");
+            }
+            else if (br.KillAge < reportNameDuration * 1000)
+            {
+                text = MiraLocaleManager.Get("TownOfUsMira.Role.MedicBodyKillerName").Replace("<player>", br.Killer.Data.PlayerName);
+            }
+            else
+            {
+                var typeOfColor = GetColorTypeForPlayer(br.Killer.Data.DefaultOutfit.ColorId);
+                text = MiraLocaleManager.Get((typeOfColor == "lighter") ? "TownOfUsMira.Role.MedicBodyKillerLightColor" : "TownOfUsMira.Role.MedicBodyKillerDarkColor");
+            }
         }
 
-        var matches = GameHistory.KilledPlayers.Where(x => x.VictimId == deadPlayerId).ToArray();
+        text = text.Replace("<time>", Math.Round(br.KillAge / 1000).ToString(TownOfUsPlugin.Culture));
 
-        DeadPlayer? killer = null;
-
-        if (matches.Length > 0)
-        {
-            killer = matches[0];
-        }
-
-        if (killer == null)
-        {
-            return;
-        }
-
-        // Message($"CmdReportDeadBody");
-        var br = new BodyReport
-        {
-            Killer = MiscUtils.PlayerById(killer.KillerId),
-            Reporter = Player,
-            Body = MiscUtils.PlayerById(killer.VictimId),
-            KillAge = (float)(DateTime.UtcNow - killer.KillTime).TotalMilliseconds
-        };
-
-        var reportMsg = BodyReport.ParseMedicReport(br);
-
-        if (string.IsNullOrWhiteSpace(reportMsg))
-        {
-            return;
-        }
-
-        var title = $"<color=#{TownOfUsColors.Medic.ToHtmlStringRGBA()}>{TouLocale.Get("TouRoleMedicMessageTitle")}</color>";
-        var reported = Player;
-        if (br.Body != null)
-        {
-            reported = br.Body;
-        }
-
-        MiscUtils.AddFakeChat(reported.Data, title, reportMsg, false, true);
+        return text;
     }
 
-    public static string GetColorTypeForPlayer(PlayerControl player)
+    public static string GetColorTypeForPlayer(int colorId)
     {
-        var colors = new Dictionary<int, string>
-        {
-            { 0, "darker" }, // Red
-            { 1, "darker" }, // Blue
-            { 2, "darker" }, // Green
-            { 3, "lighter" }, // Pink
-            { 4, "lighter" }, // Orange
-            { 5, "lighter" }, // Yellow
-            { 6, "darker" }, // Black
-            { 7, "lighter" }, // White
-            { 8, "darker" }, // Purple
-            { 9, "darker" }, // Brown
-            { 10, "lighter" }, // Cyan
-            { 11, "lighter" }, // Lime
-            { 12, "darker" }, // Maroon
-            { 13, "lighter" }, // Rose
-            { 14, "lighter" }, // Banana
-            { 15, "darker" }, // Gray
-            { 16, "darker" }, // Tan
-            { 17, "lighter" }, // Coral
-
-            { 18, "darker" }, // Watermelon
-            { 19, "darker" }, // Chocolate
-            { 20, "lighter" }, // Sky Blue
-            { 21, "lighter" }, // Beige
-            { 22, "darker" }, // Magenta
-            { 23, "lighter" }, // Sea Green
-            { 24, "lighter" }, // Lilac
-            { 25, "darker" }, // Olive
-            { 26, "lighter" }, // Azure
-            { 27, "darker" }, // Plum
-            { 28, "darker" }, // Jungle
-            { 29, "lighter" }, // Mint
-            { 30, "lighter" }, // Chartreuse
-            { 31, "darker" }, // Macau
-            { 32, "lighter" }, // Tawny
-            { 33, "darker" }, // Gold
-
-            { 34, "lighter" }, // Snow
-            { 35, "lighter" }, // Turquoise
-            { 36, "lighter" }, // Nacho
-            { 37, "darker" }, // Blood
-            { 38, "darker" }, // Grass
-            { 39, "lighter" }, // Mandarin
-            { 40, "lighter" }, // Glass
-            { 41, "darker" }, // Ash
-            { 42, "darker" }, // Midnight
-            { 43, "darker" }, // Steel
-            { 44, "lighter" }, // Silver
-            { 45, "lighter" }, // Shimmer
-            { 46, "darker" }, // Crimson
-            { 47, "darker" }, // Charcoal
-            { 48, "darker" }, // Violet
-            { 49, "darker" }, // Denim
-            { 50, "lighter" }, // Cotton Candy
-
-            { 51, "lighter" } // rainbow
-        };
-
-        var typeOfColor = colors[player.Data.DefaultOutfit.ColorId];
-
-        return typeOfColor;
+        return PaletteManager.GetBrightness(colorId) is CustomColorBrightness.Darker ? "darker" : "lighter";
     }
 
     public static void DangerAnim()
@@ -328,7 +280,7 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
 
     public static void DangerAnimNonMedic()
     {
-        Coroutines.Start(MiscUtils.CoFlash(OptionGroupSingleton<GameMechanicOptions>.Instance.AnonymousShields ? TownOfUsColors.NeutralWiki :new Color(0f, 0.5f, 0f, 1f)));
+        Coroutines.Start(MiscUtils.CoFlash(OptionGroupSingleton<GameMechanicOptions>.Instance.AnonymousShields ? TownOfUsColors.NeutralWiki : new Color(0f, 0.5f, 0f, 1f)));
     }
 
     public void LobbyStart()
@@ -400,18 +352,18 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
 
         var shieldNotify = OptionGroupSingleton<MedicOptions>.Instance.WhoGetsNotification;
 
-        if (shielded.AmOwner && shieldNotify == MedicOption.Shielded)
+        if (shielded.AmOwner && shieldNotify is MedicOption.Shielded or MedicOption.ShieldedAndMedic)
         {
             DangerAnim();
         }
 
-        if (medic.AmOwner && shieldNotify == MedicOption.Medic)
+        if (medic.AmOwner && shieldNotify is MedicOption.Medic or MedicOption.ShieldedAndMedic)
         {
             DangerAnim();
         }
 
         if (source.AmOwner)
-        { 
+        {
             DangerAnimNonMedic();
         }
 
@@ -419,6 +371,10 @@ public sealed class MedicRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsRo
         {
             DangerAnimNonMedic();
         }
+
+        var touAbilityEvent = new TouAbilityEvent(AbilityType.MedicShieldProtect, !role.ProtectedAttackedThisRound ? "New Attack" : "Already Attacked", medic, shielded);
+        touAbilityEvent.InvokeEvent();
+        role.ProtectedAttackedThisRound = true;
 
         var shieldBreaks = OptionGroupSingleton<MedicOptions>.Instance.ShieldBreaks;
 

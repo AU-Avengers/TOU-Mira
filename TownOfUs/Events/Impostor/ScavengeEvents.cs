@@ -4,13 +4,13 @@ using TownOfUs.Roles.Impostor;
 
 namespace TownOfUs.Events.Impostor;
 
+[RegisterEventContainer]
 public static class ScavengerEvents
 {
     [RegisterEvent]
     public static void AfterMurderEventHandler(AfterMurderEvent @event)
     {
-        var source = @event.Source;
-        if (!source.AmOwner || source.Data.Role is not ScavengerRole scavenger)
+        if (@event.Source is not { AmOwner: true, Data.Role: ScavengerRole scavenger })
         {
             return;
         }

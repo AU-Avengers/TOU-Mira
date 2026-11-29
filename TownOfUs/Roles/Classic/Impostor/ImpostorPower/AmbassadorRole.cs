@@ -1,13 +1,14 @@
 ﻿using System.Text;
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Networking.Attributes;
-using TownOfUs.Events;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Modules;
@@ -23,29 +24,27 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
 {
     public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<VigilanteRole>());
     public DoomableType DoomHintType => DoomableType.Insight;
-    public string LocaleKey => "Ambassador";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Ambassador";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}RetrainWiki", "Retrain (Meeting)"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}RetrainWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}RetrainWiki", "Retrain (Meeting)"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.MeetingMenu"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Retrain.WikiDescription"),
                     TouAssets.RetrainCleanSprite)
-            };
+            ];
         }
     }
 
@@ -66,9 +65,11 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Ambassador, "TouMira.Role.Impostor.Ambassador", 1.45f),
         MaxRoleCount = 1,
         OptionsScreenshot = TouBanners.ImpostorRoleBanner,
-        Icon = TouRoleIcons.Ambassador
+        Icon = TouRoleIcons.Ambassador,
+        IntroSound = TouAudio.AmbassadorIntroSound
     };
 
     [HideFromIl2Cpp]
@@ -82,9 +83,9 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
         return stringB;
     }
 
-    public static string AvailableRetrainsString = TouLocale.GetParsed("TouRoleAmbassadorRetrainsAvailable");
-    public static string RetrainWaitString = TouLocale.GetParsed("TouRoleAmbassadorRetrainWaiting");
-    public static string RetrainCooldownString = TouLocale.GetParsed("TouRoleAmbassadorRetrainCooldown");
+    public static string AvailableRetrainsString = MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorRetrainsAvailable");
+    public static string RetrainWaitString = MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorRetrainWaiting");
+    public static string RetrainCooldownString = MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorRetrainCooldown");
 
     public string RetrainsString()
     {
@@ -95,15 +96,15 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
     public string RetrainCdString()
     {
         return RetrainCooldownString.Replace("<roundsLeft>", $"{RoundsCooldown}").Replace("<roundsTotal>",
-            $"{(int)OptionGroupSingleton<AmbassadorOptions>.Instance.RoundCooldown.Value}");
+            $"{(int)OptionGroupSingleton<AmbassadorOptions>.Instance.RoundCooldown}");
     }
 
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        AvailableRetrainsString = TouLocale.GetParsed("TouRoleAmbassadorRetrainsAvailable");
-        RetrainWaitString = TouLocale.GetParsed("TouRoleAmbassadorRetrainWaiting");
-        RetrainCooldownString = TouLocale.GetParsed("TouRoleAmbassadorRetrainCooldown");
+        AvailableRetrainsString = MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorRetrainsAvailable");
+        RetrainWaitString = MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorRetrainWaiting");
+        RetrainCooldownString = MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorRetrainCooldown");
 
         RetrainsAvailable = (int)OptionGroupSingleton<AmbassadorOptions>.Instance.MaxRetrains;
 
@@ -115,7 +116,7 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
             meetingMenu = new MeetingMenu(
                 this,
                 Click,
-                TouLocale.GetParsed("TouRoleAmbassadorRetrain"),
+                MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorRetrain"),
                 MeetingAbilityType.Toggle,
                 TouAssets.RetrainCleanSprite,
                 TouAssets.RetrainCleanSprite,
@@ -136,8 +137,8 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
             return;
         }
 
-        if (DeathEventHandlers.CurrentRound <
-            (int)OptionGroupSingleton<AmbassadorOptions>.Instance.RoundWhenAvailable)
+        if (HudManagerHelper.Instance.CurrentRound <
+            OptionGroupSingleton<AmbassadorOptions>.Instance.RoundWhenAvailable)
         {
             return;
         }
@@ -147,9 +148,10 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
             return;
         }
 
-        if (Player.AmOwner)
+        var meeting = MeetingHud.Instance;
+        if (Player.AmOwner && meeting != null)
         {
-            meetingMenu?.GenButtons(MeetingHud.Instance,
+            meetingMenu?.GenButtons(meeting,
                 Player.AmOwner && !Player.HasDied() && !Player.HasModifier<JailedModifier>());
         }
     }
@@ -180,18 +182,18 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
 
     public void Click(PlayerVoteArea voteArea, MeetingHud __)
     {
-        var player = GameData.Instance.GetPlayerById(voteArea.TargetPlayerId);
+        var player = GameData.Instance.GetPlayerById(voteArea.PlayerId);
 
         if (SelectedPlr == player)
         {
             RpcRetrain(PlayerControl.LocalPlayer);
-            meetingMenu.Actives[voteArea.TargetPlayerId] = false;
+            meetingMenu.Actives[voteArea.PlayerId] = false;
             return;
         }
 
         if (SelectedPlr != null)
         {
-            meetingMenu.Actives[voteArea.TargetPlayerId] = false;
+            meetingMenu.Actives[voteArea.PlayerId] = false;
             meetingMenu.Actives[SelectedPlr.PlayerId] = false;
             RpcRetrain(PlayerControl.LocalPlayer);
         }
@@ -208,11 +210,11 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
             if (killedAmbassPlayers < (int)opt.KillsNeeded && killedPlayerPlayers < (int)opt.KillsNeeded)
             {
                 var text =
-                    TouLocale.GetParsed("TouRoleAmbassadorNeedKills")
+                    MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorNeedKills")
                         .Replace("<requiredKills>", $"{(int)opt.KillsNeeded}");
                 var notif1 =
                     Helpers.CreateAndShowNotification(text, Color.white, new Vector3(0f, 1f, -20f),
-                        spr: TouRoleIcons.Ambassador.LoadAsset());
+                        spr: TouRoleIcons.Ambassador);
 
                 notif1.AdjustNotification();
                 return;
@@ -261,7 +263,7 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
         if (!player._object.Is(RoleAlignment.ImpostorKilling) && !player._object.Is(RoleAlignment.ImpostorPower))
         {
             var curRoleList = MiscUtils.GetPotentialRoles()
-                .Where(role => impRoles.Contains(RoleId.Get(role.GetType())))
+                .Where(role => impRoles.Contains((ushort)role.Role))
                 .ToList();
 
             if (TutorialManager.InstanceExists)
@@ -270,7 +272,7 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
                     .Where(x => !excluded.Contains(x.Role))
                     .Select(x => (ushort)x.Role).ToList();
                 curRoleList = MiscUtils.AllRegisteredRoles
-                    .Where(role => impRoles.Contains(RoleId.Get(role.GetType())))
+                    .Where(role => impRoles.Contains((ushort)role.Role))
                     .ToList();
             }
             foreach (var roleBehaviour in curRoleList)
@@ -284,6 +286,19 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
 
         if (!Minigame.Instance)
         {
+            if (roleList.Count == 0)
+            {
+                var notificationText = MiraLocaleManager.Get(
+                    "TownOfUsMira.Role.AmbassadorNoRolesAvailable",
+                    "No roles are available for the player.");
+
+                var notif1 = Helpers.CreateAndShowNotification(
+                    $"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{notificationText}</color></b>",
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Ambassador);
+
+                notif1.AdjustNotification();
+                return;
+            }
             var trainMenu = AmbassadorSelectionMinigame.Create();
             trainMenu.Open(
                 roleList,
@@ -291,7 +306,7 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
                 {
                     if (role != null)
                     {
-                        meetingMenu.Actives[voteArea.TargetPlayerId] = true;
+                        meetingMenu.Actives[voteArea.PlayerId] = true;
                         RpcRetrain(PlayerControl.LocalPlayer, player.PlayerId, (ushort)role.Role);
                     }
 
@@ -329,8 +344,7 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
             return;
         }
 
-        if (ambassadorRole.SelectedPlr == null || ambassadorRole.SelectedRole == null ||
-            ambassadorRole.Player.Data.IsDead || ambassadorRole.SelectedPlr.IsDead)
+        if (ambassadorRole is not { SelectedPlr.IsDead: false, SelectedRole: not null, Player.Data.IsDead: false })
         {
             ambassadorRole.Clear();
             Error("RpcRetrainConfirm - A player or role check failed");
@@ -360,23 +374,26 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
             player.AddModifier<AmbassadorRetrainedModifier>((ushort)player.Data.Role.Role);
             player.ChangeRole(role);
 
+            new TouAbilityEvent(AbilityType.AmbassadorRetrainAccepted, ambassador, player).InvokeEvent();
+
             if (PlayerControl.LocalPlayer.IsImpostorAligned() &&
-                (!OptionGroupSingleton<GeneralOptions>.Instance.FFAImpostorMode || ambassador.AmOwner))
+                (!OptionGroupSingleton<GeneralOptions>.Instance.FFAImpostorMode || ambassador.AmOwner ||
+                 player.AmOwner))
             {
                 var text =
-                    TouLocale.GetParsed("TouRoleAmbassadorPlayerHasBeenRetrained")
+                    MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorPlayerHasBeenRetrained")
                         .Replace("<player>", player.Data.PlayerName);
 
                 if (player.AmOwner)
                 {
                     player.SetKillTimer(currentTime);
                     text =
-                        TouLocale.GetParsed("TouRoleAmbassadorYouHaveAccepted");
+                        MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorYouHaveAccepted");
                 }
 
                 text = text.Replace("<newRole>", newRole.GetRoleName());
                 var notif1 = Helpers.CreateAndShowNotification(text, Color.white, new Vector3(0f, 1f, -20f),
-                    spr: newRole.RoleIconWhite ?? TouRoleIcons.Ambassador.LoadAsset());
+                    spr: newRole.RoleIconWhite ?? TouRoleIcons.Ambassador);
 
                 notif1.AdjustNotification();
             }
@@ -385,18 +402,18 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
                  (!OptionGroupSingleton<GeneralOptions>.Instance.FFAImpostorMode || ambassador.AmOwner))
         {
             var text =
-                TouLocale.GetParsed("TouRoleAmbassadorPlayerHasDenied").Replace("<player>", player.Data.PlayerName);
+                MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorPlayerHasDenied").Replace("<player>", player.Data.PlayerName);
 
             if (player.AmOwner)
             {
                 text =
-                    TouLocale.GetParsed("TouRoleAmbassadorYouDeniedRetrain");
+                    MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorYouDeniedRetrain");
             }
 
             text = text.Replace("<newRole>", newRole.GetRoleName());
 
             var notif1 = Helpers.CreateAndShowNotification(text, Color.white, new Vector3(0f, 1f, -20f),
-                spr: newRole.RoleIconWhite ?? TouRoleIcons.Ambassador.LoadAsset());
+                spr: newRole.RoleIconWhite ?? TouRoleIcons.Ambassador);
 
             notif1.AdjustNotification();
         }
@@ -417,11 +434,11 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
                 (!OptionGroupSingleton<GeneralOptions>.Instance.FFAImpostorMode || player.AmOwner))
             {
                 var text =
-                    TouLocale.GetParsed("TouRoleAmbassadorRetrainCancelled")
+                    MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorRetrainCancelled")
                         .Replace("<player>", ambassador.SelectedPlr.PlayerName);
                 var notif1 =
                     Helpers.CreateAndShowNotification(text, Color.white, new Vector3(0f, 1f, -20f),
-                        spr: TouRoleIcons.Ambassador.LoadAsset());
+                        spr: TouRoleIcons.Ambassador);
 
                 notif1.AdjustNotification();
                 if (ambassador.Player.AmOwner)
@@ -441,30 +458,28 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
             (!OptionGroupSingleton<GeneralOptions>.Instance.FFAImpostorMode || player.AmOwner))
         {
             var text =
-                TouLocale.GetParsed("TouRoleAmbassadorDecidedToRetrain")
+                MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorDecidedToRetrain")
                     .Replace("<player>", ambassador.SelectedPlr.PlayerName);
             if (ambassador.SelectedPlr.Object.AmOwner && player.AmOwner)
             {
                 text =
-                    TouLocale.GetParsed("TouRoleAmbassadorDecidedToRetrainYourself");
+                    MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorDecidedToRetrainYourself");
             }
             else if (ambassador.SelectedPlr.Object == player)
             {
                 text =
-                    TouLocale.GetParsed("TouRoleAmbassadorDecidedToRetrainSelf");
+                    MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorDecidedToRetrainSelf");
             }
             else if (ambassador.SelectedPlr.Object.AmOwner)
             {
                 text =
-                    TouLocale.GetParsed("TouRoleAmbassadorDecidedToRetrainYou");
+                    MiraLocaleManager.Get("TownOfUsMira.Role.AmbassadorDecidedToRetrainYou");
             }
 
             text = text.Replace("<newRole>",
                 $"{TownOfUsColors.ImpSoft.ToTextColor()}{ambassador.SelectedRole.GetRoleName()}</color>");
             var notif1 = Helpers.CreateAndShowNotification(text, Color.white, new Vector3(0f, 1f, -20f),
-                spr: ambassador.SelectedRole.RoleIconWhite != null
-                    ? ambassador.SelectedRole.RoleIconWhite
-                    : TouRoleIcons.Ambassador.LoadAsset());
+                spr: ambassador.SelectedRole.RoleIconWhite ?? TouRoleIcons.Ambassador);
 
             notif1.AdjustNotification();
         }

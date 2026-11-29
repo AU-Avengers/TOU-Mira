@@ -15,10 +15,7 @@ namespace TownOfUs.Roles.Impostor;
 public sealed class HerbalistRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable
 {
     public DoomableType DoomHintType => DoomableType.Insight;
-    public string LocaleKey => "Herbalist";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Herbalist";
 
     public void FixedUpdate()
     {
@@ -55,15 +52,15 @@ public sealed class HerbalistRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
             var opts = OptionGroupSingleton<HerbalistOptions>.Instance;
             if (herbs.ExposeUsesLeft == -2)
             {
-                herbs.ExposeUsesLeft = (int)opts.MaxExposeUses.Value == 0 ? -1 : (int)opts.MaxExposeUses.Value;
+                herbs.ExposeUsesLeft = opts.MaxExposeUses == 0 ? -1 : opts.MaxExposeUses;
             }
             if (herbs.ConfuseUsesLeft == -2)
             {
-                herbs.ConfuseUsesLeft = (int)opts.MaxConfuseUses.Value == 0 ? -1 : (int)opts.MaxConfuseUses.Value;
+                herbs.ConfuseUsesLeft = opts.MaxConfuseUses == 0 ? -1 : opts.MaxConfuseUses;
             }
             if (herbs.ProtectUsesLeft == -2)
             {
-                herbs.ProtectUsesLeft = (int)opts.MaxProtectUses.Value == 0 ? -1 : (int)opts.MaxProtectUses.Value;
+                herbs.ProtectUsesLeft = opts.MaxProtectUses == 0 ? -1 : opts.MaxProtectUses;
             }
         }
     }
@@ -77,7 +74,7 @@ public sealed class HerbalistRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     }
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     public Color RoleColor => TownOfUsColors.Impostor;
@@ -86,6 +83,7 @@ public sealed class HerbalistRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Herbalist, "TouMira.Role.Impostor.Herbalist", 1.45f),
         UseVanillaKillButton = false,
         OptionsScreenshot = TouBanners.ImpostorRoleBanner,
         MaxRoleCount = 1,
@@ -93,19 +91,22 @@ public sealed class HerbalistRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     };
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities =>
+    public List<AdvancedWikiAbilityDescription> WikiAbilities =>
     [
-        new(TouLocale.GetParsed($"TouRole{LocaleKey}Expose", "Expose"),
-            TouLocale.GetParsed($"TouRole{LocaleKey}ExposeWikiDescription"),
+        new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Expose", "Expose"),
+            MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Expose.WikiDescription"),
             TouImpAssets.HerbExposeSprite),
-        new(TouLocale.GetParsed($"TouRole{LocaleKey}Confuse", "Confuse"),
-            TouLocale.GetParsed($"TouRole{LocaleKey}ConfuseWikiDescription"),
+        new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Confuse", "Confuse"),
+            MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Confuse.WikiDescription"),
             TouImpAssets.HerbConfuseSprite),
-        /*new(TouLocale.GetParsed($"TouRole{LocaleKey}Glamour", "Glamour"),
-            TouLocale.GetParsed($"TouRole{LocaleKey}GlamourWikiDescription"),
+        /*new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Glamour", "Glamour"),
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Glamour.WikiDescription"),
             TouImpAssets.FlashSprite),*/
-        new(TouLocale.GetParsed($"TouRole{LocaleKey}Protect", "Protect"),
-            TouLocale.GetParsed($"TouRole{LocaleKey}ProtectWikiDescription"),
+        new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Protect", "Protect"),
+            MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Protect.WikiDescription"),
             TouImpAssets.HerbProtectSprite)
     ];
 
@@ -123,8 +124,8 @@ public sealed class HerbalistRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
             return;
         }
 
-        if (PlayerControl.LocalPlayer.PlayerId == source.PlayerId ||
-            (PlayerControl.LocalPlayer.PlayerId == cleric.PlayerId &&
+        if (source.AmOwner ||
+            (cleric.AmOwner &&
              OptionGroupSingleton<HerbalistOptions>.Instance.AttackNotif))
         {
             Coroutines.Start(MiscUtils.CoFlash(OptionGroupSingleton<GameMechanicOptions>.Instance.AnonymousShields && !cleric.AmOwner ? TownOfUsColors.NeutralWiki : TownOfUsColors.Cleric));

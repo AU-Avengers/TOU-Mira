@@ -13,6 +13,8 @@ public abstract class ConcealedModifier : TimedModifier
     public override bool AutoStart => false;
     public override bool HideOnUi => true;
     public virtual bool VisibleToOthers { get; set; }
+    public virtual bool CarriesIntoMeetings => false;
+    public virtual bool HaltsAllVisualChanges => false;
 
     public override string GetDescription()
     {
@@ -23,6 +25,15 @@ public abstract class ConcealedModifier : TimedModifier
     {
         base.OnDeath(reason);
 
-        ModifierComponent!.RemoveModifier(this);
+        RemoveSelf();
+    }
+
+    public override void OnMeetingStart()
+    {
+        base.OnMeetingStart();
+        if (!CarriesIntoMeetings)
+        {
+            RemoveSelf();
+        }
     }
 }

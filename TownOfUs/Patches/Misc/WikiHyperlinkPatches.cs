@@ -2,18 +2,20 @@
 using System.Text.RegularExpressions;
 using AmongUs.GameOptions;
 using HarmonyLib;
+using MiraAPI.Modifiers;
 using MiraAPI.Modifiers.Types;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using UnityEngine;
 using TMPro;
+using TownOfUs.Modifiers;
 using TownOfUs.Modules.Components;
 
 namespace TownOfUs.Patches.Misc;
 
 public static class WikiHyperLinkPatches
 {
-    private static string fontTag =
+    private static readonly string fontTag =
         "<font=\"LiberationSans SDF\" material=\"LiberationSans SDF - BlackOutlineMasked\">";
 
     public static readonly char[] RemovedCharacters = [ '\'', '\"' ];
@@ -46,18 +48,32 @@ public static class WikiHyperLinkPatches
                 sb.Append(text, lastIndex, count);
             }
 
-            string key = match.Value.Substring(1);
+            string key = match.Value[1..];
             string replacement = match.Value;
             bool shouldHyperlink = true;
+            var iconText = string.Empty;
+            Warning(match.Value);
             if (match.Value[0] == '#') // Role tag
             {
-                var role = MiscUtils.AllRegisteredRoles.FirstOrDefault(x =>
-                    x.GetRoleName().Replace(' ', '-').RemoveAll(RemovedCharacters).Equals(key, StringComparison.OrdinalIgnoreCase));
+                RoleBehaviour? role;
+                if (match.Value.StartsWith("#fullnamespace-", StringComparison.OrdinalIgnoreCase))
+                {
+                    var toCheck = match.Value.Substring("#fullnamespace-".Length);
+                    Warning(toCheck);
+                    role = MiscUtils.AllRegisteredRoles.FirstOrDefault(x =>
+                        x.GetNamespace(true) == toCheck);
+                }
+                else
+                {
+                    role = MiscUtils.AllRegisteredRoles.FirstOrDefault(x =>
+                        CustomRoleUtils.CanSpawnOnCurrentMode(x) && x.GetRoleName().Replace(' ', '-').RemoveAll(RemovedCharacters).Equals(key, StringComparison.OrdinalIgnoreCase));
+                }
                 if (role is ICustomRole customRole)
                 {
                     replacement =
                         $"{fontTag}<b>{customRole.RoleColor.ToTextColor()}<link={customRole.GetType().FullName}:{linkIndex}>{customRole.RoleName}</link></color></b></font>";
                     shouldHyperlink = customRole is IWikiDiscoverable || SoftWikiEntries.RoleEntries.ContainsKey(role);
+                    iconText = MiscUtils.GetMaskedRoleTmpIcon(customRole);
                 }
                 else if (role != null && SoftWikiEntries.RoleEntries.ContainsKey(role))
                 {
@@ -66,15 +82,19 @@ public static class WikiHyperLinkPatches
                     if (Enum.IsDefined(role.Role))
                     {
                         replacement =
-                        $"{fontTag}<b>{role.TeamColor.ToTextColor()}<link={$"AmongUs.Roles.{role.Role.ToString()}"}:{linkIndex}>{role.GetRoleName()}</link></color></b></font>";
+                        $"{fontTag}<b>{role.TeamColor.ToTextColor()}<link={$"AmongUs.Roles.{role.Role}"}:{linkIndex}>{role.GetRoleName()}</link></color></b></font>";
                     }
                     shouldHyperlink = true;
+                    iconText = MiscUtils.GetMaskedRoleTmpIcon(role);
                 }
                 else
                 {
                     // Some non-custom roles (specifically Impostor and Crewmate) can also be tagged, but they have no wiki entries.
-                    role = MiscUtils.AllRegisteredRoles.FirstOrDefault(x =>
-                        x.GetRoleName().Equals(key, StringComparison.OrdinalIgnoreCase));
+                    if (role == null)
+                    {
+                        role = MiscUtils.AllRegisteredRoles.FirstOrDefault(x =>
+                            x.GetRoleName().Equals(key, StringComparison.OrdinalIgnoreCase));
+                    }
                     if (role != null)
                     {
                         if (role.Role is RoleTypes.Crewmate || role.Role is RoleTypes.Impostor)
@@ -86,26 +106,43 @@ public static class WikiHyperLinkPatches
                         else
                         {
                             replacement =
-                                $"{fontTag}<b>{role.TeamColor.ToTextColor()}<link={$"AmongUs.Roles.{role.Role.ToString()}"}:{linkIndex}>{role.GetRoleName()}</link></color></b></font>";
+                                $"{fontTag}<b>{role.TeamColor.ToTextColor()}<link={$"AmongUs.Roles.{role.Role}"}:{linkIndex}>{role.GetRoleName()}</link></color></b></font>";
                             shouldHyperlink = true;
                         }
+                        iconText = MiscUtils.GetMaskedRoleTmpIcon(role);
                     }
                 }
             }
             else if (match.Value[0] == '&') // Modifier tag
             {
-                var modifier = MiscUtils.AllModifiers
-                    .Where(m => m is GameModifier)
-                    .FirstOrDefault(x => x.ModifierName.Equals(key, StringComparison.OrdinalIgnoreCase));
+                BaseModifier? modifier;
+                if (match.Value.StartsWith("&fullnamespace-", StringComparison.OrdinalIgnoreCase))
+                {
+                    var toCheck = match.Value.Substring("&fullnamespace-".Length);
+                    Warning(toCheck);
+                    modifier = MiscUtils.AllOverallWikiModifiers.Where(m => m is GameModifier).FirstOrDefault(x =>
+                        x.GetNamespace(true) == toCheck);
+                }
+                else
+                {
+                    modifier = MiscUtils.AllOverallWikiModifiers
+                        .Where(m => m is GameModifier)
+                        .FirstOrDefault(x => x.ModifierName.Replace(' ', '-').RemoveAll(RemovedCharacters).Equals(key, StringComparison.OrdinalIgnoreCase));
+                }
 
                 if (modifier != null)
                 {
                     replacement =
                         $"{fontTag}<b>{modifier.FreeplayFileColor.ToTextColor()}<link={modifier.GetType().FullName}:{linkIndex}>{modifier.ModifierName}</link></color></b></font>";
                     shouldHyperlink = modifier is IWikiDiscoverable;
+                    if (modifier is TouBaseGameModifier { Configuration.PopUpIconTmp.name: var iconName } )
+                    {
+                        iconText = $"<sprite name=\"{iconName}.Masked\">";
+                    }
                 }
             }
 
+            replacement = iconText + replacement;
             sb.Append(replacement);
 
             lastIndex = match.Index + match.Length;

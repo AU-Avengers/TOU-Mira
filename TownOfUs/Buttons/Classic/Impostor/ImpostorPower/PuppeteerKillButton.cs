@@ -1,6 +1,5 @@
 using MiraAPI.Hud;
 using MiraAPI.Networking;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Networking;
 using TownOfUs.Roles.Impostor;
 using UnityEngine;
@@ -8,7 +7,7 @@ using UnityEngine;
 namespace TownOfUs.Buttons.Impostor;
 
 public sealed class PuppeteerKillButton : TownOfUsKillRoleButton<PuppeteerRole, PlayerControl>, IDiseaseableButton,
-    IKillButton
+    IKillButton, ILegacyCapable
 {
     private string _ctrlKillName = "Control Kill";
     private string _killName = "Kill";
@@ -16,7 +15,7 @@ public sealed class PuppeteerKillButton : TownOfUsKillRoleButton<PuppeteerRole, 
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Impostor;
     public override float Cooldown => PlayerControl.LocalPlayer.GetKillCooldown();
-    public override LoadableAsset<Sprite> Sprite => TouAssets.KillSprite;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyVanillaAssets.KillSprite : TouAssets.KillSprite;
     private static PuppeteerControlButton ControlButton => CustomButtonSingleton<PuppeteerControlButton>.Instance;
 
     public override bool ZeroIsInfinite { get; set; } = true;
@@ -37,7 +36,7 @@ public sealed class PuppeteerKillButton : TownOfUsKillRoleButton<PuppeteerRole, 
     {
         base.CreateButton(parent);
         _killName = TranslationController.Instance.GetStringWithDefault(StringNames.KillLabel, "Kill");
-        _ctrlKillName = TouLocale.GetParsed("TouRolePuppeteerKIll", "Control Kill");
+        _ctrlKillName = MiraLocaleManager.Get("TownOfUsMira.Role.PuppeteerKIll", "Control Kill");
     }
 
     public void SetDiseasedTimer(float multiplier)

@@ -1,6 +1,5 @@
 using MiraAPI.GameOptions;
 using MiraAPI.Roles;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Options.Modifiers;
 using TownOfUs.Options.Modifiers.Impostor;
 using TownOfUs.Roles.Impostor;
@@ -10,27 +9,32 @@ namespace TownOfUs.Modifiers.Game.Impostor;
 
 public sealed class CircumventModifier : TouGameModifier, IWikiDiscoverable
 {
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Impostor,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Circumvent,
+            "TouMira.Modifier.Impostor.Circumvent", 1.45f));
     public int VentsAvailable { get; set; }
-    public override string LocaleKey => "Circumvent";
+    public override string IdPart => "Circumvent";
     public bool NoVents => VentsAvailable <= 0;
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public bool InVent { get; set; }
 
     public override string IntroInfo => NoVents
-        ? TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurbNone")
-        : TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+        ? MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}IntroBlurbNone")
+        : MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
         return NoVents
-            ? TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescriptionNone")
-            : TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription")
+            ? MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}TabDescriptionNone")
+            : MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription")
                 .Replace("<amount>", VentsAvailable.ToString(TownOfUsPlugin.Culture));
     }
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -53,24 +57,24 @@ public sealed class CircumventModifier : TouGameModifier, IWikiDiscoverable
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<ImpostorModifierOptions>.Instance.CircumventChance;
+        return OptionGroupSingleton<ImpostorModifierOptions>.Instance.CircumventChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<ImpostorModifierOptions>.Instance.CircumventAmount;
+        return OptionGroupSingleton<ImpostorModifierOptions>.Instance.CircumventAmount;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)
     {
         return base.IsModifierValidOn(role) && role.IsImpostor() &&
-               (role is not ICustomRole custom || custom.Configuration.CanUseVent) &&
+               role is not ICustomRole { Configuration.CanUseVent: false } &&
                role is not MinerRole;
     }
 
     public override bool? CanVent()
     {
-        if (VentsAvailable <= 0)
+        if (!InVent && VentsAvailable <= 0)
         {
             return false;
         }

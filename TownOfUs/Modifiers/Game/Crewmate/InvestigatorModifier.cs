@@ -2,8 +2,6 @@
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
-using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options.Modifiers;
 using TownOfUs.Roles.Crewmate;
@@ -11,21 +9,24 @@ using UnityEngine;
 
 namespace TownOfUs.Modifiers.Game.Crewmate;
 
-public sealed class InvestigatorModifier : TouGameModifier, IWikiDiscoverable, IColoredModifier
+public sealed class InvestigatorModifier : TouGameModifier, IWikiDiscoverable
 {
-    public Color ModifierColor => new(0f, 0.7f, 0.7f, 1f);
-    public override string LocaleKey => "Investigator";
-    public override string ModifierName => TouLocale.Get($"TouRole{LocaleKey}");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    public override ModifierUiConfiguration Configuration => new(
+        new Color32(0, 179, 179, 255),
+        TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Investigator,
+            "TouMira.Role.Crewmate.Investigator", 1.45f));
+    public override string IdPart => "Investigator";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription")
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription")
                + MiscUtils.AppendOptionsText(CustomRoleSingleton<InvestigatorRole>.Instance.GetType());
     }
 
@@ -39,12 +40,12 @@ public sealed class InvestigatorModifier : TouGameModifier, IWikiDiscoverable, I
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.InvestigatorChance;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.InvestigatorChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.InvestigatorAmount;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.InvestigatorAmount;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)
@@ -60,7 +61,7 @@ public sealed class InvestigatorModifier : TouGameModifier, IWikiDiscoverable, I
         }
 
         Helpers.GetAlivePlayers().Where(plr => !plr.HasModifier<FootstepsModifier>())
-            .ToList().ForEach(plr => plr.GetModifierComponent().AddModifier<FootstepsModifier>());
+            .ToList().ForEach(plr => plr.AddModifier<FootstepsModifier>());
     }
 
     public override void OnDeactivate()
@@ -70,8 +71,7 @@ public sealed class InvestigatorModifier : TouGameModifier, IWikiDiscoverable, I
             return;
         }
 
-        PlayerControl.AllPlayerControls.ToArray().Where(plr => plr.HasModifier<FootstepsModifier>())
-            .ToList().ForEach(plr => plr.GetModifierComponent().RemoveModifier<FootstepsModifier>());
+        PlayerControl.AllPlayerControls.ToList().ForEach(plr => plr.TryRemoveModifier<FootstepsModifier>());
     }
 
     public override void OnDeath(DeathReason reason)
@@ -81,7 +81,6 @@ public sealed class InvestigatorModifier : TouGameModifier, IWikiDiscoverable, I
             return;
         }
 
-        PlayerControl.AllPlayerControls.ToArray().Where(plr => plr.HasModifier<FootstepsModifier>())
-            .ToList().ForEach(plr => plr.GetModifierComponent().RemoveModifier<FootstepsModifier>());
+        PlayerControl.AllPlayerControls.ToList().ForEach(plr => plr.TryRemoveModifier<FootstepsModifier>());
     }
 }

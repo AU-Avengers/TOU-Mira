@@ -9,29 +9,29 @@ using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using TownOfUs.Buttons;
 using TownOfUs.Buttons.Crewmate;
-using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Crewmate;
-using TownOfUs.Modules;
 using TownOfUs.Options;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class MedicEvents
 {
     [RegisterEvent]
-    public static void RoundStartEventHandler(RoundStartEvent @event)
+    public static void RoundStartEventHandler(RoundStartEvent _)
     {
-        if (PlayerControl.LocalPlayer.Data.Role is MedicRole)
+        if (PlayerControl.LocalPlayer.Data.Role is MedicRole role)
         {
             var button = CustomButtonSingleton<MedicShieldButton>.Instance;
             button.CanChangeTarget = true;
+            role.ProtectedAttackedThisRound = false;
         }
 
         var medicShields = ModifierUtils.GetActiveModifiers<MedicShieldModifier>();
 
-        if (!medicShields.HasAny())
+        if (!medicShields.Any())
         {
             return;
         }
@@ -48,15 +48,14 @@ public static class MedicEvents
 
             var body = UnityEngine.Object.FindObjectsOfType<DeadBody>().FirstOrDefault(x =>
                 x.ParentId == PlayerControl.LocalPlayer.PlayerId && !TutorialManager.InstanceExists);
-            var fakePlayer = FakePlayer.FakePlayers.FirstOrDefault(x =>
-                x.PlayerId == PlayerControl.LocalPlayer.PlayerId && !TutorialManager.InstanceExists);
+            var fakePlayer = !TutorialManager.InstanceExists ? MiscUtils.GetFakePlayer(PlayerControl.LocalPlayer.PlayerId) : null;
 
             mod.ShowShield = showShieldedEveryone || showShieldedSelf || showShieldedMedic ||
                          (PlayerControl.LocalPlayer.HasDied() && genOpt.TheDeadKnow && !body && !fakePlayer?.body);
         }
     }
 
-    
+
     [RegisterEvent(-900)]
     public static void BeforeMurderEventHandler(BeforeMurderEvent @event)
     {
@@ -142,20 +141,6 @@ public static class MedicEvents
         }
     }
 
-    [RegisterEvent]
-    public static void ReportBodyEventHandler(ReportBodyEvent @event)
-    {
-        if (@event.Target == null)
-        {
-            return;
-        }
-
-        if (@event.Reporter.Data.Role is MedicRole medic && @event.Reporter.AmOwner)
-        {
-            medic.Report(@event.Target.PlayerId);
-        }
-    }
-
     private static bool CheckForMedicShield(MiraCancelableEvent @event, PlayerControl source, PlayerControl target)
     {
         if (MeetingHud.Instance || ExileController.Instance)
@@ -163,9 +148,10 @@ public static class MedicEvents
             return false;
         }
 
-        if (!target.HasModifier<MedicShieldModifier>() ||
+        if (!target.TryGetModifier<MedicShieldModifier>(out var mod) ||
             target.PlayerId == source.PlayerId ||
-            (source.TryGetModifier<IndirectAttackerModifier>(out var indirect) && indirect.IgnoreShield))
+            @event is BeforeMurderEvent { IgnoreDefense: true } ||
+            @event is ExtendedMiraButtonClickEvent { IgnoreDefense: true })
         {
             return false;
         }
@@ -173,7 +159,7 @@ public static class MedicEvents
         @event.Cancel();
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, $"{target.Data.PlayerName} has a medic shield, stopping an attack from {source.Data.PlayerName}!");
 
-        var medic = target.GetModifier<MedicShieldModifier>()?.Medic.GetRole<MedicRole>();
+        var medic = mod.Medic.GetRole<MedicRole>();
 
         if (medic != null && (TutorialManager.InstanceExists || source.AmOwner))
         {
@@ -192,8 +178,8 @@ public static class MedicEvents
 
         if (OptionGroupSingleton<MedicOptions>.Instance.ShieldBreaks)
         {
-            button?.ResetCooldownAndOrEffect();
-            source.SetKillTimer(source.GetKillCooldown());
+            button?.ResetButtonCooldown(true);
+            source.SetKillTimer(source.GetReducedKillCooldown());
             return;
         }
 

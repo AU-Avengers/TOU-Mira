@@ -1,7 +1,7 @@
-﻿using AmongUs.GameOptions;
-using HarmonyLib;
-using InnerNet;
+﻿using HarmonyLib;
+using MiraAPI.GameModes;
 using MiraAPI.GameOptions;
+using Reactor.Utilities.Extensions;
 using TMPro;
 using TownOfUs.Options;
 using UnityEngine;
@@ -15,6 +15,7 @@ public static class GameTimerPatch
     public static GameObject GameTimerObj;
     public static GameObject TimerSpriteObj;
     public static SpriteRenderer TimerSprite;
+    public static AspectPosition TimerAspectPos;
     public static bool Enabled { get; set; }
     public static bool TriggerEndGame { get; set; }
     public static float GameTimer { get; set; }
@@ -23,10 +24,12 @@ public static class GameTimerPatch
     {
         var pingTracker = Object.FindObjectOfType<PingTracker>(true);
         GameTimerObj = Object.Instantiate(pingTracker.gameObject, instance.transform);
+        GameTimerObj.GetComponent<PingTracker>().Destroy();
         GameTimerObj.name = "GameTimerText";
 
-        GameTimerObj.GetComponent<AspectPosition>().DistanceFromEdge = new Vector3(-0.6f, 5.5f);
-        GameTimerObj.GetComponent<AspectPosition>().Alignment = AspectPosition.EdgeAlignments.Bottom;
+        TimerAspectPos = GameTimerObj.GetComponent<AspectPosition>();
+        TimerAspectPos.DistanceFromEdge = new Vector3(-0.6f, 5.5f);
+        TimerAspectPos.Alignment = AspectPosition.EdgeAlignments.Bottom;
 
         TimerSpriteObj = new GameObject("TimerSprite");
         TimerSpriteObj.transform.SetParent(GameTimerObj.transform);
@@ -35,12 +38,16 @@ public static class GameTimerPatch
         TimerSpriteObj.SetActive(true);
 
         TimerSprite = TimerSpriteObj.AddComponent<SpriteRenderer>();
-        TimerSprite.sprite = TouAssets.TimerDrawSprite.LoadAsset();
+        TimerSprite.sprite = TouAssets.TimerDrawSprite;
 
         var ts = TimeSpan.FromSeconds(GameTimer);
 
         var timerText = GameTimerObj.GetComponent<TextMeshPro>();
-        timerText.text = $"<size=200%>Time:{ts.ToString(@"mm\:ss", TownOfUsPlugin.Culture)}</size>";
+        var timeText = MiraLocaleManager.Get(
+            "TouGameTimerTime",
+            "Time");
+
+        timerText.text = $"<size=200%>{timeText}:{ts.ToString(@"mm\:ss", TownOfUsPlugin.Culture)}</size>";
         timerText.alignment = TextAlignmentOptions.TopLeft;
         timerText.verticalAlignment = VerticalAlignmentOptions.Top;
 
@@ -50,23 +57,23 @@ public static class GameTimerPatch
     public static void UpdateGameTimer(HudManager instance)
     {
         var timeOpt = OptionGroupSingleton<GameTimerOptions>.Instance;
-        if (GameTimerObj != null)
+        if (GameTimerObj)
         {
             GameTimerObj.SetActive(false);
         }
 
-        if (!timeOpt.GameTimerEnabled || GameOptionsManager.Instance.CurrentGameOptions.GameMode is GameModes.HideNSeek
-                or GameModes.SeekFools)
+        if (!timeOpt.GameTimerEnabled || !CustomGameModeManager.IsClassic() || GameOptionsManager.Instance.CurrentGameOptions.GameMode is AmongUs.GameOptions.GameModes.HideNSeek
+                or AmongUs.GameOptions.GameModes.SeekFools)
         {
             return;
         }
 
-        if (GameTimerObj == null)
+        if (!GameTimerObj)
         {
             CreateGameTimer(instance);
         }
 
-        if (GameTimerObj == null)
+        if (!GameTimerObj)
         {
             return;
         }
@@ -96,20 +103,24 @@ public static class GameTimerPatch
             _ => Color.green
         };
 
+        var timeText = MiraLocaleManager.Get(
+                    "TouGameTimerTime",
+                    "Time");
+
         if (!MeetingHud.Instance)
         {
-            GameTimerObj.GetComponent<AspectPosition>().DistanceFromEdge = new Vector3(-0.6f, 5.5f);
-            GameTimerObj.GetComponent<AspectPosition>().Alignment = AspectPosition.EdgeAlignments.Bottom;
+            TimerAspectPos.DistanceFromEdge = new Vector3(-0.6f, 5.5f);
+            TimerAspectPos.Alignment = AspectPosition.EdgeAlignments.Bottom;
             timerText.text =
-                $"<size=200%>Time:{colour.ToTextColor()}{ts.ToString(@"mm\:ss", TownOfUsPlugin.Culture)}</color></size>";
+                $"<size=200%>{timeText}:{colour.ToTextColor()}{ts.ToString(@"mm\:ss", TownOfUsPlugin.Culture)}</color></size>";
             TimerSpriteObj.transform.localPosition = new Vector3(-1f, -0.4f, 1f);
         }
         else
         {
-            GameTimerObj.GetComponent<AspectPosition>().DistanceFromEdge = new Vector3(-0.25f, 0.9f);
-            GameTimerObj.GetComponent<AspectPosition>().Alignment = AspectPosition.EdgeAlignments.Bottom;
+            TimerAspectPos.DistanceFromEdge = new Vector3(-0.25f, 0.9f);
+            TimerAspectPos.Alignment = AspectPosition.EdgeAlignments.Bottom;
             timerText.text =
-                $"<size=130%>Time:{colour.ToTextColor()}{ts.ToString(@"mm\:ss", TownOfUsPlugin.Culture)}</color></size>";
+                $"<size=130%>{timeText}:{colour.ToTextColor()}{ts.ToString(@"mm\:ss", TownOfUsPlugin.Culture)}</color></size>";
             TimerSpriteObj.transform.localPosition = new Vector3(-1f, -0.25f, 1f);
         }
 
@@ -125,42 +136,25 @@ public static class GameTimerPatch
 
     public static void ResetTimer()
     {
-        GameTimer = OptionGroupSingleton<GameTimerOptions>.Instance.GameTimeLimit.GetFloatData() * 60f;
+        GameTimer = OptionGroupSingleton<GameTimerOptions>.Instance.GameTimeLimit.Value * 60f;
         TriggerEndGame = false;
         Enabled = false;
     }
 
     public static void BeginTimer()
     {
-        GameTimer = OptionGroupSingleton<GameTimerOptions>.Instance.GameTimeLimit.GetFloatData() * 60f;
+        GameTimer = OptionGroupSingleton<GameTimerOptions>.Instance.GameTimeLimit.Value * 60f;
 
-        if ((GameTimerType)OptionGroupSingleton<GameTimerOptions>.Instance.TimerEndOption.Value is GameTimerType
+        if (OptionGroupSingleton<GameTimerOptions>.Instance.TimerEndOption.Value is GameTimerType
                 .Impostors)
         {
-            TimerSprite.sprite = TouAssets.TimerImpSprite.LoadAsset();
+            TimerSprite.sprite = TouAssets.TimerImpSprite;
         }
         else
         {
-            TimerSprite.sprite = TouAssets.TimerDrawSprite.LoadAsset();
+            TimerSprite.sprite = TouAssets.TimerDrawSprite;
         }
         TriggerEndGame = false;
         Enabled = true;
-    }
-
-    [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
-    [HarmonyPostfix]
-    public static void HudManagerUpdatePatch(HudManager __instance)
-    {
-        if (!PlayerControl.LocalPlayer ||
-            !PlayerControl.LocalPlayer.Data ||
-            PlayerControl.LocalPlayer.Data.Role == null ||
-            !ShipStatus.Instance ||
-            TutorialManager.InstanceExists ||
-            AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
-        {
-            return;
-        }
-
-        UpdateGameTimer(__instance);
     }
 }

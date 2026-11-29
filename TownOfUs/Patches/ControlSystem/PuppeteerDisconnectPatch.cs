@@ -23,27 +23,21 @@ public static class PuppeteerDisconnectPatch
             var controller = MiscUtils.PlayerById(controllerId);
             if (controller != null)
             {
-                PuppeteerRole.RpcPuppeteerEndControl(controller, player);
+                PuppeteerRole.RpcPuppeteerEndControl(controller, player, player.transform.position);
             }
             else
             {
                 PuppeteerControlState.ClearControl(player.PlayerId);
 
-                if (player.TryGetModifier<PuppeteerControlModifier>(out var mod))
-                {
-                    player.RemoveModifier(mod);
-                }
+                player.TryRemoveModifier<PuppeteerControlModifier>();
             }
         }
 
-        if (player.Data?.Role is PuppeteerRole role && role.Controlled != null)
+        if (player.Data?.Role is PuppeteerRole { Controlled: { } controlled })
         {
-            PuppeteerRole.RpcPuppeteerEndControl(player, role.Controlled);
+            PuppeteerRole.RpcPuppeteerEndControl(player, controlled, player.transform.position);
         }
 
-        if (player.TryGetModifier<PuppeteerControlModifier>(out var mod2))
-        {
-            player.RemoveModifier(mod2);
-        }
+        player.TryRemoveModifier<PuppeteerControlModifier>();
     }
 }

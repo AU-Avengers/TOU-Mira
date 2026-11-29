@@ -1,6 +1,7 @@
 ﻿using MiraAPI.Events;
 using MiraAPI.Events.Mira;
 using MiraAPI.Events.Vanilla.Gameplay;
+using MiraAPI.Events.Vanilla.Player;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
@@ -16,8 +17,23 @@ using TownOfUs.Roles.Neutral;
 
 namespace TownOfUs.Events.Neutral;
 
+[RegisterEventContainer]
 public static class MercenaryEvents
 {
+    [RegisterEvent]
+    public static void CompleteTaskEvent(CompleteTaskEvent @event)
+    {
+        if (!@event.Player.AmOwner || @event.Player.Data.Role is not MercenaryRole ||
+            !OptionGroupSingleton<MercenaryOptions>.Instance.TaskUses)
+        {
+            return;
+        }
+
+        var button = CustomButtonSingleton<MercenaryGuardButton>.Instance;
+        ++button.UsesLeft;
+        button.SetUses(button.UsesLeft);
+    }
+
     private static void ResetButtonTimer(PlayerControl source, CustomActionButton<PlayerControl>? button = null)
     {
         if (!source.AmOwner)
@@ -25,14 +41,14 @@ public static class MercenaryEvents
             return;
         }
 
-        button?.ResetCooldownAndOrEffect();
+        button?.ResetButtonCooldown(true);
 
         if (source.Data.Role is WerewolfRole)
         {
             CustomButtonSingleton<WerewolfRampageButton>.Instance.ResetCooldownAndOrEffect();
         }
 
-        source.SetKillTimer(source.GetKillCooldown());
+        source.SetKillTimer(source.GetReducedKillCooldown());
     }
     [RegisterEvent]
     public static void MiraButtonClickEventHandler(MiraButtonClickEvent @event)
@@ -57,7 +73,7 @@ public static class MercenaryEvents
         var target = @event.Target;
 
         // only check if this interaction was via the standard kill button
-        if (source.Data.Role is ICustomRole { Configuration.UseVanillaKillButton: true } ||
+        if (TutorialManager.InstanceExists || source.Data.Role is ICustomRole { Configuration.UseVanillaKillButton: true } ||
             (source.Data.Role is not ICustomRole && source.IsImpostor()))
         {
             CheckForMercenaryGuard(@event, source, target);
@@ -78,8 +94,9 @@ public static class MercenaryEvents
 
         var mercOpts = OptionGroupSingleton<MercenaryOptions>.Instance;
 
-        var noAttack = (target.PlayerId == source.PlayerId ||
-                        source.HasModifier<IndirectAttackerModifier>() ||
+        var noAttack = (!TutorialManager.InstanceExists && target.PlayerId == source.PlayerId ||
+                        @event is BeforeMurderEvent { IgnoreDefense: true } ||
+                        @event is ExtendedMiraButtonClickEvent { IgnoreDefense: true } ||
                         source.HasModifier<InvulnerabilityModifier>() ||
                         source.HasModifier<VeteranAlertModifier>() ||
                         @event is not BeforeMurderEvent);
@@ -96,7 +113,7 @@ public static class MercenaryEvents
                 button = button2;
             }
         }
-        if (mercOpts.GuardProtection.Value && (!noAttack || isAttack))
+        if (mercOpts.GuardProtection && (!noAttack || isAttack))
         {
             @event.Cancel();
             if (source.AmOwner)
@@ -108,9 +125,9 @@ public static class MercenaryEvents
 
         var mercenary = guardMod.Mercenary;
 
-        if (mercenary != null && source.AmOwner)
+        if (mercenary != null && (TutorialManager.InstanceExists || source.AmOwner))
         {
-            MercenaryRole.RpcGuarded(mercenary, target, mercOpts.GuardProtection.Value && (!noAttack || isAttack));
+            MercenaryRole.RpcGuarded(mercenary, target, mercOpts.GuardProtection && (!noAttack || isAttack));
         }
     }
 }

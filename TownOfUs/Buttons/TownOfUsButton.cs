@@ -6,9 +6,10 @@ using MiraAPI.PluginLoading;
 using MiraAPI.Utilities;
 using Reactor.Utilities.Extensions;
 using System.Globalization;
+using TownOfUs.Events;
 using TownOfUs.Modifiers;
-using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Modules;
+using TownOfUs.Modules.Components;
 using TownOfUs.Options;
 using TownOfUs.Options.Maps;
 using TownOfUs.Roles.Other;
@@ -16,6 +17,7 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons;
 
+#pragma warning disable S3060
 [MiraIgnore]
 public abstract class TownOfUsButton : CustomActionButton
 {
@@ -30,13 +32,38 @@ public abstract class TownOfUsButton : CustomActionButton
     public override ButtonLocation Location => ButtonLocation.BottomRight;
 
     public override string CooldownTimerFormatString =>
-        Timer <= 10f && LocalSettingsTabSingleton<TownOfUsLocalSettings>.Instance.PreciseCooldownsToggle.Value
+        Timer <= 10f && LocalSettingsTabSingleton<TouLocalTabButtons>.Instance.PreciseCooldownsToggle.Value
             ? "0.0"
             : "0";
 
     public virtual bool Disabled { get; set; }
     public virtual bool UsableInDeath => false;
+    public virtual bool UsableFirstRound => true;
     public virtual bool ShouldPauseInVent => true;
+    public SpriteRenderer FirstRoundLock;
+
+    public void CreateRoundLockIcon()
+    {
+        var hackedSprite = new GameObject("RoundOneLockSprite");
+        hackedSprite.transform.SetParent(Button!.transform);
+        hackedSprite.transform.localPosition = new Vector3(0, 0, -10f);
+        hackedSprite.gameObject.layer = Button!.gameObject.layer;
+
+        var render = hackedSprite.AddComponent<SpriteRenderer>();
+        render.sprite = TouAssets.FirstRoundLockSprite;
+        FirstRoundLock = render;
+
+        SetRoundLockActive(false);
+    }
+
+    public void SetRoundLockActive(bool isActive)
+    {
+        if (FirstRoundLock && FirstRoundLock.gameObject)
+        {
+            FirstRoundLock.gameObject.SetActive(isActive);
+            FirstRoundLock.enabled = isActive;
+        }
+    }
 
     public PassiveButton PassiveComp { get; set; }
 
@@ -68,7 +95,7 @@ public abstract class TownOfUsButton : CustomActionButton
         if (Timer >= 0)
         {
             var shouldPauseInVent = ShouldPauseInVent && PlayerControl.LocalPlayer.inVent && !EffectActive;
-            
+
             if (!TimerPaused && !OptionGroupSingleton<VanillaTweakOptions>.Instance.CanPauseCooldown && (!shouldPauseInVent || EffectActive))
             {
                 Timer -= Time.deltaTime;
@@ -123,7 +150,11 @@ public abstract class TownOfUsButton : CustomActionButton
             return;
         }
 
-        Button.usesRemainingSprite.sprite = TouAssets.AbilityCounterBasicSprite.LoadAsset();
+        CreateRoundLockIcon();
+
+        Button.usesRemainingSprite.sprite = this is ILegacyCapable && LegacyAssets.IsLegacy || this is ILegacyButton
+            ? TouAssets.BlankSprite
+            : TouAssets.AbilityCounterBasicSprite;
 
         TownOfUsColors.UseBasic = false;
         if (TextOutlineColor != Color.clear)
@@ -133,7 +164,7 @@ public abstract class TownOfUsButton : CustomActionButton
         }
 
         TownOfUsColors.UseBasic =
-            LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance.UseCrewmateTeamColorToggle.Value;
+            LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance.UseCrewmateTeamColorToggle.Value;
 
         PassiveComp = Button.GetComponent<PassiveButton>();
     }
@@ -149,7 +180,7 @@ public abstract class TownOfUsButton : CustomActionButton
         }
 
         TownOfUsColors.UseBasic =
-            LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance.UseCrewmateTeamColorToggle.Value;
+            LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance.UseCrewmateTeamColorToggle.Value;
     }
 
     public override bool CanUse()
@@ -169,13 +200,18 @@ public abstract class TownOfUsButton : CustomActionButton
             return false;
         }
 
+        if (!UsableFirstRound && HudManagerHelper.Instance.CurrentRound == 1 && !TutorialManager.InstanceExists)
+        {
+            return false;
+        }
+
         if (PlayerControl.LocalPlayer.HasDied() && !UsableInDeath)
         {
             return false;
         }
 
         if (!PlayerControl.LocalPlayer.CanMove ||
-            PlayerControl.LocalPlayer.GetModifiers<DisabledModifier>().Any(x => !x.CanUseAbilities))
+            PlayerControl.LocalPlayer.HasModifier<DisabledModifier>(x => !x.CanUseAbilities))
         {
             return false;
         }
@@ -196,8 +232,7 @@ public abstract class TownOfUsButton : CustomActionButton
 
     public override void ClickHandler()
     {
-        if (!CanClick() || PlayerControl.LocalPlayer.HasModifier<GlitchHackedModifier>() ||
-            PlayerControl.LocalPlayer.GetModifiers<DisabledModifier>().Any(x => !x.CanUseAbilities))
+        if (!CanClick())
         {
             return;
         }
@@ -210,13 +245,10 @@ public abstract class TownOfUsButton : CustomActionButton
             if (TextOutlineColor != Color.clear)
             {
                 SetTextOutline(TextOutlineColor);
-                if (Button != null)
-                {
-                    Button.usesRemainingSprite.color = TextOutlineColor;
-                }
+                Button?.usesRemainingSprite.color = TextOutlineColor;
             }
 
-            TownOfUsColors.UseBasic = LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance
+            TownOfUsColors.UseBasic = LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance
                 .UseCrewmateTeamColorToggle.Value;
         }
 
@@ -246,13 +278,38 @@ public abstract class TownOfUsTargetButton<T> : CustomActionButton<T> where T : 
     public override ButtonLocation Location => ButtonLocation.BottomRight;
 
     public override string CooldownTimerFormatString =>
-        Timer <= 10f && LocalSettingsTabSingleton<TownOfUsLocalSettings>.Instance.PreciseCooldownsToggle.Value
+        Timer <= 10f && LocalSettingsTabSingleton<TouLocalTabButtons>.Instance.PreciseCooldownsToggle.Value
             ? "0.0"
             : "0";
 
     public virtual bool Disabled { get; set; }
     public virtual bool ShouldPauseInVent => true;
     public virtual bool UsableInDeath => false;
+    public virtual bool UsableFirstRound => true;
+    public SpriteRenderer FirstRoundLock;
+
+    public void CreateRoundLockIcon()
+    {
+        var hackedSprite = new GameObject("RoundOneLockSprite");
+        hackedSprite.transform.SetParent(Button!.transform);
+        hackedSprite.transform.localPosition = new Vector3(0, 0, -10f);
+        hackedSprite.gameObject.layer = Button!.gameObject.layer;
+
+        var render = hackedSprite.AddComponent<SpriteRenderer>();
+        render.sprite = TouAssets.FirstRoundLockSprite;
+        FirstRoundLock = render;
+
+        SetRoundLockActive(false);
+    }
+
+    public void SetRoundLockActive(bool isActive)
+    {
+        if (FirstRoundLock && FirstRoundLock.gameObject)
+        {
+            FirstRoundLock.gameObject.SetActive(isActive);
+            FirstRoundLock.enabled = isActive;
+        }
+    }
 
     public PassiveButton PassiveComp { get; set; }
 
@@ -284,7 +341,7 @@ public abstract class TownOfUsTargetButton<T> : CustomActionButton<T> where T : 
         if (Timer >= 0)
         {
             var shouldPauseInVent = ShouldPauseInVent && PlayerControl.LocalPlayer.inVent && !EffectActive;
-            
+
             if (!TimerPaused && !OptionGroupSingleton<VanillaTweakOptions>.Instance.CanPauseCooldown && (!shouldPauseInVent || EffectActive))
             {
                 Timer -= Time.deltaTime;
@@ -347,8 +404,13 @@ public abstract class TownOfUsTargetButton<T> : CustomActionButton<T> where T : 
             return false;
         }
 
+        if (!UsableFirstRound && HudManagerHelper.Instance.CurrentRound == 1 && !TutorialManager.InstanceExists)
+        {
+            return false;
+        }
+
         if (!PlayerControl.LocalPlayer.CanMove ||
-            PlayerControl.LocalPlayer.GetModifiers<DisabledModifier>().Any(x => !x.CanUseAbilities))
+            PlayerControl.LocalPlayer.HasModifier<DisabledModifier>(x => !x.CanUseAbilities))
         {
             return false;
         }
@@ -365,20 +427,21 @@ public abstract class TownOfUsTargetButton<T> : CustomActionButton<T> where T : 
             return;
         }
 
-        switch (typeof(T))
+        CreateRoundLockIcon();
+
+        if (this is ILegacyCapable && LegacyAssets.IsLegacy || this is ILegacyButton)
         {
-            case Type t when t == typeof(Vent):
-                Button.usesRemainingSprite.sprite = TouAssets.AbilityCounterVentSprite.LoadAsset();
-                break;
-            case Type t when t == typeof(DeadBody):
-                Button.usesRemainingSprite.sprite = TouAssets.AbilityCounterBodySprite.LoadAsset();
-                break;
-            case Type t when t == typeof(PlayerControl):
-                Button.usesRemainingSprite.sprite = TouAssets.AbilityCounterPlayerSprite.LoadAsset();
-                break;
-            default:
-                Button.usesRemainingSprite.sprite = TouAssets.AbilityCounterBasicSprite.LoadAsset();
-                break;
+            Button.usesRemainingSprite.sprite = TouAssets.BlankSprite;
+        }
+        else
+        {
+            Button.usesRemainingSprite.sprite = typeof(T) switch
+            {
+                Type t when t == typeof(Vent) => TouAssets.AbilityCounterVentSprite,
+                Type t when t == typeof(DeadBody) => TouAssets.AbilityCounterBodySprite,
+                Type t when t == typeof(PlayerControl) => TouAssets.AbilityCounterPlayerSprite,
+                _ => TouAssets.AbilityCounterBasicSprite,
+            };
         }
 
         TownOfUsColors.UseBasic = false;
@@ -389,7 +452,7 @@ public abstract class TownOfUsTargetButton<T> : CustomActionButton<T> where T : 
         }
 
         TownOfUsColors.UseBasic =
-            LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance.UseCrewmateTeamColorToggle.Value;
+            LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance.UseCrewmateTeamColorToggle.Value;
 
         PassiveComp = Button.GetComponent<PassiveButton>();
     }
@@ -405,13 +468,12 @@ public abstract class TownOfUsTargetButton<T> : CustomActionButton<T> where T : 
         }
 
         TownOfUsColors.UseBasic =
-            LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance.UseCrewmateTeamColorToggle.Value;
+            LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance.UseCrewmateTeamColorToggle.Value;
     }
 
     public override void ClickHandler()
     {
-        if (CanClick() && !PlayerControl.LocalPlayer.HasModifier<GlitchHackedModifier>() &&
-            !PlayerControl.LocalPlayer.HasModifier<DisabledModifier>())
+        if (CanClick())
         {
             if (LimitedUses)
             {
@@ -421,13 +483,10 @@ public abstract class TownOfUsTargetButton<T> : CustomActionButton<T> where T : 
                 if (TextOutlineColor != Color.clear)
                 {
                     SetTextOutline(TextOutlineColor);
-                    if (Button != null)
-                    {
-                        Button.usesRemainingSprite.color = TextOutlineColor;
-                    }
+                    Button?.usesRemainingSprite.color = TextOutlineColor;
                 }
 
-                TownOfUsColors.UseBasic = LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance
+                TownOfUsColors.UseBasic = LocalSettingsTabSingleton<TouLocalTabPlayers>.Instance
                     .UseCrewmateTeamColorToggle.Value;
             }
 
@@ -463,7 +522,7 @@ public abstract class TownOfUsRoleButton<TRole> : TownOfUsButton where TRole : R
 
     public override bool Enabled(RoleBehaviour? role)
     {
-        return !Disabled && role is TRole;
+        return !Disabled && role is TRole && Role;
     }
 
     protected virtual bool ShouldTrackKillCooldown()
@@ -480,7 +539,7 @@ public abstract class TownOfUsRoleButton<TRole, TTarget> : TownOfUsTargetButton<
 
     public override bool Enabled(RoleBehaviour? role)
     {
-        return !Disabled && role is TRole;
+        return !Disabled && role is TRole && Role;
     }
 
     protected virtual bool ShouldTrackKillCooldown()
@@ -509,14 +568,10 @@ public abstract class TownOfUsRoleButton<TRole, TTarget> : TownOfUsTargetButton<
 
     public override bool IsTargetValid(TTarget? target)
     {
-        if (target is PlayerControl playerTarget)
-        {
-            return base.IsTargetValid(target) && !playerTarget.inVent &&
-                   !playerTarget.GetModifiers<DisabledModifier>().Any(mod => !mod.CanBeInteractedWith) &&
-                   !SpectatorRole.TrackedSpectators.Contains(playerTarget.Data.PlayerName);
-        }
-
-        return base.IsTargetValid(target);
+        return base.IsTargetValid(target) &&
+               (target is not PlayerControl { inVent: true } playerTarget ||
+                !playerTarget.HasModifier<DisabledModifier>(mod => !mod.CanBeInteractedWith) &&
+                !SpectatorRole.TrackedSpectators.Contains(playerTarget.GetBestPlayerDenomination()));
     }
 }
 
@@ -541,6 +596,18 @@ public interface IDiseaseableButton
 }
 
 public interface IKillButton
+{
+}
+
+public interface IAurialBypassButton
+{
+}
+
+public interface ILegacyCapable
+{
+}
+
+public interface ILegacyButton
 {
 }
 
@@ -570,3 +637,157 @@ public abstract class TownOfUsKillRoleButton<TRole, TTarget> : TownOfUsRoleButto
         return true;
     }
 }
+
+/// <summary>
+/// Base class for role buttons with Vent targets that do not use <see cref="VentButton"/> 
+/// or <see cref="HudManager.ImpostorVentButton"/> as a base.
+/// <para/>
+/// Utilizies the vanilla system for getting its Vent targets, as well as handling outlines.
+/// </summary>
+[MiraIgnore]
+public abstract class TownOfUsVentRoleButton<TRole> : TownOfUsRoleButton<TRole, Vent> where TRole : RoleBehaviour
+{
+
+    public GameObject DisableSprite;
+    public override void CreateButton(Transform parent)
+    {
+        base.CreateButton(parent);
+        DisableSprite = Button!.CreateDeathDisabledSprite();
+    }
+
+    public override void FixedUpdateHandler(PlayerControl playerControl)
+    {
+        base.FixedUpdateHandler(playerControl);
+        if (DisableSprite)
+        {
+            DisableSprite.SetActive(!TownOfUsEventHandlers.AreVentsAllowed);
+        }
+
+        if (PlayerControl.LocalPlayer && EffectActive && HasEffect && !PlayerControl.LocalPlayer.inVent &&
+            !PlayerControl.LocalPlayer.walkingToVent)
+        {
+            if (Timer != 0)
+            {
+                UsesLeft--;
+                if (LimitedUses)
+                {
+                    Button?.SetUsesRemaining(UsesLeft);
+                }
+            }
+
+            EffectActive = false;
+            Timer = Cooldown;
+        }
+    }
+
+
+    public override Vent? GetTarget()
+    {
+        return HudManager.Instance.ImpostorVentButton.currentTarget;
+    }
+
+    public override bool CanUse()
+    {
+        if (TimeLordRewindSystem.IsRewinding)
+        {
+            return false;
+        }
+
+        if (PlayerControl.LocalPlayer.HasDied())
+        {
+            return false;
+        }
+
+        if (HudManager.Instance.Chat.IsOpenOrOpening || MeetingHud.Instance)
+        {
+            return false;
+        }
+
+        if (PlayerControl.LocalPlayer.HasModifier<DisabledModifier>(x => !x.CanUseAbilities))
+        {
+            return false;
+        }
+
+        var newTarget = GetTarget();
+        Target = IsTargetValid(newTarget) ? newTarget : null;
+
+        return (PlayerControl.LocalPlayer.inVent || Timer <= 0 && Target != null) &&
+            (!LimitedUses || UsesLeft > 0);
+    }
+}
+
+/// <summary>
+/// Base class for regular buttons with Vent targets that do not use <see cref="VentButton"/> 
+/// or <see cref="HudManager.ImpostorVentButton"/> as a base.
+/// <para/>
+/// Utilizies the vanilla system for getting its Vent targets, as well as handling outlines.
+/// </summary>
+[MiraIgnore]
+public abstract class TownOfUsVentButton : TownOfUsTargetButton<Vent>
+{
+    public GameObject DisableSprite;
+    public override void CreateButton(Transform parent)
+    {
+        base.CreateButton(parent);
+        DisableSprite = Button!.CreateDeathDisabledSprite();
+    }
+
+    public override void FixedUpdateHandler(PlayerControl playerControl)
+    {
+        base.FixedUpdateHandler(playerControl);
+        if (DisableSprite)
+        {
+            DisableSprite.SetActive(!TownOfUsEventHandlers.AreVentsAllowed);
+        }
+
+        if (PlayerControl.LocalPlayer && EffectActive && HasEffect && !PlayerControl.LocalPlayer.inVent &&
+            !PlayerControl.LocalPlayer.walkingToVent)
+        {
+            if (Timer != 0)
+            {
+                UsesLeft--;
+                if (LimitedUses)
+                {
+                    Button?.SetUsesRemaining(UsesLeft);
+                }
+            }
+
+            EffectActive = false;
+            Timer = Cooldown;
+        }
+    }
+
+    public override void SetOutline(bool active)
+    {
+        Target?.SetOutline(active, true, PlayerControl.LocalPlayer.Data.Role.TeamColor);
+    }
+    public override Vent? GetTarget()
+    {
+        return HudManager.Instance.ImpostorVentButton.currentTarget ?? Vent.currentVent;
+    }
+
+    public override bool CanUse()
+    {
+        if (TimeLordRewindSystem.IsRewinding)
+        {
+            return false;
+        }
+
+        if (HudManager.Instance.Chat.IsOpenOrOpening || MeetingHud.Instance)
+        {
+            return false;
+        }
+
+        if (PlayerControl.LocalPlayer.HasModifier<DisabledModifier>(x => !x.CanUseAbilities))
+        {
+            return false;
+        }
+
+        var newTarget = GetTarget();
+        Target = IsTargetValid(newTarget) ? newTarget : null;
+
+        return (PlayerControl.LocalPlayer.inVent || Timer <= 0 && Target != null) &&
+               (!LimitedUses || UsesLeft > 0);
+    }
+}
+#pragma warning restore S3060

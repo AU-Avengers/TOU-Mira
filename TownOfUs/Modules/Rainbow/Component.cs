@@ -1,3 +1,5 @@
+using MiraAPI.Colors;
+using MiraAPI.Utilities;
 using Reactor.Utilities.Attributes;
 using UnityEngine;
 
@@ -11,14 +13,14 @@ public sealed class RainbowBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
 
     public void Update()
     {
-        if (Renderer == null)
+        if (!Renderer)
         {
             return;
         }
 
-        if (RainbowUtils.IsRainbow(Id))
+        if (PaletteManager.IsVariable(Id))
         {
-            RainbowUtils.SetRainbow(Renderer);
+            SetVariableRend(Renderer, Id);
         }
     }
 
@@ -26,6 +28,18 @@ public sealed class RainbowBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
     {
         Renderer = rend;
         Id = id;
+    }
+
+    public static void SetVariableRend(Renderer rend, int id)
+    {
+        rend.material.SetColor(ShaderID.BackColor, PaletteManager.GetShadowColor(id));
+        rend.material.SetColor(ShaderID.BodyColor, PaletteManager.GetMainColor(id));
+        rend.material.SetColor(ShaderID.VisorColor, Palette.VisorColor);
+    }
+
+    public static Color LightUp(Color color)
+    {
+        return new Color(color.r + 0.3f, color.g + 0.3f, color.b + 0.3f);
     }
 }
 
@@ -37,14 +51,40 @@ public sealed class BasicRainbowBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
 
     public void Update()
     {
-        if (Renderer == null)
+        if (!Renderer)
         {
             return;
         }
 
-        if (RainbowUtils.IsRainbow(Id))
+        if (PaletteManager.IsVariable(Id))
         {
-            Renderer.color = RainbowUtils.SetBasicRainbow();
+            Renderer.color = PaletteManager.GetMainColor(Id);
+        }
+    }
+
+    public void AddRend(SpriteRenderer rend, int id)
+    {
+        Renderer = rend;
+        Id = id;
+    }
+}
+
+[RegisterInIl2Cpp]
+public sealed class LightRainbowBehaviour(IntPtr cppPtr) : MonoBehaviour(cppPtr)
+{
+    public SpriteRenderer Renderer;
+    public int Id;
+
+    public void Update()
+    {
+        if (!Renderer)
+        {
+            return;
+        }
+
+        if (PaletteManager.IsVariable(Id))
+        {
+            Renderer.color = RainbowBehaviour.LightUp(PaletteManager.GetMainColor(Id));
         }
     }
 

@@ -23,27 +23,21 @@ public static class ParasiteDisconnectPatch
             var controller = MiscUtils.PlayerById(controllerId);
             if (controller != null)
             {
-                ParasiteRole.RpcParasiteEndControl(controller, player);
+                ParasiteRole.RpcParasiteEndControl(controller, player, player.transform.position, false);
             }
             else
             {
                 ParasiteControlState.ClearControl(player.PlayerId);
 
-                if (player.TryGetModifier<ParasiteInfectedModifier>(out var mod))
-                {
-                    player.RemoveModifier(mod);
-                }
+                player.TryRemoveModifier<ParasiteInfectedModifier>();
             }
         }
 
-        if (player.Data?.Role is ParasiteRole role && role.Controlled != null)
+        if (player.Data?.Role is ParasiteRole { Controlled: { } controlled })
         {
-            ParasiteRole.RpcParasiteEndControl(player, role.Controlled);
+            ParasiteRole.RpcParasiteEndControl(player, controlled, controlled.transform.position, false);
         }
 
-        if (player.TryGetModifier<ParasiteInfectedModifier>(out var mod2))
-        {
-            player.RemoveModifier(mod2);
-        }
+        player.TryRemoveModifier<ParasiteInfectedModifier>();
     }
 }

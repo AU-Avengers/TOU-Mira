@@ -21,6 +21,11 @@ namespace TownOfUs.Roles.Neutral;
 public sealed class PestilenceRole(IntPtr cppPtr)
     : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, IUnguessable, ICrewVariant
 {
+    public string GetAmountText(int amount, int chance, string source)
+    {
+        return $"Transforms from {AppearAs.GetRoleName()} ({source})";
+    }
+    public bool? ForceShowRoleOnWiki => MiscUtils.GetPotentialRoles().Contains(AppearAs) ? true : null;
     public override void SpawnTaskHeader(PlayerControl playerControl)
     {
         if (!playerControl.AmOwner)
@@ -28,24 +33,23 @@ public sealed class PestilenceRole(IntPtr cppPtr)
             return;
         }
         ImportantTextTask orCreateTask = PlayerTask.GetOrCreateTask<ImportantTextTask>(playerControl, 0);
-        orCreateTask.Text = $"{TownOfUsColors.Neutral.ToTextColor()}{TouLocale.GetParsed("NeutralKillingTaskHeader")}</color>";
+        orCreateTask.Text = $"{TownOfUsColors.Neutral.ToTextColor()}{MiraLocaleManager.Get("NeutralKillingTaskHeader")}</color>";
         orCreateTask.name = "NeutralRoleText";
     }
 
     public bool Announced { get; set; }
+    public bool IsDraftable => false;
     public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<VeteranRole>());
     public DoomableType DoomHintType => DoomableType.Fearmonger;
-    public string YouAreText => TouLocale.Get("YouAre");
-    public string YouWereText => TouLocale.Get("YouWere");
-    public string LocaleKey => "Pestilence";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string YouAreText => MiraLocaleManager.Get("YouAre");
+    public string YouWereText => MiraLocaleManager.Get("YouWere");
+    public string IdPart => "Pestilence";
+    public string RoleMedDescriptionLocale => $"TownOfUsMira.Role.{IdPart}.TabDescription";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -56,6 +60,7 @@ public sealed class PestilenceRole(IntPtr cppPtr)
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Pestilence, "TouMira.Role.Neutral.Pestilence", 1.45f),
         CanUseVent = OptionGroupSingleton<PlaguebearerOptions>.Instance.CanVent,
         HideSettings = true,
         CanModifyChance = false,
@@ -69,12 +74,12 @@ public sealed class PestilenceRole(IntPtr cppPtr)
 
     public bool WinConditionMet()
     {
-        if (Player.HasDied())
+        if (Player.HasDied() || MiscUtils.KillersAliveCount == 0)
         {
             return false;
         }
 
-        var result = Helpers.GetAlivePlayers().Count <= 2 && MiscUtils.KillersAliveCount == 1;
+        var result = MiscUtils.GetImpactfulLivingPlayers().Count <= 2 && MiscUtils.KillersAliveCount == 1;
 
         return result;
     }
@@ -84,11 +89,11 @@ public sealed class PestilenceRole(IntPtr cppPtr)
     {
         var stringB = new StringBuilder();
         stringB.AppendLine(TownOfUsPlugin.Culture,
-            $"{RoleColor.ToTextColor()}{YouAreText}<b> {RoleName},‎ ‎ ‎ \n<size=80%>{RoleDescription}</size></b></color>");
+            $"{RoleColor.ToTextColor()}{YouAreText}<b> {this.GetRoleName()},‎ ‎ ‎ \n<size=80%>{this.GetRoleIntroBlurb()}</size></b></color>");
         stringB.AppendLine(TownOfUsPlugin.Culture,
-            $"<size=60%>{TouLocale.Get("Alignment")}: <b>{MiscUtils.GetParsedRoleAlignment(RoleAlignment, true)}</b></size>");
+            $"<size=60%>{MiraLocaleManager.Get("Alignment")}: <b>{MiscUtils.GetParsedRoleAlignment(RoleAlignment, true)}</b></size>");
         stringB.Append("<size=70%>");
-        stringB.AppendLine(TownOfUsPlugin.Culture, $"{RoleLongDescription}");
+        stringB.AppendLine(TownOfUsPlugin.Culture, $"{this.GetRoleLongDescription()}");
 
         return stringB;
     }
@@ -108,11 +113,11 @@ public sealed class PestilenceRole(IntPtr cppPtr)
         {
             return;
         }
-        var players =
-            ModifierUtils.GetPlayersWithModifier<PlaguebearerInfectedModifier>();
+        var modifiers =
+            ModifierUtils.GetActiveModifiers<PlaguebearerInfectedModifier>();
 
-        players.Do(x =>
-            x.RemoveModifier<PlaguebearerInfectedModifier>());
+        modifiers.Do(x =>
+            x.RemoveSelf());
         if (player.Data.Role is not PestilenceRole)
         {
             player.ChangeRole(RoleId.Get<PestilenceRole>());
@@ -127,9 +132,9 @@ public sealed class PestilenceRole(IntPtr cppPtr)
             Player.AddModifier<InvulnerabilityModifier>(true, true, false);
         }
 
-        if (Player.AmOwner)
+        if (Player.AmOwner && !LegacyAssets.IsLegacy)
         {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.PestVentSprite.LoadAsset();
+            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.PestVentSprite;
             HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Pestilence);
         }
 
@@ -140,14 +145,11 @@ public sealed class PestilenceRole(IntPtr cppPtr)
     {
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
-        if (Player.HasModifier<InvulnerabilityModifier>())
-        {
-            Player.RemoveModifier<InvulnerabilityModifier>();
-        }
+        Player.TryRemoveModifier<InvulnerabilityModifier>();
 
-        if (Player.AmOwner)
+        if (Player.AmOwner && !LegacyAssets.IsLegacy)
         {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite.LoadAsset();
+            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite;
             HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
         }
     }
@@ -161,15 +163,16 @@ public sealed class PestilenceRole(IntPtr cppPtr)
             return;
         }
         Announced = true;
-        var title = $"<color=#{TownOfUsColors.Plaguebearer.ToHtmlStringRGBA()}>{TouLocale.Get("TouRolePestilenceMessageTitle")}</color>";
-        var msg = TouLocale.GetParsed("TouRolePestilenceAnnounceMessage");
+        var title = $"<color=#{TownOfUsColors.Plaguebearer.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.PestilenceMessageTitle")}</color>";
+        var msg = MiraLocaleManager.Get("TownOfUsMira.Role.PestilenceAnnounceMessage");
 
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{msg.Replace("<role>", $"{TownOfUsColors.Pestilence.ToTextColor()}{RoleName}</color>")}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Pestilence.LoadAsset());
+            $"<b>{msg.Replace("<role>", $"{TownOfUsColors.Pestilence.ToTextColor()}{this.GetRoleName()}</color>")}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Pestilence);
 
         notif1.AdjustNotification();
 
-        MiscUtils.AddFakeChat(PlayerControl.LocalPlayer.Data, title, msg.Replace("<role>", MiscUtils.GetHyperlinkText(this)), false, true);
+        MiscUtils.CreateFakedChatWithSprite(TouAssets.PlaguebearerPlayerSprite, PlayerControl.LocalPlayer.Data,
+            title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true, true, -0.4f);
     }
 
 

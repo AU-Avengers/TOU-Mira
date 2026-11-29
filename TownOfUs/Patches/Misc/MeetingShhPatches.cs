@@ -17,7 +17,7 @@ public static class MeetingShhPatches
     {
         if (PlayerControl.LocalPlayer && !PlayerControl.LocalPlayer.Data.IsDead &&
             (PlayerControl.LocalPlayer.HasModifier<BlackmailedModifier>() ||
-             PlayerControl.LocalPlayer.TryGetModifier<JailedModifier>(out var jailMod) && jailMod.IsJailorValid))
+             PlayerControl.LocalPlayer.HasModifier<JailedModifier>(jailMod => jailMod.IsJailorValid)))
         {
             Coroutines.Start(MeetingShhh());
         }
@@ -33,7 +33,7 @@ public static class MeetingShhPatches
             HudManager.Instance.shhhEmblem.transform.localPosition.y,
             HudManager.Instance.FullScreen.transform.position.z + 1f);
         var jailCell = new GameObject("jailCell");
-        if (PlayerControl.LocalPlayer.TryGetModifier<JailedModifier>(out var jailMod) && jailMod.IsJailorValid)
+        if (PlayerControl.LocalPlayer.HasModifier<JailedModifier>(jailMod => jailMod.IsJailorValid))
         {
             jailCell.transform.SetParent(HudManager.Instance.shhhEmblem!.transform);
             jailCell.transform.localPosition =
@@ -42,17 +42,28 @@ public static class MeetingShhPatches
             jailCell.gameObject.layer = HudManager.Instance.shhhEmblem!.gameObject.layer;
 
             var render = jailCell.AddComponent<SpriteRenderer>();
-            render.sprite = TouAssets.JailCellSprite.LoadAsset();
+            render.sprite = LegacyAssets.IsLegacy ? LegacyAssets.JailCellSprite : TouAssets.JailCellSprite;
             jailCell.gameObject.SetActive(true);
             jailCell.GetComponent<SpriteRenderer>().enabled = true;
-            HudManager.Instance.shhhEmblem.TextImage.text = PlayerControl.LocalPlayer.HasModifier<BlackmailedModifier>()
-                ? "<size=55%>YOU ARE JAILED</size><size=40%>\nAND BLACKMAILED</size>"
-                : "YOU ARE JAILED!";
+            if (PlayerControl.LocalPlayer.HasModifier<BlackmailedModifier>())
+            {
+                var jailedText = MiraLocaleManager.Get("TouJailedShhhText");
+                var blackmailedText = MiraLocaleManager.Get("TouAndBlackmailedShhhText");
+
+                HudManager.Instance.shhhEmblem.TextImage.text =
+                    $"<size=55%>{jailedText}</size><size=40%>\n{blackmailedText}</size>";
+            }
+            else
+            {
+                HudManager.Instance.shhhEmblem.TextImage.text =
+                    MiraLocaleManager.Get("TouJailedShhh");
+            }
+
             HudManager.Instance.shhhEmblem.Hand.gameObject.SetActive(false);
         }
         else
         {
-            HudManager.Instance.shhhEmblem.TextImage.text = "YOU ARE BLACKMAILED!";
+            HudManager.Instance.shhhEmblem.TextImage.text = MiraLocaleManager.Get("TouBlackmailedShhh");
         }
 
         HudManager.Instance.shhhEmblem.HoldDuration = 2.5f;

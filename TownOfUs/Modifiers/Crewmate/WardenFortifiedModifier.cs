@@ -1,10 +1,8 @@
 ﻿using MiraAPI.Events;
 using MiraAPI.GameOptions;
-using MiraAPI.Utilities.Assets;
 using PowerTools;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Events.TouEvents;
-using TownOfUs.Modules;
 using TownOfUs.Modules.Anims;
 using TownOfUs.Options;
 using TownOfUs.Options.Roles.Crewmate;
@@ -14,9 +12,12 @@ namespace TownOfUs.Modifiers.Crewmate;
 
 public sealed class WardenFortifiedModifier(PlayerControl warden) : BaseShieldModifier
 {
-    public override string ModifierName => "Fortified";
+    public override string ModifierName => MiraLocaleManager.Get("TouOptionWardenFortEnumSelf", "Fortified");
     public override LoadableAsset<Sprite>? ModifierIcon => TouRoleIcons.Warden;
-    public override string ShieldDescription => "You are fortified by a Warden!\nNo one can interact with you.";
+    public override string ShieldDescription =>
+        MiraLocaleManager.Get(
+            "TownOfUsMira.Modifier.WardenFortifiedDescription",
+            "You are fortified by a Warden!\nNo one can interact with you.");
     public GameObject WardenFort { get; set; }
     public bool ShowFort { get; set; }
 
@@ -25,7 +26,7 @@ public sealed class WardenFortifiedModifier(PlayerControl warden) : BaseShieldMo
         get
         {
             var showFort = OptionGroupSingleton<WardenOptions>.Instance.ShowFortified;
-            return !LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance.ShowShieldHudToggle.Value ||
+            return !LocalSettingsTabSingleton<TouLocalTabButtons>.Instance.ShowShieldHudToggle.Value ||
                    showFort is FortifyOptions.Warden;
         }
     }
@@ -48,7 +49,7 @@ public sealed class WardenFortifiedModifier(PlayerControl warden) : BaseShieldMo
     {
         base.OnActivate();
         var touAbilityEvent = new TouAbilityEvent(AbilityType.WardenFortify, Warden, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
 
         var genOpt = OptionGroupSingleton<GeneralOptions>.Instance;
         var show = OptionGroupSingleton<WardenOptions>.Instance.ShowFortified;
@@ -61,13 +62,12 @@ public sealed class WardenFortifiedModifier(PlayerControl warden) : BaseShieldMo
 
         var body = UnityEngine.Object.FindObjectsOfType<DeadBody>().FirstOrDefault(x =>
             x.ParentId == PlayerControl.LocalPlayer.PlayerId && !TutorialManager.InstanceExists);
-        var fakePlayer = FakePlayer.FakePlayers.FirstOrDefault(x =>
-            x.PlayerId == PlayerControl.LocalPlayer.PlayerId && !TutorialManager.InstanceExists);
+        var fakePlayer = !TutorialManager.InstanceExists ? MiscUtils.GetFakePlayer(PlayerControl.LocalPlayer.PlayerId) : null;
 
         ShowFort = showShieldedEveryone || showShieldedSelf || showShieldedWarden ||
                    (PlayerControl.LocalPlayer.HasDied() && genOpt.TheDeadKnow && !body && !fakePlayer?.body);
 
-        WardenFort = AnimStore.SpawnAnimBody(Player, TouAssets.WardenFort.LoadAsset(), false, -1.1f, -0.35f, 1.5f)!;
+        WardenFort = AnimStore.SpawnAnimBody(Player, TouAssets.WardenFort, false, -1.1f, -0.35f, 1.5f)!;
         WardenFort.GetComponent<SpriteAnim>().SetSpeed(0.75f);
         WardenFort.GetComponentsInChildren<SpriteAnim>().FirstOrDefault()?.SetSpeed(0.75f);
     }
@@ -84,7 +84,7 @@ public sealed class WardenFortifiedModifier(PlayerControl warden) : BaseShieldMo
     {
         if (!Player || Warden == null)
         {
-            ModifierComponent?.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 

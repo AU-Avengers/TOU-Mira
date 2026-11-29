@@ -2,9 +2,9 @@
 
 public enum TownOfUsRpc : uint
 {
-    OffsetForAnticheat,
-    OffsetForParasite,
-    OffsetForPuppeteer,
+    SendClientModInfo,
+    ParasiteInputUnreliable,
+    PuppeteerInputUnreliable,
     GhostRoleMurder,
     SpecialMurder,
     ConfirmSpecialMurder,
@@ -13,8 +13,10 @@ public enum TownOfUsRpc : uint
     ConfirmSpecialMultiMurderDouble,
     FramedMurder,
     ConfirmFramedMurder,
-    GlamourMurder,
-    ConfirmGlamourMurder,
+    SelfMurder,
+    ConfirmSelfMurder,
+    MeetingMurder,
+    ConfirmMeetingMurder,
     RemoveSpawns,
     RerouteSystemByte,
     RerouteSystemMsg,
@@ -25,6 +27,7 @@ public enum TownOfUsRpc : uint
     ChangeRole,
     PlayerExile,
     SetPos,
+    ForceEnterVent,
     SendLoveChat,
     SendJailorChat,
     SendJaileeChat,
@@ -64,6 +67,7 @@ public enum TownOfUsRpc : uint
     DropBody,
     AltruistRevive,
     Prosecute,
+    ShowProsAnimation,
     DoomsayerWin,
     SetExeTarget,
     AddInquisTarget,
@@ -123,11 +127,10 @@ public enum TownOfUsRpc : uint
     RequestLobbyRules,
     SendLobbyRules,
     SendLobbyRulesGlobal,
-    SyncDeathState,
-    RequestDeathStateValidation,
     MultiplayerFreeplayRequest,
     TriggerGlitchHack,
     Roleblock,
+    SpillDrink,
     RecentVetAttack,
     RemoveMediumSpirit,
     HostStartMeeting,
@@ -137,6 +140,28 @@ public enum TownOfUsRpc : uint
     OfficerSyncBullets,
     SetUpCrewpostor,
     MisguessSummary,
+    // Frenzy Killers
+    FrenzyRecall,
+    FrenzyMarkLocation,
+    FrenzyPlantBomb,
+
+    // Town of Polus
+    TopEngineerFix,
+
+    // Draft Mode
+    DraftSubmitPick,
+    DraftStart,
+    DraftAnnounceTurn,
+    DraftSlotNotify,
+    DraftPickerReady,
+    DraftPickConfirmed,
+    DraftForceRole,
+    DraftCancel,
+    DraftRequestShuffle,
+    DraftEnd,
+    DraftCreateNotif,
+    DraftBroadcastRecap,
+    DraftShuffleLimitedNotification,
 }
 
 internal enum TownOfUsInternalRpc : uint

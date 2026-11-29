@@ -6,9 +6,9 @@ using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Options.Roles.Crewmate;
 
-public sealed class HunterOptions : AbstractOptionGroup<HunterRole>
+public sealed class HunterOptions : AbstractRoleOptionGroup<HunterRole>
 {
-    public override string GroupName => TouLocale.Get("TouRoleHunter", "Hunter");
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Hunter", "Hunter");
 
     [ModdedNumberOption("TouOptionHunterKillCooldown", 5f, 120f, 2.5f, MiraNumberSuffixes.Seconds)]
     public float HunterKillCooldown { get; set; } = 25f;
@@ -28,8 +28,8 @@ public sealed class HunterOptions : AbstractOptionGroup<HunterRole>
         Visible = () => OptionGroupSingleton<HunterOptions>.Instance.StalkUses != -1
     };
 
-    public ModdedEnumOption StalkTriggeredBy { get; set; } = new("TouOptionHunterStalkTriggeredBy",
-        (int)StalkTriggered.Always, typeof(StalkTriggered),
+    public ModdedEnumOption<StalkTriggered> StalkTriggeredBy { get; set; } = new("TouOptionHunterStalkTriggeredBy",
+        StalkTriggered.Always,
         [
             "TouOptionHunterStalkTriggerEnumAlways", "TouOptionHunterStalkTriggerEnumInteraction"
         ]);
@@ -37,11 +37,14 @@ public sealed class HunterOptions : AbstractOptionGroup<HunterRole>
     public ModdedToggleOption SeesTypeOfInteraction { get; } = new("TouOptionHunterSeesTypeOfInteraction", true)
     {
         Visible = () =>
-            (StalkTriggered)OptionGroupSingleton<HunterOptions>.Instance.StalkTriggeredBy.Value is StalkTriggered.Always
+            OptionGroupSingleton<HunterOptions>.Instance.StalkTriggeredBy.Value is StalkTriggered.Always
     };
 
     [ModdedToggleOption("TouOptionHunterRetributionOnVote")]
     public bool RetributionOnVote { get; set; } = true;
+
+    [ModdedToggleOption("TouOptionHunterSameRoundKillPunishment")]
+    public bool SameRoundKillPunishment { get; set; } = true;
 
     [ModdedToggleOption("TouOptionHunterHunterBodyReport")]
     public bool HunterBodyReport { get; set; } = false;

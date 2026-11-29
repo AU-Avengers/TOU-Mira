@@ -1,7 +1,9 @@
 using HarmonyLib;
+using MiraAPI.Utilities;
 using Reactor.Utilities.Extensions;
 using TMPro;
 using TownOfUs.Events;
+using TownOfUs.Patches.Misc;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -52,14 +54,35 @@ public static class AprilFoolsPatches
         }
         if (__instance.newsButton != null)
         {
-            /*var aprilfoolstoggle = __instance.newsButton.CloneMenuItem("AprilFoolsButton", new Vector2(0.815f, 0.775f), TouAssets.FoolsMenuSprite(CurrentMode).LoadAsset(), "FoolsMode", "Fools Mode");
+            var legacytoggle = __instance.newsButton.CloneMenuItem("LegacyModeButton", new Vector2(0.815f, 0.775f), TouAssets.LegacyMenuSprite(TownOfUsPlugin.LegacyMode.Value), $"LegacyTheme{TownOfUsPlugin.LegacyMode.Value}", "Legacy Theming");
+
+            var legacyHighlightObj = legacytoggle.transform.GetChild(1).gameObject;
+            var legacyBaseObj = legacytoggle.transform.GetChild(2).gameObject;
+            var legacySprite = legacyHighlightObj.transform.GetChild(0).GetComponent<SpriteRenderer>();
+            var legacySprite2 = legacyBaseObj.transform.GetChild(0).GetComponent<SpriteRenderer>();
+
+            var legacyPassive = legacytoggle.GetComponent<PassiveButton>();
+            legacyPassive.OnClick = new Button.ButtonClickedEvent();
+            var translator = legacytoggle.transform.GetChild(0).GetChild(0).GetComponent<TmpMiraTranslator>();
+
+            legacyPassive.OnClick.AddListener((Action)(() =>
+            {
+                var next = TownOfUsPlugin.LegacyMode.Value + 1;
+                var value = !Enum.IsDefined(next) ? LegacyVisuals.Disabled : next;
+                TownOfUsPlugin.LegacyMode.Value = value;
+                legacySprite.sprite = TouAssets.LegacyMenuSprite(TownOfUsPlugin.LegacyMode.Value);
+                legacySprite2.sprite = TouAssets.LegacyMenuSprite(TownOfUsPlugin.LegacyMode.Value);
+                translator.stringName = $"LegacyTheme{TownOfUsPlugin.LegacyMode.Value}";
+                translator.ResetText();
+                LogoPatch.GameLogo.sprite = TouAssets.Banner;
+                // AprilFoolsMode.IsAprilFoolsModeToggledOn = value is LegacyVisuals.Players or LegacyVisuals.Full;
+            }));
+            /*var aprilfoolstoggle = __instance.newsButton.CloneMenuItem("AprilFoolsButton", new Vector2(0.815f, 0.775f), TouAssets.FoolsMenuSprite(CurrentMode), "FoolsMode", "Fools Mode");
 
             var foolsHighlightObj = aprilfoolstoggle.transform.GetChild(1).gameObject;
             var foolsBaseObj = aprilfoolstoggle.transform.GetChild(2).gameObject;
             var foolsSprite = foolsHighlightObj.transform.GetChild(0).GetComponent<SpriteRenderer>();
-            foolsSprite.sprite = TouAssets.FoolsMenuSprite(CurrentMode).LoadAsset();
             var foolsSprite2 = foolsBaseObj.transform.GetChild(0).GetComponent<SpriteRenderer>();
-            foolsSprite2.sprite = TouAssets.FoolsMenuSprite(CurrentMode).LoadAsset();
 
             var foolsPassive = aprilfoolstoggle.GetComponent<PassiveButton>();
             foolsPassive.OnClick = new Button.ButtonClickedEvent();
@@ -68,11 +91,11 @@ public static class AprilFoolsPatches
             {
                 var num = CurrentMode + 1;
                 CurrentMode = num > 3 ? 0 : num;
-                foolsSprite.sprite = TouAssets.FoolsMenuSprite(CurrentMode).LoadAsset();
-                foolsSprite2.sprite = TouAssets.FoolsMenuSprite(CurrentMode).LoadAsset();
+                foolsSprite.sprite = TouAssets.FoolsMenuSprite(CurrentMode);
+                foolsSprite2.sprite = TouAssets.FoolsMenuSprite(CurrentMode);
             }));*/
 
-            var discordButton = __instance.newsButton.CloneMenuItem("DiscordJoinButton", new Vector2(0.815f, 0.69f), TouAssets.DiscordServer.LoadAsset(), "DiscordServer", "Discord Server");
+            var discordButton = __instance.newsButton.CloneMenuItem("DiscordJoinButton", new Vector2(0.815f, 0.69f), TouAssets.DiscordServer, "DiscordServer", "Discord Server");
 
             var discordPassive = discordButton.GetComponent<PassiveButton>();
             discordPassive.OnClick = new Button.ButtonClickedEvent();
@@ -82,7 +105,7 @@ public static class AprilFoolsPatches
                 Constants.OpenURL(DiscordServerUrl);
             }));
 
-            var githubButton = __instance.newsButton.CloneMenuItem("GithubCodeButton", new Vector2(0.815f, 0.605f), TouAssets.SourceCode.LoadAsset(), "SourceCode", "Source Code");
+            var githubButton = __instance.newsButton.CloneMenuItem("GithubCodeButton", new Vector2(0.815f, 0.605f), TouAssets.SourceCode, "SourceCode", "Source Code");
 
             var githubPassive = githubButton.GetComponent<PassiveButton>();
             githubPassive.OnClick = new Button.ButtonClickedEvent();
@@ -98,6 +121,7 @@ public static class AprilFoolsPatches
             uiList.Add(__instance.shopButton);
             uiList.Add(__instance.newsButton);
             // uiList.Add(aprilfoolstoggle);
+            uiList.Add(legacytoggle);
             uiList.Add(discordPassive);
             uiList.Add(githubButton);
 
@@ -115,57 +139,44 @@ public static class AprilFoolsPatches
             __instance.mainButtons = uiList;
             __instance.SetUpControllerNav();
         }
+        // AprilFoolsMode.IsAprilFoolsModeToggledOn = TownOfUsPlugin.LegacyMode.Value is LegacyVisuals.Players or LegacyVisuals.Full;
     }
 
-    /*[HarmonyPatch(typeof(PlayerPhysics), nameof(PlayerPhysics.SetBodyType))]
-    [HarmonyPrefix]
-    public static void Prefix(ref PlayerBodyTypes bodyType)
-    {
-        if (GameManager.Instance && (GameManager.Instance.IsHideAndSeek() ||
-                                             !OptionGroupSingleton<HostSpecificOptions>.Instance.AllowAprilFools))
-        {
-            return;
-        }
-        switch (CurrentMode)
-        {
-            case 1:
-                bodyType = PlayerBodyTypes.Horse;
-                break;
-            case 2:
-                bodyType = PlayerBodyTypes.Long;
-                break;
-            case 3:
-                bodyType = PlayerBodyTypes.LongSeeker;
-                break;
-        }
-    }
+    /*private static bool IsLegacyPlayer =>
+        TownOfUsPlugin.LegacyMode.Value is LegacyVisuals.Players or LegacyVisuals.Full;*/
 
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.BodyType), MethodType.Getter)]
+    /*[HarmonyPatch(typeof(AprilFoolsMode), nameof(AprilFoolsMode.ShouldClassicMode))]
     [HarmonyPrefix]
-    public static bool Prefix2(ref PlayerBodyTypes __result)
+    public static bool ClassicPlayersPrefix(ref bool __result)
     {
-        if (GameManager.Instance && (GameManager.Instance.IsHideAndSeek() ||
-                                             !OptionGroupSingleton<HostSpecificOptions>.Instance.AllowAprilFools))
+        if (IsLegacyPlayer)
         {
-            return true;
+            __result = true;
+            return false;
         }
-        switch (CurrentMode)
-        {
-            case 1:
-                __result = PlayerBodyTypes.Horse;
-                return false;
-            case 2:
-                __result = PlayerBodyTypes.Long;
-                return false;
-            case 3:
-                __result = PlayerBodyTypes.LongSeeker;
-                return false;
-            default:
-                return true;
-        }
+        return true;
     }*/
 
-    public static PassiveButton CloneMenuItem(this PassiveButton newsButton, string objName, Vector2 pos, Sprite image, string localeKey, string? defaultText)
+    /*[HarmonyPatch(typeof(AprilFoolsMode), "ShouldClassicMode")]
+    [HarmonyPatch(typeof(AprilFoolsMode), "IsImpostorMonth")]
+    [HarmonyPrefix]
+    public static bool ClassicMenuPrefix(ref bool __result)
+    {
+        if (TownOfUsPlugin.LegacyMode != null && TownOfUsPlugin.LegacyMode.Value is not LegacyVisuals.Disabled)
+        {
+            if (!EOSManager.Instance.HasServerTimestamp)
+            {
+                __result = false;
+                return false;
+            }
+            __result = true;
+            return false;
+        }
+
+        return true;
+    }*/
+
+    public static PassiveButton CloneMenuItem(this PassiveButton newsButton, string objName, Vector2 pos, Sprite image, string IdPart, string? defaultText)
     {
         var obj = Object.Instantiate(newsButton,
             GameObject.Find("Main Buttons").transform.Find("BottomButtonBounds").transform);
@@ -176,13 +187,13 @@ public static class AprilFoolsPatches
         positioner.updateAlways = true;
 
         obj.transform.GetChild(0).GetChild(0)
-            .AddMiraTranslator(localeKey, false, defaultText);
+            .AddMiraTranslator(IdPart, defaultText);
 
         var highlightObj = obj.transform.GetChild(1).gameObject;
         var baseObj = obj.transform.GetChild(2).gameObject;
-        highlightObj.GetComponent<SpriteRenderer>().sprite = TouAssets.MenuOptionActive.LoadAsset();
+        highlightObj.GetComponent<SpriteRenderer>().sprite = TouAssets.MenuOptionActive;
         highlightObj.transform.localScale = new Vector3(0.48f, 0.96f, 1f);
-        baseObj.GetComponent<SpriteRenderer>().sprite = TouAssets.MenuOption.LoadAsset();
+        baseObj.GetComponent<SpriteRenderer>().sprite = TouAssets.MenuOption;
         baseObj.transform.localScale = new Vector3(0.48f, 0.96f, 1f);
         obj.GetComponent<BoxCollider2D>().size = new Vector2(1.9f, 0.5205f);
         obj.transform.GetChild(0).GetChild(0).transform.localPosition =
@@ -201,7 +212,7 @@ public static class AprilFoolsPatches
         highlightObj.transform.GetChild(0).transform.localScale = new Vector3(1.2404f, 0.62023f, 0.62023f);
         baseObj.transform.GetChild(0).transform.localScale = new Vector3(1.2404f, 0.62023f, 0.62023f);
         obj.GetComponent<NewsCountButton>().DestroyImmediate();
-        obj.transform.GetChild(3).gameObject.DestroyImmediate();
+        obj.transform.GetChild(3).gameObject.DeepDestroy();
         return obj;
     }
 }

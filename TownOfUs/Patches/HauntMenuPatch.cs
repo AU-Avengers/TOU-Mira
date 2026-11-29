@@ -24,10 +24,10 @@ public static class HauntMenuMinigamePatch
             var target = __instance.HauntTarget;
             __instance.FilterText.text = string.Empty;
 
-            var modifiers = target.GetModifiers<GameModifier>().Where(x => x is not ExcludedGameModifier)
+            var modifiers = target.GetModifiers<GameModifier>(x => x is not ExcludedGameModifier)
                 .OrderBy(x => x.ModifierName).ToList();
             __instance.FilterText.text =
-                $"<color=#FFFFFF><size=100%>({TouLocale.Get("PlayerHasNoModifiers")})</size></color>";
+                $"<color=#FFFFFF><size=100%>({MiraLocaleManager.Get("PlayerHasNoModifiers")})</size></color>";
             if (modifiers.Count != 0)
             {
                 var modifierTextBuilder = new StringBuilder("<color=#FFFFFF><size=100%>(");
@@ -50,21 +50,17 @@ public static class HauntMenuMinigamePatch
                 __instance.FilterText.text = modifierTextBuilder.ToString();
             }
 
-            var role = target.Data.Role;
-            if (target.Data.IsDead && role.Role is RoleTypes.CrewmateGhost or RoleTypes.ImpostorGhost)
-            {
-                role = target.GetRoleWhenAlive();
-            }
+            var role = target.GetSignificantRole();
 
             var name = role.GetRoleName();
 
-            var rColor = role is ICustomRole custom ? custom.RoleColor : role.TeamColor;
+            var rColor = role.TeamColor;
 
             if (!OptionGroupSingleton<PostmortemOptions>.Instance.TheDeadKnow && !TutorialManager.InstanceExists)
             {
                 if (role.IsNeutral())
                 {
-                    name = TouLocale.Get("NeutralKeyword");
+                    name = MiraLocaleManager.Get("MiraApi.RoleTeam.Neutral");
                     rColor = Color.gray;
                 }
                 else if (role.IsCrewmate())
@@ -84,7 +80,7 @@ public static class HauntMenuMinigamePatch
         }
         else
         {
-            var hauntMode = (GhostModeInGame)OptionGroupSingleton<PostmortemOptions>.Instance.DeadCanHaunt.Value;
+            GhostModeInGame hauntMode = OptionGroupSingleton<PostmortemOptions>.Instance.DeadCanHaunt;
             var canHaunt = TutorialManager.InstanceExists || PlayerControl.LocalPlayer.Data.Role is SpectatorRole ||
                            hauntMode is GhostModeInGame.Always || (PlayerControl.LocalPlayer.DiedOtherRound() &&
                                                                    hauntMode is GhostModeInGame.DisabledUponDeath);
@@ -95,11 +91,15 @@ public static class HauntMenuMinigamePatch
                 __instance.NameText.text = string.Empty;
                 __instance.FilterText.text = string.Empty;
 
-                var text = (hauntMode is GhostModeInGame.Disabled)
-                    ? "Haunting was disabled by the host!"
-                    : "You must wait until next round to haunt!";
+                var text = hauntMode is GhostModeInGame.Disabled
+                    ? MiraLocaleManager.Get(
+                        "TouHauntingDisabled",
+                        "Haunting was disabled by the host!")
+                    : MiraLocaleManager.Get(
+                        "TouHauntingWaitNextRound",
+                        "You must wait until next round to haunt!");
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{text}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Spectator.LoadAsset());
+                    $"<b>{text}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Spectator);
 
                 notif1.AdjustNotification();
                 return;
@@ -108,10 +108,10 @@ public static class HauntMenuMinigamePatch
             var target = __instance.HauntTarget;
             __instance.FilterText.text = string.Empty;
 
-            var modifiers = target.GetModifiers<GameModifier>().Where(x => x is not ExcludedGameModifier)
+            var modifiers = target.GetModifiers<GameModifier>(x => x is not ExcludedGameModifier)
                 .OrderBy(x => x.ModifierName).ToList();
             __instance.FilterText.text =
-                $"<color=#FFFFFF><size=100%>({TouLocale.Get("PlayerHasNoModifiers")})</size></color>";
+                $"<color=#FFFFFF><size=100%>({MiraLocaleManager.Get("PlayerHasNoModifiers")})</size></color>";
             if (modifiers.Count != 0)
             {
                 var modifierTextBuilder = new StringBuilder("<color=#FFFFFF><size=100%>(");
@@ -142,13 +142,13 @@ public static class HauntMenuMinigamePatch
 
             var name = role.GetRoleName();
 
-            var rColor = role is ICustomRole custom ? custom.RoleColor : role.TeamColor;
+            var rColor = role is ICustomRole { RoleColor: var custom } ? custom : role.TeamColor;
 
             if (!OptionGroupSingleton<PostmortemOptions>.Instance.TheDeadKnow && !TutorialManager.InstanceExists)
             {
                 if (role.IsNeutral())
                 {
-                    name = TouLocale.Get("NeutralKeyword");
+                    name = MiraLocaleManager.Get("MiraApi.RoleTeam.Neutral");
                     rColor = Color.gray;
                 }
                 else if (role.IsCrewmate())

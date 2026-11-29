@@ -2,7 +2,6 @@
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Options.Roles.Impostor;
 using TownOfUs.Roles.Impostor;
@@ -13,7 +12,7 @@ namespace TownOfUs.Buttons.Impostor;
 
 public sealed class AmbusherPursueButton : TownOfUsRoleButton<AmbusherRole, PlayerControl>
 {
-    public override string Name => TouLocale.GetParsed("TouRoleAmbusherPursue", "Pursue");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.AmbusherPursue", "Pursue");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Impostor;
     public override float Cooldown => 0.001f;
@@ -41,9 +40,14 @@ public sealed class AmbusherPursueButton : TownOfUsRoleButton<AmbusherRole, Play
 
         TouAudio.PlaySound(TouAudio.TrackerActivateSound);
 
+        var notificationText = MiraLocaleManager.Get(
+                "TownOfUsMira.Role.AmbusherPursueNotif",
+                "You are now pursuing <player>. Ambush anyone near them at any time you wish.")
+            .Replace("<player>", Target.Data.PlayerName);
+
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{TownOfUsColors.ImpSoft.ToTextColor()}You are now pursuing {Target.Data.PlayerName}. Ambush anyone near them at any time you wish.</b></color>",
-            Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Ambusher.LoadAsset());
+            $"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{notificationText}</color></b>",
+            Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Ambusher);
         notif1.AdjustNotification();
 
         CustomButtonSingleton<AmbusherAmbushButton>.Instance.SetActive(true, Role);

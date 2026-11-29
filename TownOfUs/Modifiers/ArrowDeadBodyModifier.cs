@@ -1,5 +1,6 @@
 ﻿using MiraAPI.Modifiers;
 using MiraAPI.PluginLoading;
+using MiraAPI.Utilities;
 using Reactor.Utilities.Extensions;
 using UnityEngine;
 
@@ -31,14 +32,14 @@ public abstract class ArrowDeadBodyModifier(DeadBody deadBody, Color color, floa
 
     public override void OnDeath(DeathReason reason)
     {
-        ModifierComponent!.RemoveModifier(this);
+        RemoveSelf();
     }
 
     public override void OnDeactivate()
     {
         if (!_arrow.IsDestroyedOrNull())
         {
-            _arrow?.gameObject.Destroy();
+            _arrow?.gameObject.DeepDestroy();
             _arrow?.Destroy();
         }
     }
@@ -47,7 +48,7 @@ public abstract class ArrowDeadBodyModifier(DeadBody deadBody, Color color, floa
     {
         if (DeadBody == null || DeadBody.gameObject == null || !DeadBody.gameObject.activeSelf)
         {
-            ModifierComponent!.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 

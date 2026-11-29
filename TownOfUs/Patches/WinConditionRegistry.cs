@@ -8,7 +8,7 @@ namespace TownOfUs.Patches;
 /// </summary>
 public static class WinConditionRegistry
 {
-    private static readonly List<IWinCondition> Conditions = new();
+    private static readonly List<IWinCondition> Conditions = [];
     private static readonly object LockObject = new();
 
     /// <summary>
@@ -66,7 +66,7 @@ public static class WinConditionRegistry
 
             condition.TriggerGameOver(instance);
 
-            if (condition is IWinConditionWithBlocking block && block.BlocksOthers)
+            if (condition is IWinConditionWithBlocking { BlocksOthers: true })
             {
                 return true;
             }

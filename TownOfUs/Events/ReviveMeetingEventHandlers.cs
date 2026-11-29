@@ -8,6 +8,7 @@ namespace TownOfUs.Events;
 /// This is critical for Time Lord rewinds that race with a button/report:
 /// some clients can receive the revive RPC after <see cref="MeetingHud"/> is created.
 /// </summary>
+[RegisterEventContainer]
 public static class ReviveMeetingEventHandlers
 {
     [RegisterEvent]
@@ -36,7 +37,7 @@ public static class ReviveMeetingEventHandlers
             return;
         }
 
-        var voteArea = states.FirstOrDefault(x => x && x.TargetPlayerId == player.PlayerId);
+        var voteArea = states.FirstOrDefault(x => x && x.PlayerId == player.PlayerId);
         if (voteArea == null)
         {
             return;

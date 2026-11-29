@@ -1,60 +1,50 @@
-using HarmonyLib;
 using MiraAPI.Modifiers;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Modules.ControlSystem;
 
 namespace TownOfUs.Patches.ControlSystem;
 
-[HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
 public static class PuppeteerOverlayPatch
 {
-    [HarmonyPostfix]
-    public static void HudManagerUpdatePostfix()
+    public static void RunPuppetOverlay()
     {
         var local = PlayerControl.LocalPlayer;
-        if (local == null)
+
+        if (!local.TryGetModifier<PuppeteerControlModifier>(out var mod))
         {
             return;
         }
 
-        var hasModifier = local.TryGetModifier<PuppeteerControlModifier>(out var mod);
         var isControlled = PuppeteerControlState.IsControlled(local.PlayerId, out var controllerId);
 
-        if (hasModifier && !isControlled)
+        if (!isControlled)
         {
-            mod?.ClearNotification();
-            if (mod != null)
-             local.RemoveModifier(mod);
+            mod.ClearNotification();
+            mod.RemoveSelf();
             return;
         }
 
-        if (hasModifier)
+        var shouldClear =
+            MeetingHud.Instance ||
+            ExileController.Instance ||
+            local.Data == null ||
+            local.Data.Disconnected ||
+            local.Data.IsDead;
+
+        if (!shouldClear)
         {
-            var shouldClear =
-                MeetingHud.Instance ||
-                ExileController.Instance ||
-                local.Data == null ||
-                local.Data.Disconnected ||
-                local.Data.IsDead;
-
-            if (!shouldClear)
+            var controller = MiscUtils.PlayerById(controllerId);
+            if (controller == null || controller.Data == null || controller.Data.Disconnected || controller.HasDied())
             {
-                var controller = MiscUtils.PlayerById(controllerId);
-                if (controller == null || controller.Data == null || controller.Data.Disconnected || controller.HasDied())
-                {
-                    shouldClear = true;
-                }
+                shouldClear = true;
             }
+        }
 
-            if (shouldClear)
-            {
-                mod?.ClearNotification();
-                if (mod != null)
-                {
-                    PuppeteerControlState.ClearControl(local.PlayerId);
-                    local.RemoveModifier(mod);
-                }
-            }
+        if (shouldClear)
+        {
+            mod.ClearNotification();
+            PuppeteerControlState.ClearControl(local.PlayerId);
+            mod.RemoveSelf();
         }
     }
 }

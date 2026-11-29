@@ -1,6 +1,8 @@
 using MiraAPI.GameOptions;
+using MiraAPI.Modifiers;
 using MiraAPI.Modifiers.Types;
 using Reactor.Utilities.Extensions;
+using TownOfUs.Achievements;
 using TownOfUs.Options.Modifiers.Universal;
 using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Neutral;
@@ -44,8 +46,14 @@ public sealed class ChefServedModifier(PlayerControl chef, int servingType, int 
                     break;
             }
         }
+        var othersFed = ModifierUtils.GetActiveModifiers<ChefServedModifier>().ToList();
+        if (Chef.AmOwner && ((FoodType is PlatterType.Turkey && othersFed.Any(x => x.FoodType is PlatterType.Cake))
+                             || (FoodType is PlatterType.Cake && othersFed.Any(x => x.FoodType is PlatterType.Turkey))))
+        {
+            TouAchievements.FullCourseMeal.Unlock();
+        }
         /*var touAbilityEvent = new TouAbilityEvent(AbilityType.MercenaryBribe, Mercenary, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);*/
+        touAbilityEvent.InvokeEvent();*/
     }
 
     public override void FixedUpdate()
@@ -56,7 +64,7 @@ public sealed class ChefServedModifier(PlayerControl chef, int servingType, int 
         {
             return;
         }
-        
+
         if (TimerActive)
         {
             if (TimeRemaining <= 0.5f)
@@ -82,7 +90,7 @@ public sealed class ChefServedModifier(PlayerControl chef, int servingType, int 
     {
         if (Chef.HasDied())
         {
-            ModifierComponent?.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 
@@ -106,8 +114,8 @@ public sealed class ChefServedModifier(PlayerControl chef, int servingType, int 
             return;
         }
 
-        var title = $"<color=#{TownOfUsColors.Chef.ToHtmlStringRGBA()}>{TouLocale.Get("TouRoleChefMessageTitle")}</color>";
+        var title = $"<color=#{TownOfUsColors.Chef.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.ChefMessageTitle")}</color>";
 
-        MiscUtils.AddFakeChat(Player.Data, title, TouLocale.Get("TouRoleChefCustomerMessage"), false, true);
+        MiscUtils.AddFakeChat(Player.Data, title, MiraLocaleManager.Get("TownOfUsMira.Role.ChefCustomerMessage"), false, true);
     }
 }

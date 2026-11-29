@@ -1,20 +1,19 @@
 ﻿using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Roles.Crewmate;
 using UnityEngine;
 
 namespace TownOfUs.Buttons.Crewmate;
 
-public sealed class CampButton : TownOfUsRoleButton<DeputyRole, PlayerControl>
+public sealed class CampButton : TownOfUsRoleButton<DeputyRole, PlayerControl>, ILegacyCapable
 {
     public bool Usable = true;
-    public override string Name => TouLocale.GetParsed("TouRoleDeputyCamp", "Camp");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.DeputyCamp", "Camp");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Deputy;
     public override float Cooldown => Math.Clamp(MapCooldown, 0.001f, 120f);
-    public override LoadableAsset<Sprite> Sprite => TouCrewAssets.CampButtonSprite;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyCrewAssets.CampButtonSprite : TouCrewAssets.CampButtonSprite;
 
     public override bool CanUse()
     {
@@ -41,16 +40,13 @@ public sealed class CampButton : TownOfUsRoleButton<DeputyRole, PlayerControl>
 
         var player = ModifierUtils.GetPlayersWithModifier<DeputyCampedModifier>(x => x.Deputy.AmOwner).FirstOrDefault();
 
-        if (player != null)
-        {
-            player.RpcRemoveModifier<DeputyCampedModifier>();
-        }
+        player?.RpcRemoveModifier<DeputyCampedModifier>();
 
         Target.RpcAddModifier<DeputyCampedModifier>(PlayerControl.LocalPlayer);
         Usable = false;
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{TouLocale.GetParsed("TouRoleDeputyCampNotif").Replace("<player>", $"{TownOfUsColors.Deputy.ToTextColor()}{Target.Data.PlayerName}</color>")}</b>", Color.white,
-            new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Deputy.LoadAsset());
+            $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.DeputyCampNotif").Replace("<player>", $"{TownOfUsColors.Deputy.ToTextColor()}{Target.Data.PlayerName}</color>")}</b>", Color.white,
+            new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Deputy);
         notif1.AdjustNotification();
     }
 }

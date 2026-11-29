@@ -1,11 +1,9 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Interfaces;
-using TownOfUs.Modifiers.Game;
 using TownOfUs.Modules;
 using TownOfUs.Options.Modifiers;
 using UnityEngine;
@@ -14,7 +12,11 @@ namespace TownOfUs.Modifiers.HnsGame.Crewmate;
 
 public sealed class HnsTransporterModifier : HnsGameModifier
 {
-    public override string LocaleKey => "Transporter";
+    public override ModifierUiConfiguration Configuration => new(
+        new Color32(0, 237, 255, 255),
+        TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Transporter,
+            "TouMira.Modifier.HnS.Hider.Transporter", 1.45f));
+    public override string IdPart => "Transporter";
     public override LoadableAsset<Sprite>? ModifierIcon => TouRoleIcons.Transporter;
     public override ModifierFaction FactionType => ModifierFaction.HiderPostmortem;
 
@@ -26,12 +28,12 @@ public sealed class HnsTransporterModifier : HnsGameModifier
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<HnsCrewmateModifierOptions>.Instance.TransporterChance;
+        return OptionGroupSingleton<HnsCrewmateModifierOptions>.Instance.TransporterChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<HnsCrewmateModifierOptions>.Instance.TransporterAmount;
+        return OptionGroupSingleton<HnsCrewmateModifierOptions>.Instance.TransporterAmount;
     }
 
     [MethodRpc((uint)TownOfUsRpc.TransportSeeker)]
@@ -61,8 +63,8 @@ public sealed class HnsTransporterModifier : HnsGameModifier
         if (seeker.AmOwner || randomVictim.AmOwner)
         {
             var notif1 = Helpers.CreateAndShowNotification(
-                $"<b>{TownOfUsColors.Transporter.ToTextColor()}{TouLocale.GetParsed("TouRoleTransporterTransportNotif")}</color></b>", Color.white,
-                new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Transporter.LoadAsset());
+                $"<b>{TownOfUsColors.Transporter.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.TransporterTransportNotif")}</color></b>", Color.white,
+                new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Transporter);
 
             notif1.AdjustNotification();
 
@@ -73,7 +75,7 @@ public sealed class HnsTransporterModifier : HnsGameModifier
             }
         }
 
-        (Vector2, Vector2) GetAdjustedPositions(PlayerControl player1, PlayerControl player2)
+        static (Vector2, Vector2) GetAdjustedPositions(PlayerControl player1, PlayerControl player2)
         {
             // assign dummy values so it doesnt error about returning unassigned variables
             var tp1Position = player1.GetTruePosition();
@@ -126,12 +128,12 @@ public sealed class HnsTransporterModifier : HnsGameModifier
         {
             // If the transported player is a Puppeteer/Parasite controlling someone, snap camera to the victim instead
             MonoBehaviour? cameraTarget = null;
-            
+
             if (player.Data?.Role is ITransportTrigger triggerRole)
             {
                 cameraTarget = triggerRole.OnTransport();
             }
-            
+
             MiscUtils.SnapPlayerCamera(cameraTarget ?? PlayerControl.LocalPlayer);
         }
     }

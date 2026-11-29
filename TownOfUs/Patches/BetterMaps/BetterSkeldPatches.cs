@@ -13,6 +13,7 @@ public static class BetterSkeldPatches
     public static bool IsObjectsFetched;
     public static bool IsVentsFetched;
     public static bool ThemesFetched;
+    public static GameObject TvShowTheme;
     public static GameObject HalloweenTheme;
     public static GameObject BirthdayTheme;
 
@@ -44,8 +45,8 @@ public static class BetterSkeldPatches
     public static void AdjustSkeld()
     {
         var options = OptionGroupSingleton<BetterSkeldOptions>.Instance;
-        var ventMode = (SkeldVentMode)options.BetterVentNetwork.Value;
-        var themeMode = (SkeldTheme)options.MapTheme.Value;
+        SkeldVentMode ventMode = options.BetterVentNetwork;
+        SkeldTheme themeMode = options.MapTheme;
         if (ventMode is not SkeldVentMode.Normal)
         {
             AdjustVents(ventMode);
@@ -61,19 +62,55 @@ public static class BetterSkeldPatches
 
     public static void FindThemes()
     {
-        var rootObj = GameObject.Find("SkeldShip(Clone)");
-        if (rootObj == null)
-        {
-            rootObj = GameObject.Find("AprilShip(Clone)");
-        }
+        var rootObj = GameObject.Find("SkeldShip(Clone)")
+                   ?? GameObject.Find("AprilShip(Clone)");
         if (rootObj == null)
         {
             ThemesFetched = false;
             return;
         }
 
-        var hallowTheme = rootObj.transform.FindChild("HalloweenDecorSkeld") ?? rootObj.transform.FindChild("Helloween");
-        var birthTheme = rootObj.transform.FindChild("BirthdayDecorSkeld");
+        if (rootObj.name == "AprilShip(Clone)")
+        {
+            var hallowThemeFools = rootObj.transform.FindChild("Helloween");
+            if (HalloweenTheme == null && hallowThemeFools != null)
+            {
+                HalloweenTheme = hallowThemeFools.gameObject;
+            }
+            ThemesFetched = HalloweenTheme != null;
+            return;
+        }
+        var mapDecor = rootObj.transform.FindChild("MapDecor")?.GetComponent<MapDecor>();
+        if (mapDecor == null)
+        {
+            ThemesFetched = false;
+            return;
+        }
+        Transform? birthTheme = null;
+        Transform? tvTheme = null;
+        Transform? hallowTheme = null;
+        foreach (var decor in mapDecor.AllDecor)
+        {
+            if (hallowTheme == null && decor.gameObject.name.Contains("Halloween"))
+            {
+                hallowTheme = decor.transform;
+            }
+
+            if (birthTheme == null && decor.gameObject.name.Contains("Birthday"))
+            {
+                birthTheme = decor.transform;
+            }
+
+            if (tvTheme == null && decor.gameObject.name.Contains("Parasite"))
+            {
+                tvTheme = decor.transform;
+            }
+        }
+
+        if (TvShowTheme == null && tvTheme != null)
+        {
+            TvShowTheme = tvTheme.gameObject;
+        }
         if (HalloweenTheme == null && hallowTheme != null)
         {
             HalloweenTheme = hallowTheme.gameObject;
@@ -139,6 +176,7 @@ public static class BetterSkeldPatches
         if (ThemesFetched)
         {
             var birthdayAvailable = BirthdayTheme != null;
+            var tvAvailable = TvShowTheme != null;
             switch (theme)
             {
                 case SkeldTheme.Basic:
@@ -147,6 +185,10 @@ public static class BetterSkeldPatches
                     {
                         BirthdayTheme!.SetActive(false);
                     }
+                    if (tvAvailable)
+                    {
+                        TvShowTheme!.SetActive(false);
+                    }
                     break;
                 case SkeldTheme.Birthday:
                     HalloweenTheme.SetActive(false);
@@ -154,12 +196,31 @@ public static class BetterSkeldPatches
                     {
                         BirthdayTheme!.SetActive(true);
                     }
+                    if (tvAvailable)
+                    {
+                        TvShowTheme!.SetActive(false);
+                    }
                     break;
                 case SkeldTheme.Halloween:
                     HalloweenTheme.SetActive(true);
                     if (birthdayAvailable)
                     {
                         BirthdayTheme!.SetActive(false);
+                    }
+                    if (tvAvailable)
+                    {
+                        TvShowTheme!.SetActive(false);
+                    }
+                    break;
+                case SkeldTheme.TvShow:
+                    HalloweenTheme.SetActive(false);
+                    if (birthdayAvailable)
+                    {
+                        BirthdayTheme!.SetActive(false);
+                    }
+                    if (tvAvailable)
+                    {
+                        TvShowTheme!.SetActive(true);
                     }
                     break;
             }

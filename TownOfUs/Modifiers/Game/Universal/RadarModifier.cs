@@ -1,18 +1,22 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
-using Reactor.Utilities.Extensions;
+using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Options.Modifiers;
+using TownOfUs.Options.Roles.Impostor;
 using UnityEngine;
 
 namespace TownOfUs.Modifiers.Game.Universal;
 
 public sealed class RadarModifier : UniversalGameModifier, IWikiDiscoverable
 {
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Radar,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Radar,
+            "TouMira.Modifier.Universal.Radar", 1.45f));
     private ArrowBehaviour _arrow;
-    public override string LocaleKey => "Radar";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
+    public override string IdPart => "Radar";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.Radar;
 
     public override ModifierFaction FactionType => ModifierFaction.UniversalUtility;
@@ -20,24 +24,24 @@ public sealed class RadarModifier : UniversalGameModifier, IWikiDiscoverable
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     public List<CustomButtonWikiDescription> Abilities { get; } = [];
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.RadarChance;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.RadarChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<UniversalModifierOptions>.Instance.RadarAmount;
+        return OptionGroupSingleton<UniversalModifierOptions>.Instance.RadarAmount;
     }
 
     public override void OnActivate()
@@ -49,7 +53,7 @@ public sealed class RadarModifier : UniversalGameModifier, IWikiDiscoverable
     {
         if (_arrow)
         {
-            _arrow.gameObject.Destroy();
+            _arrow.gameObject.DeepDestroy();
         }
     }
 
@@ -66,8 +70,9 @@ public sealed class RadarModifier : UniversalGameModifier, IWikiDiscoverable
         var target = Helpers.GetClosestPlayers(Player, float.MaxValue)
             .FirstOrDefault(playerInfo => !playerInfo.Data.Disconnected &&
                                           playerInfo.PlayerId != Player.PlayerId &&
-                                          ((playerInfo.TryGetModifier<DisabledModifier>(out var mod) &&
-                                            mod.IsConsideredAlive) || !playerInfo.HasModifier<DisabledModifier>()) &&
+                                          !playerInfo.HasModifier<DisabledModifier>(mod => !mod.IsConsideredAlive) &&
+                                          (SwoopModifier.CanBeTracked == SwoopTracking.Always ||
+                                           !playerInfo.HasModifier<SwoopModifier>()) &&
                                           !playerInfo.Data.IsDead);
         if (!target)
         {

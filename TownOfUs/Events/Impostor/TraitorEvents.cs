@@ -17,6 +17,7 @@ using UnityEngine;
 
 namespace TownOfUs.Events.Impostor;
 
+[RegisterEventContainer]
 public static class TraitorEvents
 {
     [RegisterEvent(-1)]
@@ -44,12 +45,12 @@ public static class TraitorEvents
             {
                 var traitorRole = RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<TraitorRole>());
                 var notif1 = Helpers.CreateAndShowNotification(
-                    TouLocale.GetParsed("TouModifierCrewpostorIntroMessage")
+                    MiraLocaleManager.Get("TownOfUsMira.Modifier.CrewpostorIntroMessage")
                         .Replace("<modifier>",
                             $"{TownOfUsColors.Impostor.ToTextColor()}{crewpostor.ModifierName}</color>")
                         .Replace("<role>",
                             $"{TownOfUsColors.Impostor.ToTextColor()}{traitorRole.GetRoleName()}</color>"),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Crewpostor.LoadAsset());
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Crewpostor);
 
                 notif1.AdjustNotification();
             }
@@ -110,7 +111,7 @@ public static class TraitorEvents
     {
         var player = @event.Player;
 
-        if (!PlayerControl.LocalPlayer || player == null || (@event.NewRole is not ILoyalCrewmate loyal || loyal.CanBeTraitor))
+        if (!PlayerControl.LocalPlayer || player == null || @event.NewRole is not ILoyalCrewmate { CanBeTraitor: false })
         {
             return;
         }
@@ -126,8 +127,7 @@ public static class TraitorEvents
         var player = @event.Player;
 
         if (!PlayerControl.LocalPlayer || player == null ||
-            (RoleManager.Instance.AllRoles.ToArray().First(x => x.Role == @event.Role) is not ILoyalCrewmate loyal ||
-             loyal.CanBeTraitor))
+            RoleManager.Instance.AllRoles.First(x => x.Role == @event.Role) is not ILoyalCrewmate { CanBeTraitor: false })
         {
             return;
         }

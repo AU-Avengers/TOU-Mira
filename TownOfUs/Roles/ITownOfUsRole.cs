@@ -1,26 +1,80 @@
 ﻿using System.Text;
 using Il2CppInterop.Runtime.Attributes;
-using MiraAPI.GameOptions;
+using MiraAPI.Modifiers;
 using MiraAPI.Roles;
-using TownOfUs.Options;
+using MiraAPI.Utilities;
+using TMPro;
+using UnityEngine;
 
 namespace TownOfUs.Roles;
 
 public interface ITownOfUsRole : ICustomRole
 {
+    GameObject ICustomRole.GetAdvancedWiki(MatchInfoGuide guide, TextMeshPro titleText, SpriteRenderer titleIcon, Scroller parent)
+    {
+        var abilities = WikiAbilities;
+        if (abilities.Count == 0 && this is IWikiDiscoverable { Abilities: { Count: > 0 } wiki })
+        {
+            abilities = wiki.Select(a => new AdvancedWikiAbilityDescription(
+                a.Name,
+                MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                a.Description,
+                a.Icon)).ToList();
+        }
+
+        return Helpers.CreateAdvancedWikiPage(
+            guide,
+            titleText,
+            titleIcon,
+            parent,
+            RoleNameLocale,
+            $"{RoleName} ({RoleFactionTitle})",
+            Configuration.Icon ?? MiraAssets.IconNeutral,
+            RoleWikiDescription,
+            abilities);
+    }
+
+    /// <summary>
+    /// Runs when all roles are finished up being added. Mostly used to set up icons.
+    /// </summary>
+    public virtual void InitialSetup()
+    {
+        // Does nothing by default
+    }
     RoleAlignment RoleAlignment { get; }
 
     bool HasImpostorVision => false;
     public virtual bool MetWinCon => false;
-    public virtual string LocaleKey => "KEY_MISS";
-    public virtual string ShortName => "";
+    public bool IsDraftable => true;
     public static Dictionary<string, string> LocaleList => [];
+    string ICustomRole.IdPrefix => "TownOfUsMira.Role";
 
     [HideFromIl2Cpp]
-    Func<bool> ICustomRole.VisibleInSettings => () => OptionGroupSingleton<RoleOptions>.Instance.IsClassicRoleAssignment;
+    public virtual bool CanModifierContinueGame(BaseModifier modifier)
+    {
+        return false;
+    }
+    string ICustomRole.RoleFactionTitle => MiscUtils.GetParsedRoleAlignment(RoleAlignment);
+
     string? ICustomRole.GetCustomEjectionMessage(NetworkedPlayerInfo player)
     {
-        return TouLocale.GetParsed("ExileTextConfirm").Replace("<player>", player.PlayerName).Replace("<role>", RoleName);
+        var prefix = "A";
+        if (RoleName.StartsWithVowel())
+        {
+            prefix = "An";
+        }
+
+        if (Configuration.MaxRoleCount is 0 or 1)
+        {
+            prefix = "The";
+        }
+
+        if (RoleName.StartsWith("the", StringComparison.OrdinalIgnoreCase) ||
+            IdPart.StartsWith("the", StringComparison.OrdinalIgnoreCase))
+        {
+            prefix = "";
+        }
+        return MiraLocaleManager.Get($"ExileTextConfirm{prefix}").Replace("<player>", player.PlayerName).Replace("<role>", RoleName);
     }
 
     public virtual string YouAreText
@@ -39,12 +93,12 @@ public interface ITownOfUsRole : ICustomRole
             }
 
             if (RoleName.StartsWith("the", StringComparison.OrdinalIgnoreCase) ||
-                LocaleKey.StartsWith("the", StringComparison.OrdinalIgnoreCase))
+                IdPart.StartsWith("the", StringComparison.OrdinalIgnoreCase))
             {
                 prefix = "";
             }
 
-            return TouLocale.Get($"YouAre{prefix}");
+            return MiraLocaleManager.Get($"YouAre{prefix}");
         }
     }
 
@@ -64,12 +118,12 @@ public interface ITownOfUsRole : ICustomRole
             }
 
             if (RoleName.StartsWith("the", StringComparison.OrdinalIgnoreCase) ||
-                LocaleKey.StartsWith("the", StringComparison.OrdinalIgnoreCase))
+                IdPart.StartsWith("the", StringComparison.OrdinalIgnoreCase))
             {
                 prefix = "";
             }
 
-            return TouLocale.Get($"YouWere{prefix}");
+            return MiraLocaleManager.Get($"YouWere{prefix}");
         }
     }
 
@@ -77,131 +131,39 @@ public interface ITownOfUsRole : ICustomRole
     {
         get
         {
-            if (RoleAlignment == RoleAlignment.CrewmateInvestigative)
+            return RoleAlignment switch
             {
-                return TouRoleGroups.CrewInvest;
-            }
-
-            if (RoleAlignment == RoleAlignment.CrewmateKilling)
-            {
-                return TouRoleGroups.CrewKiller;
-            }
-
-            if (RoleAlignment == RoleAlignment.CrewmateProtective)
-            {
-                return TouRoleGroups.CrewProc;
-            }
-
-            if (RoleAlignment == RoleAlignment.CrewmatePower)
-            {
-                return TouRoleGroups.CrewPower;
-            }
-
-            if (RoleAlignment == RoleAlignment.ImpostorConcealing)
-            {
-                return TouRoleGroups.ImpConceal;
-            }
-
-            if (RoleAlignment == RoleAlignment.ImpostorKilling)
-            {
-                return TouRoleGroups.ImpKiller;
-            }
-
-            if (RoleAlignment == RoleAlignment.ImpostorPower)
-            {
-                return TouRoleGroups.ImpPower;
-            }
-
-            if (RoleAlignment == RoleAlignment.NeutralEvil)
-            {
-                return TouRoleGroups.NeutralEvil;
-            }
-
-            if (RoleAlignment == RoleAlignment.NeutralOutlier)
-            {
-                return TouRoleGroups.NeutralOutlier;
-            }
-
-            if (RoleAlignment == RoleAlignment.NeutralKilling)
-            {
-                return TouRoleGroups.NeutralKiller;
-            }
-
-            if (RoleAlignment == RoleAlignment.CrewmateHider)
-            {
-                return TouRoleGroups.CrewHider;
-            }
-
-            if (RoleAlignment == RoleAlignment.ImpostorSeeker)
-            {
-                return TouRoleGroups.ImpSeeker;
-            }
-
-            if (RoleAlignment == RoleAlignment.ImpostorCultist)
-            {
-                return TouRoleGroups.ImpCultist;
-            }
-
-            if (RoleAlignment == RoleAlignment.ImpostorFollower)
-            {
-                return TouRoleGroups.ImpFollower;
-            }
-
-            if (RoleAlignment == RoleAlignment.CrewmateBeliever)
-            {
-                return TouRoleGroups.CrewBeliever;
-            }
-
-            if (RoleAlignment == RoleAlignment.CrewmateObstinate)
-            {
-                return TouRoleGroups.CrewObstinate;
-            }
-
-            if (RoleAlignment == RoleAlignment.NeutralObstinate)
-            {
-                return TouRoleGroups.NeutralObstinate;
-            }
-
-            if (RoleAlignment == RoleAlignment.CrewmateAfterlife)
-            {
-                return TouRoleGroups.CrewAfterlife;
-            }
-
-            if (RoleAlignment == RoleAlignment.NeutralAfterlife)
-            {
-                return TouRoleGroups.NeutralAfterlife;
-            }
-
-            if (RoleAlignment == RoleAlignment.ImpostorAfterlife)
-            {
-                return TouRoleGroups.ImpAfterlife;
-            }
-
-            if (RoleAlignment == RoleAlignment.CrewmateGhost)
-            {
-                return TouRoleGroups.CrewGhost;
-            }
-
-            if (RoleAlignment == RoleAlignment.NeutralGhost)
-            {
-                return TouRoleGroups.NeutralGhost;
-            }
-
-            if (RoleAlignment == RoleAlignment.ImpostorGhost)
-            {
-                return TouRoleGroups.ImpGhost;
-            }
-
-            if (RoleAlignment == RoleAlignment.GameOutlier)
-            {
-                return TouRoleGroups.Other;
-            }
-
-            return Team switch
-            {
-                ModdedRoleTeams.Crewmate => TouRoleGroups.CrewSup,
-                ModdedRoleTeams.Impostor => TouRoleGroups.ImpSup,
-                _ => TouRoleGroups.NeutralBenign
+                RoleAlignment.CrewmateInvestigative => TouRoleGroups.CrewInvest,
+                RoleAlignment.CrewmateKilling       => TouRoleGroups.CrewKiller,
+                RoleAlignment.CrewmateProtective    => TouRoleGroups.CrewProc,
+                RoleAlignment.CrewmatePower         => TouRoleGroups.CrewPower,
+                RoleAlignment.ImpostorConcealing    => TouRoleGroups.ImpConceal,
+                RoleAlignment.ImpostorKilling       => TouRoleGroups.ImpKiller,
+                RoleAlignment.ImpostorPower         => TouRoleGroups.ImpPower,
+                RoleAlignment.NeutralEvil           => TouRoleGroups.NeutralEvil,
+                RoleAlignment.NeutralOutlier        => TouRoleGroups.NeutralOutlier,
+                RoleAlignment.NeutralKilling        => TouRoleGroups.NeutralKiller,
+                RoleAlignment.CrewmateHider         => TouRoleGroups.CrewHider,
+                RoleAlignment.ImpostorSeeker        => TouRoleGroups.ImpSeeker,
+                RoleAlignment.ImpostorCultist       => TouRoleGroups.ImpCultist,
+                RoleAlignment.ImpostorFollower      => TouRoleGroups.ImpFollower,
+                RoleAlignment.CrewmateBeliever      => TouRoleGroups.CrewBeliever,
+                RoleAlignment.CrewmateObstinate     => TouRoleGroups.CrewObstinate,
+                RoleAlignment.NeutralObstinate      => TouRoleGroups.NeutralObstinate,
+                RoleAlignment.CrewmateAfterlife     => TouRoleGroups.CrewAfterlife,
+                RoleAlignment.NeutralAfterlife      => TouRoleGroups.NeutralAfterlife,
+                RoleAlignment.ImpostorAfterlife     => TouRoleGroups.ImpAfterlife,
+                RoleAlignment.CrewmateGhost         => TouRoleGroups.CrewGhost,
+                RoleAlignment.NeutralGhost          => TouRoleGroups.NeutralGhost,
+                RoleAlignment.ImpostorGhost         => TouRoleGroups.ImpGhost,
+                RoleAlignment.GameOutlier           => TouRoleGroups.Other,
+                RoleAlignment.FrenzyKiller          => TouRoleGroups.FrenzyKiller,
+                _ => Team switch
+                {
+                    ModdedRoleTeams.Crewmate => TouRoleGroups.CrewSup,
+                    ModdedRoleTeams.Impostor => TouRoleGroups.ImpSup,
+                    _                        => TouRoleGroups.NeutralBenign
+                }
             };
         }
     }
@@ -262,6 +224,9 @@ public enum RoleAlignment
     CrewmateGhost,
     ImpostorGhost,
     NeutralGhost,
+    Crewmate,
+    Impostor,
+    Neutral,
     CrewmateAfterlife,
     ImpostorAfterlife,
     NeutralAfterlife,
@@ -274,4 +239,6 @@ public enum RoleAlignment
     CrewmateBeliever,
     CrewmateObstinate,
     NeutralObstinate,
+    // Killing Frenzy
+    FrenzyKiller
 }

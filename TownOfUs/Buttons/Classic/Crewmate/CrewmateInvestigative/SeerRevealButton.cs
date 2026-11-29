@@ -2,7 +2,6 @@ using System.Text;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Roles;
@@ -11,18 +10,25 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons.Crewmate;
 
-public sealed class SeerRevealButton : TownOfUsRoleButton<SeerRole, PlayerControl>
+public sealed class SeerRevealButton : TownOfUsRoleButton<SeerRole, PlayerControl>, ILegacyCapable
 {
-    public override string Name => TouLocale.GetParsed("TouRoleSeerReveal", "Reveal");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.SeerReveal", "Reveal");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Seer;
     public override float Cooldown => Math.Clamp(OptionGroupSingleton<SeerOptions>.Instance.SeerCooldown + MapCooldown, 5f, 120f);
-    public override LoadableAsset<Sprite> Sprite => TouCrewAssets.SeerSprite;
+    public override int MaxUses => (int)OptionGroupSingleton<SeerOptions>.Instance.MaxCompares;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyCrewAssets.SeerSprite : TouCrewAssets.SeerSprite;
 
     public override bool Enabled(RoleBehaviour? role)
     {
         return base.Enabled(role) &&
                !OptionGroupSingleton<SeerOptions>.Instance.SalemSeer;
+    }
+
+    public override bool CanUse()
+    {
+        return base.CanUse() &&
+               (OptionGroupSingleton<SeerOptions>.Instance.CanUseMultiplePerRound || !Role.UsedThisRound);
     }
 
     public override bool IsTargetValid(PlayerControl? target)
@@ -44,6 +50,7 @@ public sealed class SeerRevealButton : TownOfUsRoleButton<SeerRole, PlayerContro
         }
 
         RevealAlliance(Target);
+        Role.UsedThisRound = true;
         TouAudio.PlaySound(TouAudio.QuestionSound);
 
         Target?.cosmetics.SetOutline(false, new Il2CppSystem.Nullable<Color>(TownOfUsColors.Seer));
@@ -57,45 +64,58 @@ public sealed class SeerRevealButton : TownOfUsRoleButton<SeerRole, PlayerContro
         if (IsEvil(target))
         {
             target.AddModifier<SeerEvilRevealModifier>();
-            var possiblyGood = options.ShowCrewmateKillingAsRed ? "possibly" : string.Empty;
-            if (options.ShowNeutralBenignAsRed)
-            {
-                possiblyGood = "possibly";
-            }
+
+            var evilRevealKey =
+                options.ShowCrewmateKillingAsRed ||
+                options.ShowNeutralBenignAsRed
+                    ? "TouSeerPossiblyEvilReveal"
+                    : "TouSeerEvilReveal";
+
+            var evilRevealText = MiraLocaleManager.Get(evilRevealKey)
+                .Replace("<player>", target.Data.PlayerName);
 
             var notif1 = Helpers.CreateAndShowNotification(
-                $"<b>{TownOfUsColors.ImpSoft.ToTextColor()}You have revealed that {target.Data.PlayerName} is {possiblyGood} evil!</color></b>",
-                Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Seer.LoadAsset());
+                $"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{evilRevealText}</color></b>",
+                Color.white,
+                new Vector3(0f, 1f, -20f),
+                spr: TouRoleIcons.Seer);
+
             notif1.AdjustNotification();
 
             if (options.ShowCrewmateKillingAsRed)
             {
-                possibleAlignment.Append("Crew Killer, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentCrewKiller") + ", ");
             }
 
             if (options.ShowNeutralBenignAsRed)
             {
-                possibleAlignment.Append("Neutral Benign, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentNeutralBenign") + ", ");
             }
 
             if (options.ShowNeutralEvilAsRed)
             {
-                possibleAlignment.Append("Neutral Evil, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentNeutralEvil") + ", ");
             }
 
             if (options.ShowNeutralKillingAsRed)
             {
-                possibleAlignment.Append("Neutral Killer, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentNeutralKiller") + ", ");
             }
 
             if (options.ShowNeutralOutlierAsRed)
             {
-                possibleAlignment.Append("Neutral Outlier, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentNeutralOutlier") + ", ");
             }
 
             if (options.SwapTraitorColors)
             {
-                possibleAlignment.Append("Traitor, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentTraitor") + ", ");
             }
 
             if (possibleAlignment.Length > 3)
@@ -103,48 +123,66 @@ public sealed class SeerRevealButton : TownOfUsRoleButton<SeerRole, PlayerContro
                 possibleAlignment = possibleAlignment.Remove(possibleAlignment.Length - 2, 2);
             }
 
-            var impString = possibleAlignment.Length > 1 ? ", or Impostor!" : "Impostor!";
-            possibleAlignment.Append(impString);
+            var evilAlignmentText = possibleAlignment.Length > 1
+                ? MiraLocaleManager.Get("TouSeerPossibleImpostorAlignment")
+                    .Replace("<alignments>", possibleAlignment.ToString())
+                : MiraLocaleManager.Get("TouSeerImpostorAlignment");
 
-            Helpers.CreateAndShowNotification($"They must be a {possibleAlignment}", TownOfUsColors.ImpSoft);
+            Helpers.CreateAndShowNotification(
+                MiraLocaleManager.Get("TouSeerMustBeAlignment")
+                    .Replace("<alignments>", evilAlignmentText),
+                TownOfUsColors.ImpSoft);
         }
         else
         {
             target.AddModifier<SeerGoodRevealModifier>();
-            var possiblyGood = !options.ShowNeutralBenignAsRed ? "likely" : string.Empty;
+            var goodRevealKey = "TouSeerGoodReveal";
+
+            if (!options.ShowNeutralBenignAsRed)
+            {
+                goodRevealKey = "TouSeerLikelyGoodReveal";
+            }
+
             if (!options.ShowNeutralEvilAsRed)
             {
-                possiblyGood = "probably";
+                goodRevealKey = "TouSeerProbablyGoodReveal";
             }
 
             if (!options.ShowNeutralKillingAsRed)
             {
-                possiblyGood = "possibly";
+                goodRevealKey = "TouSeerPossiblyGoodReveal";
             }
 
+            var goodRevealText = MiraLocaleManager.Get(goodRevealKey)
+                .Replace("<player>", target.Data.PlayerName);
+
             var notif1 = Helpers.CreateAndShowNotification(
-                $"<b>{Palette.CrewmateBlue.ToTextColor()}You have revealed that {target.Data.PlayerName} is {possiblyGood} good!</color></b>",
-                Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Seer.LoadAsset());
+                $"<b>{Palette.CrewmateBlue.ToTextColor()}{goodRevealText}</color></b>",
+                Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Seer);
             notif1.AdjustNotification();
 
             if (!options.ShowNeutralBenignAsRed)
             {
-                possibleAlignment.Append("Neutral Benign, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentNeutralBenign") + ", ");
             }
 
             if (!options.ShowNeutralEvilAsRed)
             {
-                possibleAlignment.Append("Neutral Evil, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentNeutralEvil") + ", ");
             }
 
             if (!options.ShowNeutralKillingAsRed)
             {
-                possibleAlignment.Append("Neutral Killer, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentNeutralKiller") + ", ");
             }
 
             if (!options.ShowNeutralOutlierAsRed)
             {
-                possibleAlignment.Append("Neutral Outlier, ");
+                possibleAlignment.Append(
+                    MiraLocaleManager.Get("TouSeerAlignmentNeutralOutlier") + ", ");
             }
 
             if (possibleAlignment.Length > 3)
@@ -152,10 +190,16 @@ public sealed class SeerRevealButton : TownOfUsRoleButton<SeerRole, PlayerContro
                 possibleAlignment = possibleAlignment.Remove(possibleAlignment.Length - 2, 2);
             }
 
-            var impString = possibleAlignment.Length > 1 ? ", or Crewmate!" : "Crewmate!";
-            possibleAlignment.Append(impString);
-            var notif2 =
-                Helpers.CreateAndShowNotification($"<b>They must be a {possibleAlignment}</b>", Palette.CrewmateBlue);
+            var goodAlignmentText = possibleAlignment.Length > 1
+                ? MiraLocaleManager.Get("TouSeerPossibleCrewmateAlignment")
+                    .Replace("<alignments>", possibleAlignment.ToString())
+                : MiraLocaleManager.Get("TouSeerCrewmateAlignment");
+
+            var notif2 = Helpers.CreateAndShowNotification(
+                $"<b>{MiraLocaleManager.Get("TouSeerMustBeAlignment")
+                    .Replace("<alignments>", goodAlignmentText)}</b>",
+                Palette.CrewmateBlue);
+
             notif2.AdjustNotification();
         }
     }

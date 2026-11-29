@@ -11,6 +11,7 @@ using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities;
+using TownOfUs.Achievements;
 using TownOfUs.Events;
 using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Game;
@@ -34,7 +35,7 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
             return;
         }
         ImportantTextTask orCreateTask = PlayerTask.GetOrCreateTask<ImportantTextTask>(playerControl, 0);
-        orCreateTask.Text = $"{TownOfUsColors.Neutral.ToTextColor()}{TouLocale.GetParsed("NeutralBenignTaskHeader")}</color>";
+        orCreateTask.Text = $"{TownOfUsColors.Neutral.ToTextColor()}{MiraLocaleManager.Get("NeutralBenignTaskHeader")}</color>";
         orCreateTask.name = "NeutralRoleText";
     }
 
@@ -44,7 +45,7 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
 
     public void AssignTargets()
     {
-        if (!OptionGroupSingleton<RoleOptions>.Instance.IsClassicRoleAssignment)
+        if (!RoleOptions.IsClassicRoleAssignment)
         {
             return;
         }
@@ -52,17 +53,15 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
         var textlog = $"Selecting Fairy Targets.";
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Error, textlog);
 
-        var evilTargetPercent = (int)OptionGroupSingleton<FairyOptions>.Instance.EvilTargetPercent;
+        var evilTargetPercent = OptionGroupSingleton<FairyOptions>.Instance.EvilTargetPercent;
 
-        var gas = PlayerControl.AllPlayerControls.ToArray()
-            .Where(x => x.IsRole<FairyRole>() && !x.HasDied());
+        var gas = PlayerControl.AllPlayerControls.Where(x => x.IsRole<FairyRole>() && !x.HasDied());
 
         foreach (var ga in gas)
         {
-            var filtered = PlayerControl.AllPlayerControls.ToArray()
-                .Where(x => !x.IsRole<FairyRole>() && !x.Is(RoleAlignment.NeutralOutlier) && !x.HasDied() &&
+            var filtered = PlayerControl.AllPlayerControls.Where(x => !x.IsRole<FairyRole>() && !x.Is(RoleAlignment.NeutralOutlier) && !x.HasDied() &&
                             !x.HasModifier<ExecutionerTargetModifier>() && !x.HasModifier<AllianceGameModifier>() &&
-                            !SpectatorRole.TrackedSpectators.Contains(x.Data.PlayerName))
+                            !SpectatorRole.TrackedSpectators.Contains(x.GetBestPlayerDenomination()))
                 .ToList();
 
             if (evilTargetPercent > 0f)
@@ -93,21 +92,21 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
     }
 
     public DoomableType DoomHintType => DoomableType.Protective;
-    public string LocaleKey => "Fairy";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
+    public string IdPart => "Fairy";
     public string RoleDescription => TargetString(true);
     public string RoleLongDescription => TargetString();
 
+    public string RoleWikiDescription => GetAdvancedDescription();
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription")
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription")
                 .Replace("<symbol>", "<color=#B3FFFFFF>★</color>") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
-    private static string _missingTargetDesc = TouLocale.GetParsed("TouRoleFairyIfNoTarget");
-    private static string _targetDesc = TouLocale.GetParsed("TouRoleFairyTabDescription");
+    private static string _missingTargetDesc = MiraLocaleManager.Get("TownOfUsMira.Role.FairyIfNoTarget");
+    private static string _targetDesc = MiraLocaleManager.Get("TownOfUsMira.Role.Fairy.TabDescription");
 
     private string TargetString(bool capitalize = false)
     {
@@ -127,6 +126,7 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Fairy, "TouMira.Role.Neutral.Fairy", 1.45f),
         Icon = TouRoleIcons.Fairy,
         IntroSound = TouAudio.GuardianAngelSound,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
@@ -157,24 +157,25 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Protect", "Protect"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}ProtectWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Protect", "Protect"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Protect.WikiDescription"),
                     TouNeutAssets.ProtectSprite)
-            };
+            ];
         }
     }
 
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        _missingTargetDesc = TouLocale.GetParsed("TouRoleFairyIfNoTarget");
-        _targetDesc = TouLocale.GetParsed("TouRoleFairyTabDescription");
+        _missingTargetDesc = MiraLocaleManager.Get("TownOfUsMira.Role.FairyIfNoTarget");
+        _targetDesc = MiraLocaleManager.Get("TownOfUsMira.Role.Fairy.TabDescription");
 
         if (TutorialManager.InstanceExists && Target == null && PlayerControl.LocalPlayer.IsHost() &&
             AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started)
@@ -218,14 +219,13 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
         }
 
         return gaMod.Player.Data.Role.DidWin(gameOverReason) ||
-               gaMod.Player.GetModifiers<GameModifier>().Any(x => x.DidWin(gameOverReason) == true);
+               gaMod.Player.HasModifier<GameModifier>(x => x.DidWin(gameOverReason) == true);
     }
 
     public static bool FairySeesRoleVisibilityFlag(PlayerControl player)
     {
         var gaKnowsTargetRole = OptionGroupSingleton<FairyOptions>.Instance.FairyKnowsTargetRole &&
-                                PlayerControl.LocalPlayer.IsRole<FairyRole>() &&
-                                PlayerControl.LocalPlayer.GetRole<FairyRole>()!.Target == player;
+                                PlayerControl.LocalPlayer.Data.Role is FairyRole { Target: var target } && target == player;
 
         return gaKnowsTargetRole;
     }
@@ -236,8 +236,7 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
             OptionGroupSingleton<FairyOptions>.Instance.ShowProtect is ProtectOptions.SelfAndFairy &&
             player.HasModifier<GuardianAngelTargetModifier>();
 
-        var gaKnowsTargetRole = PlayerControl.LocalPlayer.IsRole<FairyRole>() &&
-                                PlayerControl.LocalPlayer.GetRole<FairyRole>()!.Target == player;
+        var gaKnowsTargetRole = PlayerControl.LocalPlayer.Data.Role is FairyRole { Target: var target } && target == player;
 
         return gaTargetKnows || gaKnowsTargetRole;
     }
@@ -253,6 +252,10 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
 
         if (Target == null || victim == Target)
         {
+            if (victim == Target && Player.AmOwner && !victim.Data.Disconnected && TouAchievementEvents.IsFirstRound)
+            {
+                TouAchievements.FairlyBadParent.Unlock();
+            }
             var roleType = OptionGroupSingleton<FairyOptions>.Instance.OnTargetDeath switch
             {
                 BecomeOptions.Crew => (ushort)RoleTypes.Crewmate,

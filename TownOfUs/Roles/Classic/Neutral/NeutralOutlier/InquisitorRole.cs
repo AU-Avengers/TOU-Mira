@@ -27,8 +27,59 @@ using UnityEngine;
 namespace TownOfUs.Roles.Neutral;
 
 public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable,
-    IAssignableTargets, ICrewVariant, IContinuesGame, IUnlovable
+    IAssignableTargets, ICrewVariant, IContinuesGame, IUnlovable, IProgressTally
 {
+    public string GetHereticTally()
+    {
+        var killed = Targets.Count(x => x.Key.HasDied());
+        var total = Targets.Count;
+        var colorbase = Color.yellow;
+        var color = Color.yellow;
+        if (killed <= 0)
+        {
+            color = TownOfUsColors.ImpSoft;
+        }
+        else if (killed >= total)
+        {
+            color = TownOfUsColors.Doomsayer;
+        }
+        else if (killed > total / 2)
+        {
+            var fraction = ((killed * 0.4f) / total);
+            Color color2 = TownOfUsColors.Doomsayer;
+            color = new
+            ((color2.r * fraction + colorbase.r * (1 - fraction)),
+                (color2.g * fraction + colorbase.g * (1 - fraction)),
+                (color2.b * fraction + colorbase.b * (1 - fraction)));
+        }
+        else if (killed < total / 2)
+        {
+            var fraction = ((killed * 0.9f) / total);
+            Color color2 = TownOfUsColors.ImpSoft;
+            color = new
+            ((colorbase.r * fraction + color2.r * (1 - fraction)),
+                (colorbase.g * fraction + color2.g * (1 - fraction)),
+                (colorbase.b * fraction + color2.b * (1 - fraction)));
+        }
+
+        return $"{color.ToTextColor()}({killed}/{total})</color>";
+    }
+    public bool ProgressOnName(bool localDead, bool inMeeting, bool amOwner, out string progress)
+    {
+        if (amOwner || localDead)
+        {
+            progress = GetHereticTally();
+            return true;
+        }
+
+        progress = string.Empty;
+        return false;
+    }
+
+    public string ProgressOnSummaryNormal => string.Empty;
+
+    public string ProgressOnSummaryDetailed =>
+        string.Empty;
     public override void SpawnTaskHeader(PlayerControl playerControl)
     {
         if (!playerControl.AmOwner)
@@ -36,7 +87,7 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
             return;
         }
         ImportantTextTask orCreateTask = PlayerTask.GetOrCreateTask<ImportantTextTask>(playerControl, 0);
-        orCreateTask.Text = $"{TownOfUsColors.Neutral.ToTextColor()}{TouLocale.GetParsed("NeutralOutlierTaskHeader")}</color>";
+        orCreateTask.Text = $"{TownOfUsColors.Neutral.ToTextColor()}{MiraLocaleManager.Get("NeutralOutlierTaskHeader")}</color>";
         orCreateTask.name = "NeutralRoleText";
     }
 
@@ -44,24 +95,21 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
     public bool ContinuesGame => !Player.HasDied() && OptionGroupSingleton<InquisitorOptions>.Instance.StallGame && CanVanquish && !TargetsDead && Helpers.GetAlivePlayers().Count <= 3;
     public bool CanVanquish { get; set; } = true;
 
-    [HideFromIl2Cpp] public List<PlayerControl> Targets { get; set; } = [];
-
-    [HideFromIl2Cpp] public List<RoleBehaviour> TargetRoles { get; set; } = [];
+    [HideFromIl2Cpp] public Dictionary<PlayerControl, RoleBehaviour> Targets { get; set; } = [];
 
     public bool TargetsDead { get; set; }
     public int Priority { get; set; } = 5;
 
     public void AssignTargets()
     {
-        if (!OptionGroupSingleton<RoleOptions>.Instance.IsClassicRoleAssignment)
+        if (!RoleOptions.IsClassicRoleAssignment)
         {
             return;
         }
 
-        var inquis = PlayerControl.AllPlayerControls.ToArray()
-            .FirstOrDefault(x =>
+        var inquis = PlayerControl.AllPlayerControls.FirstOrDefault(x =>
                 x.IsRole<InquisitorRole>() && !x.HasDied() &&
-                !SpectatorRole.TrackedSpectators.Contains(x.Data.PlayerName));
+                !SpectatorRole.TrackedSpectators.Contains(x.GetBestPlayerDenomination()));
 
         if (inquis == null)
         {
@@ -71,9 +119,8 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
             return;
         }
 
-        var required = (int)OptionGroupSingleton<InquisitorOptions>.Instance.AmountOfHeretics;
-        var players = PlayerControl.AllPlayerControls.ToArray()
-            .Where(x => x.Data.Role is not InquisitorRole && x.Data.Role is not SpectatorRole).ToList();
+        int required = OptionGroupSingleton<InquisitorOptions>.Instance.AmountOfHeretics;
+        var players = PlayerControl.AllPlayerControls.Where(x => x.Data.Role is not InquisitorRole && x.Data.Role is not SpectatorRole).ToList();
         var textlog = $"Players in heretic list possible: {players.Count}";
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Warning, textlog);
 
@@ -138,32 +185,32 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
 
     public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<SheriffRole>());
     public DoomableType DoomHintType => DoomableType.Hunter;
-    public string LocaleKey => "Inquisitor";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Inquisitor";
 
+    public string RoleWikiDescription => GetAdvancedDescription();
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription").Replace("<symbol>", "<color=#D94291>$</color>") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription").Replace("<symbol>", "<color=#D94291>$</color>") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Inquire", "Inquire"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}InquireWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Inquire", "Inquire"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Inquire.WikiDescription"),
                     TouNeutAssets.InquireSprite),
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Vanquish", "Vanquish"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}VanquishWikiDescription"),
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Vanquish", "Vanquish"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Vanquish.WikiDescription"),
                     TouNeutAssets.InquisKillSprite)
-            };
+            ];
         }
     }
 
@@ -173,6 +220,7 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Inquisitor, "TouMira.Role.Neutral.Inquisitor", 1.45f),
         IntroSound = TouAudio.ToppatIntroSound,
         Icon = TouRoleIcons.Inquisitor,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
@@ -189,9 +237,13 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
             return false;
         }
 
-        if (!OptionGroupSingleton<InquisitorOptions>.Instance.StallGame)
+        var livingPlayers = Helpers.GetAlivePlayers().Where(x => !x.Data.Disconnected).ToList();
+        var otherLivingPlayers = livingPlayers.Where(x => x != Player).ToList();
+
+        // Needed for the 1v1. The end check can run mid-kill, before TargetsDead is set, so read live state instead - Divani :)
+        if (livingPlayers.Contains(Player) && livingPlayers.Count <= 1 && Targets.Count > 0)
         {
-            return false;
+            return true;
         }
 
         if (!TargetsDead)
@@ -199,19 +251,25 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
             return false;
         }
 
-        var result = Helpers.GetAlivePlayers().Contains(Player) && Helpers.GetAlivePlayers().Count <= 2 &&
-                     MiscUtils.KillersAliveCount == 1;
-        return result;
+        // Must stay below the solo win above; at the top of the method it blocked it.
+        if (!OptionGroupSingleton<InquisitorOptions>.Instance.StallGame)
+        {
+            return false;
+        }
+        
+        return livingPlayers.Contains(Player) && otherLivingPlayers.Count == 0;
     }
 
     [HideFromIl2Cpp]
     public StringBuilder SetTabText()
     {
         var stringB = ITownOfUsRole.SetNewTabText(this);
-        stringB.AppendLine(TownOfUsPlugin.Culture, $"<b>{TouLocale.Get("TouRoleInquisitorTabAddition")}</b>");
-        foreach (var role in TargetRoles)
+        stringB.AppendLine(TownOfUsPlugin.Culture, $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorTabAddition")}</b>");
+        foreach (var target in Targets)
         {
-            var newText = $"<b><size=80%>{role.TeamColor.ToTextColor()}{role.GetRoleName()}</size></b>";
+            var newText = target.Key.HasDied()
+                ? $"<b><size=80%>{MiscUtils.GetRoleTmpIcon(target.Value)}<s>{target.Value.TeamColor.ToTextColor()}{target.Value.GetRoleName()}</color></s></size></b>"
+                : $"<b><size=80%>{MiscUtils.GetRoleTmpIcon(target.Value)}{target.Value.TeamColor.ToTextColor()}{target.Value.GetRoleName()}</color></size></b>";
             stringB.AppendLine(TownOfUsPlugin.Culture, $"{newText}");
         }
 
@@ -220,7 +278,7 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
 
     public void OffsetButtons()
     {
-        var canVent = LocalSettingsTabSingleton<TownOfUsLocalSettings>.Instance.OffsetButtonsToggle.Value;
+        var canVent = LocalSettingsTabSingleton<TouLocalTabButtons>.Instance.OffsetButtonsToggle.Value;
         var inquire = CustomButtonSingleton<InquisitorInquireButton>.Instance;
         var vanquish = CustomButtonSingleton<InquisitorVanquishButton>.Instance;
         Coroutines.Start(MiscUtils.CoMoveButtonIndex(inquire, !canVent));
@@ -240,10 +298,14 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
         // if Inuquisitor was revived
         if (Targets.Count == 0)
         {
-            Targets = ModifierUtils.GetPlayersWithModifier<InquisitorHereticModifier>().Where(x => x != player)
-                .ToList();
-            TargetRoles = ModifierUtils.GetActiveModifiers<InquisitorHereticModifier>().Where(x => x.Player != player)
-                .Select([HideFromIl2Cpp](x) => x.TargetRole).OrderBy([HideFromIl2Cpp](x) => x.GetRoleName()).ToList();
+            var newTargets = new Dictionary<PlayerControl, RoleBehaviour>();
+            foreach (var heretic in ModifierUtils.GetActiveModifiers<InquisitorHereticModifier>()
+                         .Where(x => x.Player != player).OrderBy([HideFromIl2Cpp] (x) => x.TargetRole.GetRoleName()))
+            {
+                newTargets.Add(heretic.Player, heretic.TargetRole);
+            }
+
+            Targets = newTargets;
         }
 
         if (TutorialManager.InstanceExists && Targets.Count == 0 && Player.AmOwner && Player.IsHost() &&
@@ -301,18 +363,17 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
             return;
         }
 
-        foreach (var player in GameData.Instance.AllPlayers.ToArray()
-                     .Where(x => !x.Object.HasDied() && x.Object.HasModifier<InquisitorInquiredModifier>()))
+        foreach (var player in GameData.Instance.AllPlayers.Where(x => !x.Object.HasDied() && x.Object.HasModifier<InquisitorInquiredModifier>()))
         {
-            var text = TouLocale.GetParsed("TouRoleInquisitorInquiredNonHeretic")
+            var text = MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorInquiredNonHeretic")
                 .Replace("<player>", player.PlayerName);
             if (player.Object.HasModifier<InquisitorHereticModifier>())
             {
-                text = TouLocale.GetParsed("TouRoleInquisitorInquiredHeretic").Replace("<player>", player.PlayerName);
+                text = MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorInquiredHeretic").Replace("<player>", player.PlayerName);
                 reportBuilder.AppendLine(TownOfUsPlugin.Culture,
                     $"{text}\n");
-                var roles = TargetRoles;
-                var lastRole = roles[roles.Count - 1];
+                var roles = Targets.Select(x => x.Value).ToList();
+                var lastRole = roles[^1];
 
                 if (roles.Count != 0)
                 {
@@ -322,12 +383,12 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
                         if (role2 == lastRole)
                         {
                             reportBuilder.Append(TownOfUsPlugin.Culture,
-                                $"{MiscUtils.GetHyperlinkText(lastRole)})");
+                                $"{MiscUtils.GetReliableHyperlinkText(lastRole)})");
                         }
                         else
                         {
                             reportBuilder.Append(TownOfUsPlugin.Culture,
-                                $"{MiscUtils.GetHyperlinkText(role2)}, ");
+                                $"{MiscUtils.GetReliableHyperlinkText(role2)}, ");
                         }
                     }
                 }
@@ -346,7 +407,7 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
         if (HudManager.Instance && report.Length > 0)
         {
             var title =
-                $"<color=#{TownOfUsColors.Inquisitor.ToHtmlStringRGBA()}>{TouLocale.Get("TouRoleInquisitorMessageTitle")}</color>";
+                $"<color=#{TownOfUsColors.Inquisitor.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.InquisitorMessageTitle")}</color>";
             MiscUtils.AddFakeChat(Player.Data, title, report, false, true);
         }
     }
@@ -379,8 +440,8 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
             return;
         }
 
-        if (Targets.All(x => x.HasDied() || x == exiled))
-            // Error($"CheckTargetEjection - exiled: {exiled.Data.PlayerName}");
+        if (Targets.All(x => x.Key.HasDied() || x.Key == exiled))
+        // Error($"CheckTargetEjection - exiled: {exiled.Data.PlayerName}");
         {
             InquisitorWin(Player);
         }
@@ -412,8 +473,7 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
             return;
         }
 
-        role.Targets.Add(target);
-        role.TargetRoles.Add(target.Data.Role);
+        role.Targets.Add(target, target.Data.Role);
         target.AddModifier<InquisitorHereticModifier>();
     }
 

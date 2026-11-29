@@ -1,16 +1,10 @@
 using System.Text;
 using AmongUs.GameOptions;
-using MiraAPI.Events;
-using MiraAPI.Events.Vanilla.Usables;
-using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
-using Reactor.Utilities.Extensions;
 using TownOfUs.Modifiers;
 using TownOfUs.Modules;
-using TownOfUs.Options.Modifiers.Alliance;
-using TownOfUs.Patches;
 using TownOfUs.Roles;
 using TownOfUs.Roles.Crewmate;
 using TownOfUs.Roles.Other;
@@ -27,22 +21,21 @@ public static class TouRoleUtils
             return;
         }
 
-        var playerTask = playerControl.myTasks.ToArray().FirstOrDefault(x => x is ImportantTextTask);
+        var playerTask = playerControl.myTasks.FirstOrDefault(x => x is ImportantTextTask);
 
         if (playerTask != null)
         {
             playerControl.myTasks.Remove(playerTask);
-            playerTask.gameObject.Destroy();
+            playerTask.gameObject.DeepDestroy();
         }
     }
 
     public static Sprite GetRoleIcon(this RoleBehaviour role)
     {
         var roleImg = GetBasicRoleIcon(role);
-        var customRole = role as ICustomRole;
-        if (customRole != null && customRole.Configuration.Icon != null)
+        if (role is ICustomRole { Configuration.Icon: { } icon })
         {
-            roleImg = customRole.Configuration.Icon.LoadAsset();
+            roleImg = icon;
         }
         else if (role.RoleIconSolid != null)
         {
@@ -62,30 +55,30 @@ public static class TouRoleUtils
         var basicText = role.RoleAlignment.ToString();
         if (basicText.Contains("Impostor"))
         {
-            return TouRoleIcons.Impostor.LoadAsset();
+            return TouRoleIcons.Impostor;
         }
 
         if (basicText.Contains("Crewmate"))
         {
-            return TouRoleIcons.Crewmate.LoadAsset();
+            return TouRoleIcons.Crewmate;
         }
 
-        return TouRoleIcons.Neutral.LoadAsset();
+        return TouRoleIcons.Neutral;
     }
 
     public static Sprite GetBasicRoleIcon(RoleBehaviour role)
     {
         if (role.IsImpostor())
         {
-            return TouRoleIcons.Impostor.LoadAsset();
+            return TouRoleIcons.Impostor;
         }
 
         if (role.IsCrewmate())
         {
-            return TouRoleIcons.Crewmate.LoadAsset();
+            return TouRoleIcons.Crewmate;
         }
 
-        return TouRoleIcons.Neutral.LoadAsset();
+        return TouRoleIcons.Neutral;
     }
 
     public static Sprite? TryGetVanillaRoleIcon(RoleTypes roleType)
@@ -99,7 +92,10 @@ public static class TouRoleUtils
             RoleTypes.Noisemaker => TouRoleIcons.Noisemaker.LoadAsset(),
             RoleTypes.Phantom => TouRoleIcons.Phantom.LoadAsset(),
             RoleTypes.Shapeshifter => TouRoleIcons.Shapeshifter.LoadAsset(),
+            RoleTypes.Engineer => TouRoleIcons.Engineer.LoadAsset(),
+            RoleTypes.Judge => TouRoleIcons.Prosecutor.LoadAsset(),
             RoleTypes.Viper => TouRoleIcons.Viper.LoadAsset(),
+            RoleTypes.SpiritGuide => TouRoleIcons.Spectator.LoadAsset(),
             _ => null
         };
     }
@@ -107,35 +103,37 @@ public static class TouRoleUtils
     public static bool CanGetGhostRole(this PlayerControl player)
     {
         return !player.HasModifier<BasicGhostModifier>()
-               && player.Data.Role is not SpectatorRole
-               && player.Data.Role is not GuardianAngelRole
-               && player.Data.Role is not IGhostRole;
+               && player.Data.Role is not SpectatorRole and not IGhostRole
+               && player.Data.Role.Role is not RoleTypes.GuardianAngel and not RoleTypes.SpiritGuide;
     }
 
-    public static bool AreTeammates(PlayerControl player, PlayerControl other)
+    public static bool AreTeammates(PlayerControl player, PlayerControl other, bool impFfa, bool impsSeeRole, out bool canSeeRoles, out bool canSeeColor)
     {
         var playerRole = player.GetRoleWhenAlive();
         var otherRole = other.GetRoleWhenAlive();
-        var flag = (player.IsImpostorAligned() && other.IsImpostorAligned()) ||
-                   playerRole.Role == otherRole.Role ||
-                   (player.IsLover() && other.IsLover());
+        var consideredTeammates = false;
+        var visible = otherRole is IVisibleRole vis && vis.CanOtherRoleSee(playerRole, out consideredTeammates);
+        var areImps = player.IsImpostorAligned() && other.IsImpostorAligned();
+        var areLovers = player.IsLoverWithPlayer(other);
+        var flag = areImps || consideredTeammates || areLovers;
+        canSeeRoles = areImps && !impFfa && impsSeeRole || visible;
+        canSeeColor = areImps && !impFfa || visible;
         return flag;
     }
 
-    public static bool CanKill(PlayerControl player)
+    /*public static bool CanKill(PlayerControl player)
     {
         var canBetray = PlayerControl.LocalPlayer.IsLover() &&
                         OptionGroupSingleton<LoversOptions>.Instance.LoverKillTeammates;
 
         return !(AreTeammates(PlayerControl.LocalPlayer, player) && canBetray && !player.IsLover());
-    }
+    }*/
 
-    public static string GetRoleLocaleKey(this RoleBehaviour role)
+    public static string GetRoleIdPart(this RoleBehaviour role)
     {
-        var touRole = role as ITownOfUsRole;
-        if (touRole != null && touRole.LocaleKey != "KEY_MISS")
+        if (role is ICustomRole { IdPart: not "KEY_MISS" and var idPart })
         {
-            return touRole.LocaleKey;
+            return idPart;
         }
 
         if (!role.IsCustomRole())
@@ -147,8 +145,8 @@ public static class TouRoleUtils
     }
 
     public static bool IsRevealed(this PlayerControl? player) =>
-        player?.GetModifiers<BaseRevealModifier>().Any(x => x.Visible && x.RevealRole) == true ||
-        player?.Data?.Role is MayorRole mayor && mayor.Revealed;
+        player?.HasModifier<BaseRevealModifier>(x => x.Visible && x.RevealRole) == true ||
+        player?.Data?.Role is MayorRole { Revealed: true };
 
     public static StringBuilder SetTabText(ICustomRole role)
     {
@@ -164,7 +162,7 @@ public static class TouRoleUtils
         stringB.AppendLine(TownOfUsPlugin.Culture,
             $"{role.RoleColor.ToTextColor()}{youAre}<b> {role.RoleName}.‎ ‎ ‎ </b></color>");
         stringB.AppendLine(TownOfUsPlugin.Culture,
-            $"<size=60%>{TouLocale.Get("Alignment")}: <b>{MiscUtils.GetParsedRoleAlignment(alignment, true)}</b></size>");
+            $"<size=60%>{MiraLocaleManager.Get("Alignment")}: <b>{MiscUtils.GetParsedRoleAlignment(alignment, true)}</b></size>");
         stringB.Append("<size=70%>");
         stringB.AppendLine(TownOfUsPlugin.Culture, $"{role.RoleLongDescription}");
 
@@ -185,152 +183,10 @@ public static class TouRoleUtils
         stringB.AppendLine(TownOfUsPlugin.Culture,
             $"{role.RoleColor.ToTextColor()}{youAre}<b> {role.RoleName}.‎ ‎ ‎ </b></color>");
         stringB.AppendLine(TownOfUsPlugin.Culture,
-            $"<size=60%>{TouLocale.Get("Alignment")}: <b>{MiscUtils.GetParsedRoleAlignment(alignment, true)}</b></size>");
+            $"<size=60%>{MiraLocaleManager.Get("Alignment")}: <b>{MiscUtils.GetParsedRoleAlignment(alignment, true)}</b></size>");
         stringB.Append("<size=70%>");
         stringB.AppendLine(TownOfUsPlugin.Culture, $"{role.RoleLongDescription}");
 
         return stringB;
-    }
-
-    public static Vent? GetClosestUsableVent(bool forVenting, float distance)
-    {
-        var playerControl = PlayerControl.LocalPlayer;
-        var data = playerControl.Data;
-        Vector2 truePosition = playerControl.GetTruePosition();
-        var flag2 = (playerControl.CanMove || playerControl.inVent || !forVenting);
-        int num2 = Physics2D.OverlapCircleNonAlloc(truePosition, distance, playerControl.hitBuffer, Constants.Usables);
-        float num3 = float.MaxValue;
-        List<Vent> list = new List<Vent>();
-        for (int i = 0; i < num2; i++)
-        {
-            Collider2D collider2D = playerControl.hitBuffer[i];
-            if (!playerControl.cache.TryGetValue(collider2D, out var array))
-            {
-                playerControl.cache[collider2D] = collider2D.GetComponents<IUsable>().ToArray();
-                array = playerControl.cache[collider2D];
-            }
-
-            if (array != null && flag2)
-            {
-                foreach (var usable2 in array.Where(x => x.TryCast<Vent>() != null).Select(x => x.TryCast<Vent>()!))
-                {
-                    bool flag4;
-                    float num4 = usable2.CanUse(data, forVenting, distance, out flag4);
-                    if (flag4 && num4 < num3)
-                    {
-                        list.Add(usable2);
-                    }
-                }
-            }
-        }
-
-        var vent = (list.Count > 0) ? list.FirstOrDefault() : null;
-
-        return vent;
-    }
-
-
-    public static Vent? GetClosestUsableVent(bool forVenting)
-    {
-        var playerControl = PlayerControl.LocalPlayer;
-        var data = playerControl.Data;
-        Vector2 truePosition = playerControl.GetTruePosition();
-        var flag2 = (playerControl.CanMove || playerControl.inVent || !forVenting);
-        int num2 = Physics2D.OverlapCircleNonAlloc(truePosition, playerControl.MaxReportDistance,
-            playerControl.hitBuffer, Constants.Usables);
-        float num3 = float.MaxValue;
-        List<Vent> list = new List<Vent>();
-        for (int i = 0; i < num2; i++)
-        {
-            Collider2D collider2D = playerControl.hitBuffer[i];
-            if (!playerControl.cache.TryGetValue(collider2D, out var array))
-            {
-                continue;
-            }
-
-            if (flag2)
-            {
-                foreach (var usable2 in array.Where(x => x.TryCast<Vent>() != null).Select(x => x.TryCast<Vent>()!))
-                {
-                    bool flag4;
-                    float num4 = usable2.CanUse(data, forVenting, out flag4);
-                    if (flag4 && num4 < num3)
-                    {
-                        list.Add(usable2);
-                    }
-                }
-            }
-        }
-
-        var vent = (list.Count > 0) ? list.FirstOrDefault() : null;
-
-        return vent;
-    }
-
-    public static float CanUse(this Vent vent, NetworkedPlayerInfo pc, bool toVent, float distance, out bool couldUse)
-    {
-        float num = float.MaxValue;
-        PlayerControl @object = pc.Object;
-        couldUse = !toVent || !@object.MustCleanVent(vent.Id) || Vent.currentVent == vent;
-
-        var @event = new PlayerCanUseEvent(vent.Cast<IUsable>());
-        MiraEventManager.InvokeEvent(@event);
-
-        if (@event.IsCancelled)
-        {
-            return num;
-        }
-
-        if (VanillaSystemCheckPatches.VentSystem != null &&
-            VanillaSystemCheckPatches.VentSystem.IsVentCurrentlyBeingCleaned(vent.Id))
-        {
-            couldUse = false;
-        }
-
-        if (couldUse)
-        {
-            Vector3 center = @object.Collider.bounds.center;
-            Vector3 position = vent.transform.position;
-            num = Vector2.Distance(center, position);
-            couldUse &= (num <= distance &&
-                         !PhysicsHelpers.AnythingBetween(@object.Collider, center, position, Constants.ShipOnlyMask,
-                             false));
-        }
-
-        return num;
-    }
-
-    public static float CanUse(this Vent vent, NetworkedPlayerInfo pc, bool toVent, out bool couldUse)
-    {
-        float num = float.MaxValue;
-        PlayerControl @object = pc.Object;
-        couldUse = !toVent || !@object.MustCleanVent(vent.Id) || Vent.currentVent == vent;
-
-        var @event = new PlayerCanUseEvent(vent.Cast<IUsable>());
-        MiraEventManager.InvokeEvent(@event);
-
-        if (@event.IsCancelled)
-        {
-            couldUse = false;
-            return num;
-        }
-
-        if (VanillaSystemCheckPatches.VentSystem != null &&
-            VanillaSystemCheckPatches.VentSystem.IsVentCurrentlyBeingCleaned(vent.Id))
-        {
-            couldUse = false;
-        }
-
-        if (couldUse)
-        {
-            Vector3 center = @object.Collider.bounds.center;
-            Vector3 position = vent.transform.position;
-            num = Vector2.Distance(center, position);
-            couldUse &= (num <= vent.UsableDistance &&
-                         !PhysicsHelpers.AnythingBetween(@object.Collider, center, position, Constants.ShipOnlyMask,
-                             false));
-        }
-
-        return num;
     }
 }

@@ -1,5 +1,4 @@
 ﻿using MiraAPI.GameOptions;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Options.Modifiers;
 using UnityEngine;
 
@@ -7,18 +6,22 @@ namespace TownOfUs.Modifiers.Game.Crewmate;
 
 public sealed class FrostyModifier : TouGameModifier, IWikiDiscoverable
 {
-    public override string LocaleKey => "Frosty";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Frosty,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Frosty,
+            "TouMira.Modifier.Crewmate.Frosty", 1.45f));
+    public override string IdPart => "Frosty";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription")
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription")
                + MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -31,12 +34,12 @@ public sealed class FrostyModifier : TouGameModifier, IWikiDiscoverable
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.FrostyChance;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.FrostyChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.FrostyAmount;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.FrostyAmount;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)

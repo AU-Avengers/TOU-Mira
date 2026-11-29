@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Collections;
+using System.Text;
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Events;
@@ -6,11 +7,16 @@ using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
+using Reactor.Utilities;
+using Reactor.Utilities.Extensions;
 using TownOfUs.Events.TouEvents;
 using TownOfUs.Modules;
+using TownOfUs.Modules.Anims;
 using TownOfUs.Options.Roles.Impostor;
 using TownOfUs.Roles.Crewmate;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
 
 namespace TownOfUs.Roles.Impostor;
 
@@ -29,22 +35,17 @@ public sealed class MinerRole(IntPtr cppPtr)
         }
 
         HudManager.Instance.KillButton.ToggleVisible(OptionGroupSingleton<MinerOptions>.Instance.MinerKill ||
-                                                     (Player != null && Player.GetModifiers<BaseModifier>()
-                                                         .Any(x => x is ICachedRole)) ||
-                                                     (Player != null && MiscUtils.ImpAliveCount == 1));
+                                                     Player != null && (Player.HasModifierOfType<ICachedRole>() || MiscUtils.ImpAliveCount == 1));
     }
 
     public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<PlumberRole>());
     public DoomableType DoomHintType => DoomableType.Fearmonger;
-    public string LocaleKey => "Miner";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Miner";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -54,6 +55,7 @@ public sealed class MinerRole(IntPtr cppPtr)
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Miner, "TouMira.Role.Impostor.Miner", 1.45f),
         UseVanillaKillButton = true,
         Icon = TouRoleIcons.Miner,
         OptionsScreenshot = TouBanners.MinerRoleBanner,
@@ -66,23 +68,26 @@ public sealed class MinerRole(IntPtr cppPtr)
         var stringB = ITownOfUsRole.SetNewTabText(this);
         if (OptionGroupSingleton<MinerOptions>.Instance.MineVisibility is MineVisiblityOptions.AfterUse)
         {
-            stringB.Append(TownOfUsPlugin.Culture, $"Vents will only be visible once used");
+            stringB.Append(MiraLocaleManager.Get(
+                "TownOfUsMira.Role.MinerVentsVisibleAfterUse",
+                "Vents will only be visible once used"));
         }
 
         return stringB;
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Mine", "Mine"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}MineWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Mine", "Mine"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Mine.WikiDescription"),
                     TouImpAssets.MineSprite)
-            };
+            ];
         }
     }
 
@@ -103,12 +108,28 @@ public sealed class MinerRole(IntPtr cppPtr)
         //Error("RpcPlaceVent");
 
         var ventPrefab = ShipStatus.Instance.AllVents[0];
-        if (ModCompatibility.IsSubmerged())
+        // no parent on purpose.
+        var vent = Instantiate(TouAssets.MinerVentPrefab.LoadAsset().GetComponent<Vent>());
+        vent.myRend.material = ventPrefab.myRend.material;
+        var newArrows = vent.Buttons.ToArray();
+        for (var i = 0; i < 3; i++)
         {
-            // Cafeteria Vent for upper floor, Electrical Vent for lower floor
-            ventPrefab = (position.y > -7) ? ShipStatus.Instance.AllVents[5] : ShipStatus.Instance.AllVents[15];
+            var newArrow = newArrows[i];
+            newArrow.OnClick = new Button.ButtonClickedEvent();
+            switch (i)
+            {
+                case 0:
+                    newArrow.OnClick.AddListener((UnityAction)vent.ClickRight);
+                    break;
+                case 1:
+                    newArrow.OnClick.AddListener((UnityAction)vent.ClickLeft);
+                    break;
+                case 2:
+                    newArrow.OnClick.AddListener((UnityAction)vent.ClickCenter);
+                    break;
+            }
         }
-        var vent = Instantiate(ventPrefab, ventPrefab.transform.parent);
+
         vent.name = $"MinerVent-{player.PlayerId}-{ventId}";
 
         Error($"RpcPlaceVent - vent: {vent.name} - {immediate}");
@@ -120,14 +141,32 @@ public sealed class MinerRole(IntPtr cppPtr)
         }
 
         vent.Id = ventId;
-        vent.transform.position = new Vector3(position.x, position.y, zAxis);
+        vent.transform.position = new Vector3(position.x, position.y, zAxis + 0.001f);
+
+        if (ModCompatibility.IsSubmerged())
+        {
+            vent.gameObject.layer = 12;
+            vent.gameObject.AddSubmergedComponent("ElevatorMover"); // just in case elevator vent is not blocked
+            /*if (vent.gameObject.transform.position.y > -7)
+            {
+                vent.gameObject.transform.position = new Vector3(vent.gameObject.transform.position.x,
+                    vent.gameObject.transform.position.y, 0.02f);
+            }
+            else
+            {
+                vent.gameObject.transform.position = new Vector3(vent.gameObject.transform.position.x,
+                    vent.gameObject.transform.position.y, 0.0009f);
+                vent.gameObject.transform.localPosition = new Vector3(vent.gameObject.transform.localPosition.x,
+                    vent.gameObject.transform.localPosition.y, -0.003f);
+            }*/
+        }
 
         if (miner == null)
         {
             return;
         }
 
-        if (miner.Vents.Count > 0)
+        if (miner.Vents.Count != 0)
         {
             var leftVent = miner.Vents[^1];
             vent.Left = leftVent;
@@ -146,55 +185,28 @@ public sealed class MinerRole(IntPtr cppPtr)
         ShipStatus.Instance.AllVents = allVents.ToArray();
 
         miner.Vents.Add(vent);
-
-        PlainShipRoom? plainShipRoom = null;
-
-        var allRooms2 = ShipStatus.Instance.FastRooms;
-        foreach (var plainShipRoom2 in allRooms2.Values)
+        if (player.AmOwner || immediate)
         {
-            if (plainShipRoom2.roomArea && plainShipRoom2.roomArea.OverlapPoint(vent.transform.position))
-            {
-                plainShipRoom = plainShipRoom2;
-            }
-        }
-
-        var mapId = (MapNames)GameOptionsManager.Instance.currentGameOptions.MapId;
-        if (TutorialManager.InstanceExists)
-        {
-            mapId = (MapNames)AmongUsClient.Instance.TutorialMapId;
-        }
-
-        if (mapId is MapNames.Polus && plainShipRoom?.RoomId is SystemTypes.Weapons)
-        {
-            vent.gameObject.transform.position = new Vector3(vent.gameObject.transform.position.x,
-                vent.gameObject.transform.position.y, -0.0209f);
-        }
-
-        if (ModCompatibility.SubLoaded)
-        {
-            vent.gameObject.layer = 12;
-            vent.gameObject.AddSubmergedComponent("ElevatorMover"); // just in case elevator vent is not blocked
-            if (vent.gameObject.transform.position.y > -7)
-            {
-                vent.gameObject.transform.position = new Vector3(vent.gameObject.transform.position.x,
-                    vent.gameObject.transform.position.y, 0.02f);
-            }
-            else
-            {
-                vent.gameObject.transform.position = new Vector3(vent.gameObject.transform.position.x,
-                    vent.gameObject.transform.position.y, 0.0009f);
-                vent.gameObject.transform.localPosition = new Vector3(vent.gameObject.transform.localPosition.x,
-                    vent.gameObject.transform.localPosition.y, -0.003f);
-            }
+            Coroutines.Start(miner.CoExplode(new Vector3(position.x, position.y + 1.33f, zAxis - 0.0001f)));
         }
 
         var touAbilityEvent = new TouAbilityEvent(AbilityType.MinerPlaceVent, player, vent);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
         if (immediate)
         {
             var touAbilityEvent2 = new TouAbilityEvent(AbilityType.MinerRevealVent, player, vent);
-            MiraEventManager.InvokeEvent(touAbilityEvent2);
+            touAbilityEvent2.InvokeEvent();
         }
+    }
+
+    [HideFromIl2Cpp]
+    public IEnumerator CoExplode(Vector3 position)
+    {
+        var explodeAnim =
+            AnimStore.SpawnAnimAtPlayer(Player, TouAssets.VentExplodePrefab);
+        explodeAnim.transform.position = position;
+        yield return new WaitForSeconds(1.166f);
+        explodeAnim.Destroy();
     }
 
     [MethodRpc((uint)TownOfUsRpc.ShowVent)]
@@ -205,20 +217,20 @@ public sealed class MinerRole(IntPtr cppPtr)
             MiscUtils.RunAnticheatWarning(player);
             return;
         }
-        if (player.Data.Role is not MinerRole miner)
+        if (player.Data.Role is not MinerRole { Vents: var vents })
         {
             Error("RpcShowVent - Invalid miner");
             return;
         }
 
-        var vent = miner.Vents.FirstOrDefault(x => x.Id == ventId);
+        var vent = vents.FirstOrDefault(x => x.Id == ventId);
 
         if (vent != null)
         {
             vent.gameObject.SetActive(true);
 
             var touAbilityEvent = new TouAbilityEvent(AbilityType.MinerRevealVent, player, vent);
-            MiraEventManager.InvokeEvent(touAbilityEvent);
+            touAbilityEvent.InvokeEvent();
         }
     }
 }

@@ -8,12 +8,14 @@ using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using TownOfUs.Buttons.Crewmate;
+using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class LookoutEvents
 {
     [RegisterEvent]
@@ -43,7 +45,7 @@ public static class LookoutEvents
             return;
         }
 
-        CheckForLookoutWatched(source, target);
+        CheckForLookoutWatched(@event, source, target);
     }
 
     [RegisterEvent]
@@ -52,11 +54,15 @@ public static class LookoutEvents
         var victim = @event.Target;
         var source = @event.Source;
 
+        if (source == victim)
+        {
+            return;
+        }
         CheckForLookoutWatched(source, victim);
     }
 
     [RegisterEvent]
-    public static void EjectionEventEventHandler(EjectionEvent @event)
+    public static void EjectionEventEventHandler(EjectionEvent _)
     {
         if (!OptionGroupSingleton<LookoutOptions>.Instance.LoResetOnNewRound)
         {
@@ -77,7 +83,26 @@ public static class LookoutEvents
             return;
         }
 
-        if (!target.HasModifier<LookoutWatchedModifier>() || !(TutorialManager.InstanceExists || source.AmOwner))
+        if (!target.HasModifier<LookoutWatchedModifier>() || !(TutorialManager.InstanceExists || source.AmOwner) || source.HasModifier<IndirectAttackerModifier>() && !OptionGroupSingleton<LookoutOptions>.Instance.LookoutSeesIndirectAttacks)
+        {
+            return;
+        }
+
+        LookoutRole.RpcSeePlayer(source, target);
+    }
+
+    public static void CheckForLookoutWatched(MiraCancelableEvent miraEvent, PlayerControl source, PlayerControl target)
+    {
+        if (MeetingHud.Instance || ExileController.Instance)
+        {
+            return;
+        }
+
+        if (!target.HasModifier<LookoutWatchedModifier>() || !(TutorialManager.InstanceExists || source.AmOwner) ||
+            (source.HasModifier<IndirectAttackerModifier>() ||
+             miraEvent is ExtendedMiraButtonClickEvent { IsIndirectInteraction: true } ||
+             miraEvent is BeforeMurderEvent { IsIndirectAttack: true }) &&
+            !OptionGroupSingleton<LookoutOptions>.Instance.LookoutSeesIndirectAttacks)
         {
             return;
         }

@@ -1,5 +1,6 @@
 ﻿using System.Text;
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
@@ -9,8 +10,10 @@ using MiraAPI.Utilities;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities;
 using TownOfUs.Buttons.Crewmate;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Crewmate;
+using TownOfUs.Modules.Components;
 using TownOfUs.Options.Roles.Crewmate;
 using UnityEngine;
 
@@ -24,16 +27,17 @@ public sealed class HunterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
 
     [HideFromIl2Cpp] public List<PlayerControl> CaughtPlayers { get; } = [];
 
+    [HideFromIl2Cpp] public Dictionary<byte, int> CaughtRounds { get; } = [];
+
+    public bool PendingShame { get; set; }
+
     public DoomableType DoomHintType => DoomableType.Hunter;
-    public string LocaleKey => "Hunter";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Hunter";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -42,14 +46,31 @@ public sealed class HunterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Stalk", "Stalk"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}StalkWikiDescription")
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Stalk", "Stalk"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Stalk.WikiDescription")
                         .Replace("<hunterMaxStalkUsages>",
                             $"{(int)OptionGroupSingleton<HunterOptions>.Instance.StalkUses}"),
                     TouCrewAssets.StalkButtonSprite)
-            };
+            ];
+        }
+    }
+
+    [HideFromIl2Cpp]
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
+    {
+        get
+        {
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Stalk", "Stalk"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Stalk.WikiDescription")
+                        .Replace("<hunterMaxStalkUsages>",
+                            $"{(int)OptionGroupSingleton<HunterOptions>.Instance.StalkUses}"),
+                    TouCrewAssets.StalkButtonSprite)
+            ];
         }
     }
 
@@ -62,6 +83,7 @@ public sealed class HunterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Hunter, "TouMira.Role.Crewmate.Hunter", 1.45f),
         Icon = TouRoleIcons.Hunter,
         OptionsScreenshot = TouBanners.HunterRoleBanner,
         IntroSound = TouAudio.OtherIntroSound
@@ -75,12 +97,12 @@ public sealed class HunterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
             .FirstOrDefault();
         if (stalkedPlayer != null && !stalkedPlayer.HasDied() && !CaughtPlayers.Contains(stalkedPlayer))
         {
-            stringB.AppendLine(TownOfUsPlugin.Culture, $"{TouLocale.Get("TouRoleHunterStalking")}: <b>{stalkedPlayer.Data.PlayerName}</b>");
+            stringB.AppendLine(TownOfUsPlugin.Culture, $"{MiraLocaleManager.Get("TownOfUsMira.Role.HunterStalking")}: <b>{stalkedPlayer.Data.PlayerName}</b>");
         }
         if (CaughtPlayers.Count != 0)
         {
             stringB.AppendLine(TownOfUsPlugin.Culture,
-                $"<b>{TouLocale.Get("TouRoleHunterCaughtPlayersText")}</b>");
+                $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.HunterCaughtPlayersText")}</b>");
         }
 
         foreach (var player in CaughtPlayers)
@@ -100,36 +122,34 @@ public sealed class HunterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
             MiscUtils.RunAnticheatWarning(source);
             return;
         }
-        if (hunter.Data.Role is not HunterRole role)
+        if (hunter.Data.Role is not HunterRole { CaughtPlayers: var players, CaughtRounds: var rounds })
         {
             Error("RpcCatchPlayer - Invalid hunter");
             return;
         }
 
-        if (!role.CaughtPlayers.Contains(source))
+        if (!players.Contains(source))
         {
-            role.CaughtPlayers.Add(source);
+            players.Add(source);
+            rounds[source.PlayerId] = HudManagerHelper.Instance.CurrentRound;
 
             if (hunter.AmOwner)
             {
                 Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Hunter));
 
                 CustomButtonSingleton<HunterStalkButton>.Instance.ResetCooldownAndOrEffect();
-                var text = playerInteraction && OptionGroupSingleton<HunterOptions>.Instance.SeesTypeOfInteraction.Value
-                    ? TouLocale.GetParsed("TouRoleHunterCaughtInteractionNotif")
-                    : TouLocale.GetParsed("TouRoleHunterCaughtAbilityNotif");
+                var text = playerInteraction && OptionGroupSingleton<HunterOptions>.Instance.SeesTypeOfInteraction
+                    ? MiraLocaleManager.Get("TownOfUsMira.Role.HunterCaughtInteractionNotif")
+                    : MiraLocaleManager.Get("TownOfUsMira.Role.HunterCaughtAbilityNotif");
 
                 var notif1 = Helpers.CreateAndShowNotification(
                     $"<b>{text.Replace("<player>", source.Data.PlayerName)}</b>",
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Hunter.LoadAsset());
+                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Hunter);
                 notif1.AdjustNotification();
             }
         }
 
-        if (source.TryGetModifier<HunterStalkedModifier>(out var modifier))
-        {
-            source.RemoveModifier(modifier);
-        }
+        source.TryRemoveModifier<HunterStalkedModifier>();
     }
 
     public static void Retribution(PlayerControl hunter, PlayerControl target)
@@ -153,9 +173,12 @@ public sealed class HunterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
         }
 
         // this sound normally plays on the source only
-            SoundManager.Instance.PlaySound(hunter.KillSfx, false, 0.8f);
+        SoundManager.Instance.PlaySound(hunter.KillSfx, false, 0.8f);
 
         // this kill animations normally plays on the target only
         HudManager.Instance.KillOverlay.ShowKillAnimation(hunter.Data, target.Data);
+
+        var touAbilityEvent = new TouAbilityEvent(AbilityType.HunterRetribution, hunter, target);
+        touAbilityEvent.InvokeEvent();
     }
 }

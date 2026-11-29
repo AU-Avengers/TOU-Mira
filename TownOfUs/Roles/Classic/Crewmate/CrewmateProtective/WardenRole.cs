@@ -1,11 +1,15 @@
 ﻿using System.Text;
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.Events;
 using MiraAPI.GameOptions;
+using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities;
+using TownOfUs.Buttons.Crewmate;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options;
 using UnityEngine;
@@ -17,6 +21,7 @@ public sealed class WardenRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
     public override bool IsAffectedByComms => false;
 
     [HideFromIl2Cpp] public PlayerControl? Fortified { get; set; }
+    public bool IsProtecting { get; set; }
 
     public void FixedUpdate()
     {
@@ -25,36 +30,35 @@ public sealed class WardenRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
             return;
         }
 
-        if (Fortified != null && Fortified.HasDied())
+        var dced = IsProtecting && Fortified == null;
+        if (Fortified != null && Fortified.HasDied() || dced)
         {
-            Clear();
+            Clear(dced);
         }
     }
 
     public DoomableType DoomHintType => DoomableType.Protective;
-    public string LocaleKey => "Warden";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Warden";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Fortify", "Fortify"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}FortifyWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Fortify", "Fortify"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Fortify.WikiDescription"),
                     TouCrewAssets.FortifySprite)
-            };
+            ];
         }
     }
 
@@ -64,17 +68,18 @@ public sealed class WardenRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Warden, "TouMira.Role.Crewmate.Warden", 1.45f),
         IntroSound = TouAudio.SpyIntroSound,
         OptionsScreenshot = TouBanners.CrewmateRoleBanner,
         Icon = TouRoleIcons.Warden
     };
 
-    public static string ProtectionString = TouLocale.GetParsed("TouRoleWardenTabProtecting");
+    public static string ProtectionString = MiraLocaleManager.Get("TownOfUsMira.Role.WardenTabProtecting");
 
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        ProtectionString = TouLocale.GetParsed("TouRoleWardenTabProtecting");
+        ProtectionString = MiraLocaleManager.Get("TownOfUsMira.Role.WardenTabProtecting");
     }
 
     [HideFromIl2Cpp]
@@ -90,8 +95,18 @@ public sealed class WardenRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         return stringB;
     }
 
-    public void Clear()
+    public void Clear(bool playerLeft = false)
     {
+        if (playerLeft)
+        {
+            IsProtecting = false;
+            Fortified = null;
+            if (Player.AmOwner)
+            {
+                var button = CustomButtonSingleton<WardenFortifyButton>.Instance;
+                button.ResetCooldownAndOrEffect();
+            }
+        }
         SetFortifiedPlayer(null);
     }
 
@@ -111,11 +126,15 @@ public sealed class WardenRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
 
     public void SetFortifiedPlayer(PlayerControl? player)
     {
+        IsProtecting = false;
         Fortified?.RemoveModifier<WardenFortifiedModifier>();
 
         Fortified = player;
-
-        Fortified?.AddModifier<WardenFortifiedModifier>(Player);
+        if (Fortified != null)
+        {
+            IsProtecting = true;
+            Fortified.AddModifier<WardenFortifiedModifier>(Player);
+        }
     }
 
     [MethodRpc((uint)TownOfUsRpc.WardenFortify)]
@@ -167,6 +186,9 @@ public sealed class WardenRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
             Error("RpcWardenNotify - Invalid warden");
             return;
         }
+
+        var touAbilityEvent = new TouAbilityEvent(AbilityType.WardenProtect, player, target);
+        touAbilityEvent.InvokeEvent();
 
         // Error("RpcWardenNotify");
         if (source.AmOwner || player.AmOwner)

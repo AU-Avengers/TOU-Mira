@@ -1,5 +1,4 @@
 using MiraAPI.GameOptions;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Options.Modifiers;
 using UnityEngine;
 
@@ -7,18 +6,22 @@ namespace TownOfUs.Modifiers.Game.Crewmate;
 
 public sealed class AftermathModifier : TouGameModifier, IWikiDiscoverable
 {
-    public override string LocaleKey => "Aftermath";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Aftermath,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Aftermath,
+            "TouMira.Modifier.Crewmate.Aftermath", 1.45f));
+    public override string IdPart => "Aftermath";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription");
     }
 
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.Aftermath;
@@ -30,12 +33,12 @@ public sealed class AftermathModifier : TouGameModifier, IWikiDiscoverable
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.AftermathChance;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.AftermathChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<CrewmateModifierOptions>.Instance.AftermathAmount;
+        return OptionGroupSingleton<CrewmateModifierOptions>.Instance.AftermathAmount;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)

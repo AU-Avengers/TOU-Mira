@@ -20,20 +20,12 @@ internal enum MultiplayerFreeplayAction : byte
     Reset = 5,
 }
 
-internal readonly struct MultiplayerFreeplayRequest
+internal readonly struct MultiplayerFreeplayRequest(MultiplayerFreeplayAction action, byte targetId, byte otherId, ushort data)
 {
-    public MultiplayerFreeplayRequest(MultiplayerFreeplayAction action, byte targetId, byte otherId, ushort data)
-    {
-        Action = action;
-        TargetId = targetId;
-        OtherId = otherId;
-        Data = data;
-    }
-
-    public MultiplayerFreeplayAction Action { get; }
-    public byte TargetId { get; }
-    public byte OtherId { get; }
-    public ushort Data { get; }
+    public MultiplayerFreeplayAction Action { get; } = action;
+    public byte TargetId { get; } = targetId;
+    public byte OtherId { get; } = otherId;
+    public ushort Data { get; } = data;
 }
 
 [RegisterCustomRpc((uint)TownOfUsRpc.MultiplayerFreeplayRequest)]
@@ -68,7 +60,7 @@ internal sealed class MultiplayerFreeplayRequestRpc(TownOfUsPlugin plugin, uint 
 
         if (TutorialManager.InstanceExists ||
             AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started ||
-            !OptionGroupSingleton<HostSpecificOptions>.Instance.MultiplayerFreeplay.Value)
+            !OptionGroupSingleton<HostSpecificOptions>.Instance.MultiplayerFreeplay)
         {
             return;
         }
@@ -168,12 +160,12 @@ internal sealed class MultiplayerFreeplayRequestRpc(TownOfUsPlugin plugin, uint 
             return;
         }
 
-        var existing = target.GetModifiers<BaseModifier>().Where(x => x.GetType() == modifierType).ToList();
+        var existing = target.GetModifiers<BaseModifier>(x => x.GetType() == modifierType).ToList();
         if (existing.Count > 0)
         {
             foreach (var mod in existing)
             {
-                comp.RemoveModifier(mod);
+                mod.RemoveSelf();
             }
 
             return;
@@ -184,10 +176,7 @@ internal sealed class MultiplayerFreeplayRequestRpc(TownOfUsPlugin plugin, uint 
             return;
         }
 
-        if (Activator.CreateInstance(modifierType) is BaseModifier instance)
-        {
-            comp.AddModifier(instance);
-        }
+        comp.AddModifier(modifierType);
     }
 
     private static void HandleSetLovers(byte loverAId, byte loverBId)

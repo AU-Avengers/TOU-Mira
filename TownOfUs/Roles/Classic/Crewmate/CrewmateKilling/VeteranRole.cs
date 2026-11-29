@@ -17,15 +17,12 @@ public sealed class VeteranRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
     public int Alerts { get; set; }
     public bool AttackedRecently { get; set; }
     public DoomableType DoomHintType => DoomableType.Trickster;
-    public string LocaleKey => "Veteran";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Veteran";
 
     public string GetAdvancedDescription()
     {
         return
-            TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") +
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") +
             MiscUtils.AppendOptionsText(GetType());
     }
 
@@ -34,12 +31,27 @@ public sealed class VeteranRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.GetParsed($"TouRole{LocaleKey}Alert", "Alert"),
-                    TouLocale.GetParsed($"TouRole{LocaleKey}AlertWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Alert", "Alert"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Alert.WikiDescription"),
                     TouCrewAssets.AlertSprite)
-            };
+            ];
+        }
+    }
+
+    [HideFromIl2Cpp]
+    public List<AdvancedWikiAbilityDescription> WikiAbilities
+    {
+        get
+        {
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Alert", "Alert"),
+                    MiraLocaleManager.Get("MiraApi.AbilityType.Basic"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Alert.WikiDescription"),
+                    TouCrewAssets.AlertSprite)
+            ];
         }
     }
 
@@ -50,9 +62,10 @@ public sealed class VeteranRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Veteran, "TouMira.Role.Crewmate.Veteran", 1.45f),
         Icon = TouRoleIcons.Veteran,
         OptionsScreenshot = TouBanners.CrewmateRoleBanner,
-        IntroSound = TouAudio.ImpostorIntroSound
+        IntroSound = TouAudio.VeteranIntroSound
     };
 
     public override void OnMeetingStart()
@@ -64,15 +77,15 @@ public sealed class VeteranRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewR
             return;
         }
         AttackedRecently = false;
-        if (!OptionGroupSingleton<VeteranOptions>.Instance.KnowWhenAttackedInMeeting.Value || !Player.AmOwner)
+        if (!OptionGroupSingleton<VeteranOptions>.Instance.KnowWhenAttackedInMeeting || !Player.AmOwner)
         {
             return;
         }
-        var title = $"<color=#{TownOfUsColors.Veteran.ToHtmlStringRGBA()}>{TouLocale.Get("TouRoleVeteranMessageTitle")}</color>";
-        var msg = TouLocale.GetParsed("TouRoleVeteranAttackMessage");
+        var title = $"<color=#{TownOfUsColors.Veteran.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.VeteranMessageTitle")}</color>";
+        var msg = MiraLocaleManager.Get("TownOfUsMira.Role.VeteranAttackMessage");
 
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{msg}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Veteran.LoadAsset());
+            $"<b>{msg}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Veteran);
 
         notif1.AdjustNotification();
 

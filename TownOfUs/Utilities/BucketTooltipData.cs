@@ -17,16 +17,15 @@ public static class BucketTooltipData
         public Color Col = col;
     }
 
-    public readonly struct TooltipInfo
+    public readonly struct TooltipInfo(RoleEntry[] roles)
     {
-        internal readonly RoleEntry[] Roles;
-        public TooltipInfo(RoleEntry[] roles) { Roles = roles; }
+        internal readonly RoleEntry[] Roles = roles;
     }
 
     // ── All possible roles per bucket ─────────────────────────────────────────
     public static Dictionary<RoleListOption, RoleEntry[]> AllRoles => _allRoles;
 
-    private static readonly Dictionary<RoleListOption, RoleEntry[]> _allRoles = new();
+    private static readonly Dictionary<RoleListOption, RoleEntry[]> _allRoles = [];
 
     // Group buckets map to multiple specific buckets
     private static readonly Dictionary<RoleListOption, RoleListOption[]> _groupBuckets = new()
@@ -100,12 +99,12 @@ public static class BucketTooltipData
         }
         else if (_allRoles.ContainsKey(bucket))
         {
-            buckets = [ bucket ];
+            buckets = [bucket];
         }
         else
         {
             Error($"Bucket missing!");
-            return System.Array.Empty<RoleEntry>();
+            return [];
         }
 
         var result = new List<RoleEntry>();
@@ -134,10 +133,14 @@ public static class BucketTooltipData
 
                 entry.DisplayName = role.GetRoleName();
                 entry.Col = role.TeamColor;
-                if (role is ICustomRole customRole && customRole.Configuration.MaxRoleCount != 0 && (int)customRole.GetCount()! > 0 &&
-                    (int)customRole.GetChance()! > 0)
+                if (role is ICustomRole customRole)
                 {
-                    result.Add(entry);
+                    var count = customRole.GetCount() ?? 0;
+                    var chance = customRole.GetChance() ?? 0;
+                    if (customRole.Configuration.MaxRoleCount != 0 && count > 0 && chance > 0)
+                    {
+                        result.Add(entry);
+                    }
                 }
                 else
                 {

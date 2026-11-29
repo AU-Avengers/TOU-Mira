@@ -1,19 +1,24 @@
-﻿using Il2CppInterop.Runtime.Attributes;
+﻿using System.Collections;
+using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
+using MiraAPI.Networking;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Networking.Attributes;
+using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
+using TownOfUs.Events.Impostor;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Modules.ControlSystem;
 using TownOfUs.Networking;
 using TownOfUs.Options.Roles.Impostor;
 using TownOfUs.Patches.ControlSystem;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace TownOfUs.Roles.Impostor;
 
@@ -40,18 +45,15 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
     private const float PipBaseMarginXAspectFactor = 0.04f;
     private const float PipBaseWidthAspectFactor = 0.3f;
     private const float PipSnapDurationSeconds = 0.12f;
-    
+
     private LobbyNotificationMessage? controllerNotification;
 
     public DoomableType DoomHintType => DoomableType.Perception;
-    public string LocaleKey => "Parasite";
-    public string RoleName => TouLocale.Get($"TouRole{LocaleKey}");
-    public string RoleDescription => TouLocale.GetParsed($"TouRole{LocaleKey}IntroBlurb");
-    public string RoleLongDescription => TouLocale.GetParsed($"TouRole{LocaleKey}TabDescription");
+    public string IdPart => "Parasite";
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouRole{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     public Color RoleColor => TownOfUsColors.Impostor;
@@ -60,20 +62,24 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
 
     public CustomRoleConfiguration Configuration => new(this)
     {
+        IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Parasite, "TouMira.Role.Impostor.Parasite", 1.45f),
         UseVanillaKillButton = false,
+        IntroSound = TouAudio.ScreamIntro,
         OptionsScreenshot = TouBanners.ImpostorRoleBanner,
         Icon = TouRoleIcons.Parasite,
         CanUseVent = OptionGroupSingleton<ParasiteOptions>.Instance.CanVent
     };
 
     [HideFromIl2Cpp]
-    public List<CustomButtonWikiDescription> Abilities =>
+    public List<AdvancedWikiAbilityDescription> WikiAbilities =>
     [
-        new(TouLocale.GetParsed($"TouRole{LocaleKey}Overtake", "Overtake"),
-            TouLocale.GetParsed($"TouRole{LocaleKey}OvertakeWikiDescription"),
+        new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Overtake", "Overtake"),
+            MiraLocaleManager.Get("MiraApi.AbilityType.Interaction"),
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Overtake.WikiDescription"),
             TouImpAssets.OvertakeSprite),
-        new(TouLocale.GetParsed($"TouRole{LocaleKey}Decay", "Kill"),
-            TouLocale.GetParsed($"TouRole{LocaleKey}DecayWikiDescription"),
+        new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Decay", "Kill"),
+            MiraLocaleManager.Get("MiraApi.AbilityType.Indirect"),
+            MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Decay.WikiDescription"),
             TouAssets.KillSprite)
     ];
 
@@ -94,7 +100,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         ClearControlLocal();
         if (AdvancedMovementUtilities.MobileJoystickR && AdvancedMovementUtilities.MobileJoystickR.gameObject != null)
         {
-            AdvancedMovementUtilities.MobileJoystickR.gameObject.Destroy();
+            AdvancedMovementUtilities.MobileJoystickR.gameObject.DeepDestroy();
         }
     }
 
@@ -105,16 +111,9 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         var target = Controlled;
         if (Player.AmOwner && target != null)
         {
-            if (!OptionGroupSingleton<ParasiteOptions>.Instance.SaveVictimIfMeetingCalled && !target.HasDied())
-            {
-                PlayerControl.LocalPlayer.RpcSpecialMurder(
-                    target,
-                    teleportMurderer: false,
-                    showKillAnim: false,
-                    causeOfDeath: "Parasite");
-            }
 
-            RpcParasiteEndControl(PlayerControl.LocalPlayer, target);
+            RpcParasiteEndControl(PlayerControl.LocalPlayer, target, target.transform.position,
+                !OptionGroupSingleton<ParasiteOptions>.Instance.SaveVictimIfMeetingCalled && !target.HasDied());
         }
     }
 
@@ -129,16 +128,8 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             return;
         }
 
-        if (!OptionGroupSingleton<ParasiteOptions>.Instance.SaveVictimIfParasiteDies && !target.HasDied())
-        {
-            PlayerControl.LocalPlayer.RpcSpecialMurder(
-                target,
-                teleportMurderer: false,
-                showKillAnim: false,
-                causeOfDeath: "Parasite");
-        }
-
-        RpcParasiteEndControl(PlayerControl.LocalPlayer, target);
+        RpcParasiteEndControl(PlayerControl.LocalPlayer, target, target.transform.position,
+            !OptionGroupSingleton<ParasiteOptions>.Instance.SaveVictimIfParasiteDies && !target.HasDied());
     }
 
     public void FixedUpdate()
@@ -151,24 +142,21 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         var target = Controlled;
         if (target == null)
         {
-            if (AdvancedMovementUtilities.MobileJoystickR != null)
-            {
-                AdvancedMovementUtilities.MobileJoystickR.ToggleVisuals(false);
-            }
+            AdvancedMovementUtilities.MobileJoystickR?.ToggleVisuals(false);
             _killPendingFromTimer = false;
             return;
         }
 
         if (target.Data == null || target.HasDied() || target.Data.Disconnected)
         {
-            RpcParasiteEndControl(PlayerControl.LocalPlayer, target);
+            RpcParasiteEndControl(PlayerControl.LocalPlayer, target, target.transform.position, false);
             _killPendingFromTimer = false;
             return;
         }
 
         if (Player.HasDied() && OptionGroupSingleton<ParasiteOptions>.Instance.SaveVictimIfParasiteDies)
         {
-            RpcParasiteEndControl(PlayerControl.LocalPlayer, target);
+            RpcParasiteEndControl(PlayerControl.LocalPlayer, target, target.transform.position, false);
             _killPendingFromTimer = false;
             return;
         }
@@ -181,18 +169,10 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             !target.walkingToVent)
         {
             _killPendingFromTimer = false;
-            if (PlayerControl.LocalPlayer)
-            {
-                PlayerControl.LocalPlayer.RpcSpecialMurder(
-                    target,
-                    teleportMurderer: false,
-                    showKillAnim: false,
-                    causeOfDeath: "Parasite");
-            }
 
             if (PlayerControl.LocalPlayer)
             {
-                RpcParasiteEndControl(PlayerControl.LocalPlayer, target);
+                RpcParasiteEndControl(PlayerControl.LocalPlayer, target, target.transform.position, true);
             }
         }
     }
@@ -333,7 +313,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             return;
         }
 
-        var locSetting = LocalSettingsTabSingleton<TownOfUsLocalRoleSettings>.Instance.ParasitePiPLocation.Value;
+        var locSetting = LocalSettingsTabSingleton<TouLocalTabGameplay>.Instance.ParasitePiPLocation.Value;
         var sizeMultiplier = ParasitePiPUtilities.GetScaleMultiplier();
 
         ParasitePiPLocation location;
@@ -493,11 +473,12 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             return;
         }
 
-        var down = false;
-        var held = false;
-        var up = false;
         Vector2 screenPos;
 
+
+        bool down;
+        bool held;
+        bool up;
         if (Input.touchCount > 0)
         {
             var touch = Input.GetTouch(0);
@@ -557,27 +538,21 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
 
         if (target.HasDied())
         {
-            RpcParasiteEndControl(local, target);
+            RpcParasiteEndControl(local, target, target.transform.position, false);
             return;
         }
 
-        if (target.IsInTargetingAnimState() || 
-            target.inVent || 
-            target.inMovingPlat || 
-            target.onLadder || 
+        if (target.IsInTargetingAnimState() ||
+            target.inVent ||
+            target.inMovingPlat ||
+            target.onLadder ||
             target.walkingToVent)
         {
             _killPendingFromTimer = true;
             return;
         }
 
-        local.RpcSpecialMurder(
-            target,
-            teleportMurderer: false,
-            showKillAnim: false,
-            causeOfDeath: "Parasite");
-
-        RpcParasiteEndControl(local, target);
+        RpcParasiteEndControl(local, target, target.transform.position, true);
     }
 
     private void EnsureCamera()
@@ -589,11 +564,9 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
 
         MarkPiPSettingsDirty(resetManualThisSession: true);
 
-        parasiteCam = UnityEngine.Object.Instantiate(Camera.main);
-        parasiteCam.name = "TOU-ParasiteCam";
+        parasiteCam = new GameObject("TOU-ParasiteCam").AddComponent<Camera>();
+        parasiteCam.CopyFrom(Camera.main);
         parasiteCam.orthographicSize = 1.5f;
-        parasiteCam.transform.DestroyChildren();
-        parasiteCam.GetComponent<FollowerCamera>()?.Destroy();
         parasiteCam.nearClipPlane = -1;
         parasiteCam.depth = Camera.main.depth + 1;
         parasiteCam.gameObject.SetActive(true);
@@ -616,7 +589,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
     {
         if (parasiteCam?.gameObject != null)
         {
-            parasiteCam.Destroy();
+            parasiteCam.gameObject.Destroy();
             parasiteCam = null;
         }
 
@@ -637,7 +610,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         _pipSnapping = false;
         _pipManualMovedThisSession = false;
         _pipSettingsDirty = true;
-        
+
         DestroyCamera();
         ClearNotifications();
     }
@@ -661,11 +634,12 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
 
         if (controllerNotification == null)
         {
-            var controllerText = TouLocale.GetParsed("TouRoleParasiteControlNotif", $"You are controlling {Controlled.Data.PlayerName}!");
+            var controllerText = MiraLocaleManager.Get("TownOfUsMira.Role.ParasiteOvertakeNotifSelf");
             controllerNotification = Helpers.CreateAndShowNotification(
                 $"<b>{TownOfUsColors.Impostor.ToTextColor()}{controllerText.Replace("<player>", Controlled.Data.PlayerName)}</color></b>",
-                Color.white, new Vector3(0f, 2f, -20f), spr: TouRoleIcons.Parasite.LoadAsset());
-            controllerNotification?.AdjustNotification();
+                Color.white, new Vector3(0f, 2f, -20f), spr: TouRoleIcons.Parasite);
+            controllerNotification.AdjustNotification();
+            controllerNotification.alphaTimer = OptionGroupSingleton<PuppeteerOptions>.Instance.ControlDuration.Value;
         }
     }
 
@@ -673,7 +647,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
     {
         if (controllerNotification != null && controllerNotification.gameObject != null)
         {
-            controllerNotification.gameObject.Destroy();
+            controllerNotification.gameObject.DeepDestroy();
             controllerNotification = null;
         }
     }
@@ -693,18 +667,25 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             return;
         }
 
-        if (target == null || target.Data == null || target.HasDied())
+        if (target?.Data == null || target.HasDied())
         {
             return;
         }
 
-        if (target.IsInTargetingAnimState())
+        Coroutines.Start(role.CoFinishControl(target));
+    }
+
+    [HideFromIl2Cpp]
+    public IEnumerator CoFinishControl(PlayerControl target)
+    {
+        var parasite = Player;
+        while (target.IsInTargetingAnimState())
         {
-            return;
+            yield return null;
         }
 
-        role.Controlled = target;
-        role._overtakeKillLockoutUntil = Time.time + OptionGroupSingleton<ParasiteOptions>.Instance.OvertakeKillCooldown;
+        Controlled = target;
+        _overtakeKillLockoutUntil = Time.time + OptionGroupSingleton<ParasiteOptions>.Instance.OvertakeKillCooldown;
 
         ParasiteControlState.SetControl(target.PlayerId, parasite.PlayerId);
         if (!target.HasModifier<ParasiteInfectedModifier>())
@@ -716,6 +697,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         {
             target.MyPhysics.ExitAllVents();
         }
+        target.MyPhysics.ResetMoveState();
 
         if (target.AmOwner)
         {
@@ -743,17 +725,17 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
 
         if (parasite.AmOwner)
         {
-            role.EnsureCamera();
-            var btn = CustomButtonSingleton<TownOfUs.Buttons.Impostor.ParasiteOvertakeButton>.Instance;
-            btn.SetActive(true, role);
+            EnsureCamera();
+            var btn = CustomButtonSingleton<Buttons.Impostor.ParasiteOvertakeButton>.Instance;
+            btn.SetActive(true, this);
             btn.StartControlEffectIfEnabled();
-            role.CreateNotification();
+            CreateNotification();
             AdvancedMovementUtilities.ResizeMobileJoystick();
         }
     }
 
     [MethodRpc((uint)TownOfUsRpc.ParasiteEndControl)]
-    public static void RpcParasiteEndControl(PlayerControl parasite, PlayerControl target)
+    public static void RpcParasiteEndControl(PlayerControl parasite, PlayerControl target, Vector2 finalPos, bool toKillPlayer)
     {
         if (LobbyBehaviour.Instance)
         {
@@ -768,29 +750,22 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         if (target != null)
         {
             ParasiteControlState.ClearControl(target.PlayerId);
-            if (target.TryGetModifier<ParasiteInfectedModifier>(out var mod))
-            {
-                target.RemoveModifier(mod);
-            }
+            target.TryRemoveModifier<ParasiteInfectedModifier>();
 
             if (target.MyPhysics != null)
             {
-                if (target.MyPhysics.body != null)
-                {
-                    target.MyPhysics.body.velocity = Vector2.zero;
-                }
+                target.MyPhysics.body?.velocity = Vector2.zero;
                 target.MyPhysics.SetNormalizedVelocity(Vector2.zero);
+                target.MyPhysics.ResetMoveState();
             }
 
-            // SNAP CNT AND FLUSH: At control end, sync CNT to current position
-            var finalPos = (Vector2)target.transform.position;
             if (target.NetTransform != null)
             {
                 try
                 {
                     // Flush CNT backlog first
                     NetTransformBacklogUtils.FlushBacklog(target);
-                    
+
                     // Then snap to current authoritative position
                     if (target.AmOwner)
                     {
@@ -842,13 +817,23 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             {
                 parasite.walkingToVent = false;
 
-                var btn = CustomButtonSingleton<TownOfUs.Buttons.Impostor.ParasiteOvertakeButton>.Instance;
+                var btn = CustomButtonSingleton<Buttons.Impostor.ParasiteOvertakeButton>.Instance;
                 btn.SetActive(true, role);
                 btn.StopControlEffectAndApplyCooldown();
             }
         }
 
         role.ClearNotifications();
+        if (toKillPlayer && parasite != null && target != null)
+        {
+            new TouAbilityEvent(AbilityType.ParasiteKill, parasite, target).InvokeEvent();
+            if (target.AmOwner && !MeetingHud.Instance)
+            {
+                ParasiteEvents.NextKillFromParasite = true;
+            }
+            CustomTouMurderRpcs.Indirect(parasite, target, MeetingCheck.Ignore, true, true, true,
+                true, !MeetingHud.Instance, false, !MeetingHud.Instance, !MeetingHud.Instance, "Parasite");
+        }
     }
 
     [MethodRpc((uint)TownOfUsRpc.ParasiteTriggerInteraction)]
@@ -859,18 +844,18 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             MiscUtils.RunAnticheatWarning(parasite);
             return;
         }
-        if (parasite.Data.Role is not ParasiteRole role)
+        if (parasite.Data.Role is not ParasiteRole { Controlled: var infected })
         {
             Error("RpcParasiteTriggerInteraction - Invalid parasite");
             return;
         }
 
-        if (controlled == null || controlled.Data == null || controlled.HasDied())
+        if (controlled?.Data == null || controlled.HasDied())
         {
             return;
         }
 
-        if (role.Controlled != controlled || !ParasiteControlState.IsControlled(controlled.PlayerId, out _))
+        if (infected != controlled || !ParasiteControlState.IsControlled(controlled.PlayerId, out _))
         {
             return;
         }
@@ -898,8 +883,8 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
 
         // Use cached interactables from ControlledPlayerInteractionPatches if available, otherwise scan
         var cached = ControlledPlayerInteractionPatches.GetCachedInteractables();
-        var interactablesToCheck = cached != null && cached.Count > 0 
-            ? cached 
+        var interactablesToCheck = cached != null && cached.Count > 0
+            ? cached
             : GetInteractablesList();
 
         const float maxCheckDistance = 5f; // Most interactables have UsableDistance <= 3f
@@ -927,8 +912,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             }
 
             // Check if player can use this
-            bool canUse;
-            usable.CanUse(player.Data, out canUse, out _);
+            usable.CanUse(player.Data, out bool canUse, out _);
             if (!canUse)
             {
                 continue;
@@ -947,7 +931,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
     private static List<IUsable> GetInteractablesList()
     {
         var result = new List<IUsable>();
-        var allUsables = UnityEngine.Object.FindObjectsOfType<MonoBehaviour>();
+        var allUsables = FindObjectsOfType<MonoBehaviour>();
         foreach (var obj in allUsables)
         {
             if (obj.TryCast<IUsable>() is { } usable && usable.TryCast<Vent>() == null)
@@ -998,7 +982,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             if (player.AmOwner)
             {
                 player.NetTransform.Halt();
-                var minigame = Object.Instantiate(doorConsole.MinigamePrefab, Camera.main.transform);
+                var minigame = Instantiate(doorConsole.MinigamePrefab, Camera.main.transform);
                 minigame.transform.localPosition = new Vector3(0f, 0f, -50f);
 
                 try

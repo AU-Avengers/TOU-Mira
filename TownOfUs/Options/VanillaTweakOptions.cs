@@ -1,43 +1,98 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
+using UnityEngine;
 
 namespace TownOfUs.Options;
 
 public sealed class VanillaTweakOptions : AbstractOptionGroup
 {
-    public override string GroupName => "Vanilla Tweaks";
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.VanillaTweaks");
     public override uint GroupPriority => 1;
+    public override LoadableAsset<Sprite> Sprite => TouRoleIcons.Scientist;
 
-    /*[ModdedToggleOption("Hide Names Out Of Sight")]
-    public bool HideNamesOutOfSight { get; set; } = true;*/
+    public ModdedEnumOption<NameSight> HideNamesOutOfSight { get; set; } =
+        new("TouOptionPlayerNameHiding", NameSight.Basic,
+            [
+                "TouOptionPlayerNameHidingEnumBasic",
+                "TouOptionPlayerNameHidingEnumRoomBased",
+                "TouOptionPlayerNameHidingEnumHarsh",
+                "TouOptionPlayerNameHidingEnumAlways"
+            ]);
 
-    public ModdedToggleOption TickCooldownsInMinigame { get; set; } = new("Continue Cooldown In Tasks and Panels", true);
+    public ModdedEnumOption<ValidNameTweak> HidePlayerNamesValid { get; set; } =
+        new("TouOptionHidePlayerNamesValid", ValidNameTweak.JustPlayerNames,
+        [
+            "TouOptionHidePlayerNamesValidEnumJustPlayerNames",
+            "TouOptionHidePlayerNamesValidEnumToNonRevealed",
+            "TouOptionHidePlayerNamesValidEnumToNonEveryone"
+        ])
+        {
+            Visible = () =>
+                OptionGroupSingleton<VanillaTweakOptions>.Instance.HideNamesOutOfSight.Value is not NameSight.Basic
+        };
 
-    public ModdedToggleOption ParallelMedbay { get; set; } = new("Parallel Medbay Scans", true);
+    public ModdedToggleOption TickCooldownsInMinigame { get; set; } =
+        new("TouOptionTickCooldownsInMinigame", true);
 
-    public ModdedToggleOption MedscanWalk { get; set; } = new("Walk to Medscan", true);
+    public ModdedToggleOption ParallelMedbay { get; set; } =
+        new("TouOptionParallelMedbay", true);
 
-    public ModdedEnumOption SkipButtonDisable { get; set; } = new("Disable Meeting Skip Button", (int)SkipState.No,
-        typeof(SkipState), ["Never", "Emergency", "Always"]);
+    public ModdedToggleOption MedscanWalk { get; set; } =
+        new("TouOptionMedscanWalk", true);
+
+    public ModdedEnumOption<SkipState> SkipButtonDisable { get; set; } =
+        new("TouOptionSkipButtonDisable", SkipState.No,
+            [
+                "TouOptionSkipButtonDisableEnumNever",
+                "TouOptionSkipButtonDisableEnumEmergency",
+                "TouOptionSkipButtonDisableEnumAlways"
+            ]);
 
     public ModdedToggleOption HideVentAnimationNotInVision { get; set; } =
-        new("Hide Vent Animations Not In Vision", true);
+        new("TouOptionHideVentAnimationNotInVision", true);
 
-    public ModdedEnumOption ShowPetsMode { get; set; } = new("Pet Visibility", (int)PetVisiblity.AlwaysVisible,
-        typeof(PetVisiblity), ["Client Side", "When Alive", "Always Visible"]);
+    public ModdedEnumOption<PetVisiblity> ShowPetsMode { get; set; } =
+        new("TouOptionShowPetsMode", PetVisiblity.AlwaysVisible,
+            [
+                "TouOptionShowPetsModeEnumClientSide",
+                "TouOptionShowPetsModeEnumWhenAlive",
+                "TouOptionShowPetsModeEnumAlwaysVisible"
+            ]);
 
-    public ModdedEnumOption HidePetsOnBodyRemove { get; set; } = new("Pet Removed on Body Clean", (int)PetHidden.DuringRound,
-        typeof(PetHidden), ["Never", "During Round", "Always"])
-    {
-        Visible = () => (PetVisiblity)OptionGroupSingleton<VanillaTweakOptions>.Instance.ShowPetsMode.Value is not PetVisiblity.WhenAlive
-    };
+    public ModdedEnumOption<PetHidden> HidePetsOnBodyRemove { get; set; } =
+        new("TouOptionHidePetsOnBodyRemove", PetHidden.DuringRound,
+            [
+                "TouOptionHidePetsOnBodyRemoveEnumNever",
+                "TouOptionHidePetsOnBodyRemoveEnumDuringRound",
+                "TouOptionHidePetsOnBodyRemoveEnumAlways"
+            ])
+        {
+            Visible = () =>
+                OptionGroupSingleton<VanillaTweakOptions>.Instance.ShowPetsMode.Value
+                is not PetVisiblity.WhenAlive
+        };
 
-    public bool CanPauseCooldown => !TickCooldownsInMinigame.Value &&
-                                 (Minigame.Instance && Minigame.Instance is not IngameWikiMinigame);
+    public bool CanPauseCooldown => !TickCooldownsInMinigame &&
+                                   (Minigame.Instance &&
+                                    Minigame.Instance is not IngameWikiMinigame);
 
-    public PetHidden PetVisibilityUponDeath => ((PetVisiblity)ShowPetsMode.Value is PetVisiblity.WhenAlive)
-        ? PetHidden.Never
-        : (PetHidden)HidePetsOnBodyRemove.Value;
+    public PetHidden PetVisibilityUponDeath =>
+        (ShowPetsMode.Value is PetVisiblity.WhenAlive)
+            ? PetHidden.Never
+            : HidePetsOnBodyRemove;
+}
+public enum NameSight
+{
+    Basic,
+    RoomBased,
+    Harsh,
+    AlwaysHidden
+}
+public enum ValidNameTweak
+{
+    JustPlayerNames,
+    NonRevealed,
+    Everyone
 }
 
 public enum SkipState

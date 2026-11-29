@@ -7,9 +7,9 @@ using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Options.Roles.Crewmate;
 
-public sealed class VigilanteOptions : AbstractOptionGroup<VigilanteRole>, IWikiOptionsSummaryProvider
+public sealed class VigilanteOptions : AbstractRoleOptionGroup<VigilanteRole>, IWikiOptionsSummaryProvider
 {
-    public override string GroupName => TouLocale.Get("TouRoleVigilante", "Vigilante");
+    public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Vigilante", "Vigilante");
 
     [ModdedNumberOption("TouOptionVigilanteNumberOfGuesses", 1f, 15f)]
     public float VigilanteKills { get; set; } = 5f;
@@ -33,7 +33,7 @@ public sealed class VigilanteOptions : AbstractOptionGroup<VigilanteRole>, IWiki
 
     [ModdedNumberOption("TouOptionVigilanteSafeShotsAvailable", 0f, 3f, 1f, MiraNumberSuffixes.None, "0")]
     public float MultiShots { get; set; } = 3;
-    
+
     public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
         new HashSet<StringNames>
         {
@@ -45,28 +45,27 @@ public sealed class VigilanteOptions : AbstractOptionGroup<VigilanteRole>, IWiki
 
     public IEnumerable<string> GetWikiOptionSummaryLines()
     {
-        var title = TouLocale.GetParsed("TouOptionVigilanteGuessableNeutrals");
-        var nbValid = VigilanteGuessNeutralBenign.Value;
-        var neValid = VigilanteGuessNeutralEvil.Value;
-        var nkValid = VigilanteGuessNeutralKilling.Value;
-        var noValid = VigilanteGuessNeutralOutlier.Value;
+        var title = MiraLocaleManager.Get("TouOptionVigilanteGuessableNeutrals");
+        var nbValid = VigilanteGuessNeutralBenign;
+        var neValid = VigilanteGuessNeutralEvil;
+        var nkValid = VigilanteGuessNeutralKilling;
+        var noValid = VigilanteGuessNeutralOutlier;
 
         if (!nbValid && !neValid && !nkValid && !noValid)
         {
             var newArray = new []
-                { $"{title}: {TouLocale.GetParsed("TouOptionVigilanteGuessableNone")}" };
+                { $"{title}: {MiraLocaleManager.Get("TouOptionVigilanteGuessableNone")}" };
             return newArray;
         }
 
         var selected = new List<string>();
-        if (nbValid) selected.Add(TouLocale.GetParsed("TouOptionVigilanteGuessableBenign"));
-        if (neValid) selected.Add(TouLocale.GetParsed("TouOptionVigilanteGuessableEvil"));
-        if (nkValid) selected.Add(TouLocale.GetParsed("TouOptionVigilanteGuessableKilling"));
-        if (noValid) selected.Add(TouLocale.GetParsed("TouOptionVigilanteGuessableOutlier"));
+        if (nbValid) selected.Add(MiraLocaleManager.Get("TouOptionVigilanteGuessableBenign"));
+        if (neValid) selected.Add(MiraLocaleManager.Get("TouOptionVigilanteGuessableEvil"));
+        if (nkValid) selected.Add(MiraLocaleManager.Get("TouOptionVigilanteGuessableKilling"));
+        if (noValid) selected.Add(MiraLocaleManager.Get("TouOptionVigilanteGuessableOutlier"));
 
         var names = selected
-            .Distinct()
-            .ToList();
+            .Distinct();
 
         var newArray2 = new []
             { $"{title}: {string.Join(", ", names)}" };

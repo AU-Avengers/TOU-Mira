@@ -4,7 +4,6 @@ using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Modifiers.Types;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Game.Universal;
@@ -17,9 +16,13 @@ namespace TownOfUs.Modifiers.Game.Impostor;
 
 public sealed class DisperserModifier : TouGameModifier, IWikiDiscoverable, IButtonModifier
 {
-    public override string LocaleKey => "Disperser";
-    public override string ModifierName => TouLocale.Get($"TouModifier{LocaleKey}");
-    public override string IntroInfo => TouLocale.GetParsed($"TouModifier{LocaleKey}IntroBlurb");
+    public override ModifierUiConfiguration Configuration => new(
+        TownOfUsColors.Impostor,
+        TmpSpriteUtils.CreateSpriteAsset(TouModifierIcons.Disperser,
+            "TouMira.Modifier.Impostor.Disperser", 1.45f));
+    public override string IdPart => "Disperser";
+    public override string ModifierName => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}");
+    public override string IntroInfo => MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.IntroBlurb");
 
     public override LoadableAsset<Sprite>? ModifierIcon => TouModifierIcons.Disperser;
     public override ModifierFaction FactionType => ModifierFaction.ImpostorUtility;
@@ -27,12 +30,12 @@ public sealed class DisperserModifier : TouGameModifier, IWikiDiscoverable, IBut
 
     public override string GetDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}TabDescription");
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.TabDescription");
     }
 
     public string GetAdvancedDescription()
     {
-        return TouLocale.GetParsed($"TouModifier{LocaleKey}WikiDescription") + MiscUtils.AppendOptionsText(GetType());
+        return MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}.WikiDescription") + MiscUtils.AppendOptionsText(GetType());
     }
 
     [HideFromIl2Cpp]
@@ -40,23 +43,23 @@ public sealed class DisperserModifier : TouGameModifier, IWikiDiscoverable, IBut
     {
         get
         {
-            return new List<CustomButtonWikiDescription>
-            {
-                new(TouLocale.Get($"TouModifier{LocaleKey}Disperse"),
-                    TouLocale.GetParsed($"TouModifier{LocaleKey}DisperseWikiDescription"),
+            return
+            [
+                new(MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}Disperse"),
+                    MiraLocaleManager.Get($"TownOfUsMira.Modifier.{IdPart}Disperse.WikiDescription"),
                     TouAssets.DisperseSprite)
-            };
+            ];
         }
     }
 
     public override int GetAssignmentChance()
     {
-        return (int)OptionGroupSingleton<ImpostorModifierOptions>.Instance.DisperserChance;
+        return OptionGroupSingleton<ImpostorModifierOptions>.Instance.DisperserChance;
     }
 
     public override int GetAmountPerGame()
     {
-        return (int)OptionGroupSingleton<ImpostorModifierOptions>.Instance.DisperserAmount;
+        return OptionGroupSingleton<ImpostorModifierOptions>.Instance.DisperserAmount;
     }
 
     public override bool IsModifierValidOn(RoleBehaviour role)
@@ -72,9 +75,13 @@ public sealed class DisperserModifier : TouGameModifier, IWikiDiscoverable, IBut
 
         DispersePlayersToCoordinates(coordinates);
 
+        var notificationText = MiraLocaleManager.Get(
+            "TownOfUsMira.Modifier.DisperserNotif",
+            "Everyone has been dispersed to a vent!");
+
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{TownOfUsColors.ImpSoft.ToTextColor()}Everyone has been dispersed to a vent!</color></b>", Color.white,
-            new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Disperser.LoadAsset());
+            $"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{notificationText}</color></b>", Color.white,
+            new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Disperser);
 
         notif1.AdjustNotification();
     }
@@ -112,7 +119,7 @@ public sealed class DisperserModifier : TouGameModifier, IWikiDiscoverable, IBut
         {
             var player = MiscUtils.PlayerById(key)!;
             player.transform.position = value;
-            
+
             if (player.Data?.Role is ITransportTrigger triggerRole)
             {
                 triggerRole.OnTransport();
@@ -150,8 +157,7 @@ public sealed class DisperserModifier : TouGameModifier, IWikiDiscoverable, IBut
 
     public static Dictionary<byte, Vector2> GenerateDisperseCoordinates()
     {
-        var targets = PlayerControl.AllPlayerControls.ToArray()
-            .Where(player => !player.Data.IsDead && !player.Data.Disconnected).ToList();
+        var targets = PlayerControl.AllPlayerControls.Where(player => !player.Data.IsDead && !player.Data.Disconnected).ToList();
 
         // players with the ImmovableModifier can't be dispersed
         targets.RemoveAll(x => x.HasModifier<ImmovableModifier>());

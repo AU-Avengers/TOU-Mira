@@ -4,10 +4,10 @@ using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
 using PowerTools;
 using Reactor.Utilities;
-using Reactor.Utilities.Extensions;
-using TownOfUs.Events;
 using TownOfUs.Modifiers.Game.Universal;
+using TownOfUs.Modules;
 using TownOfUs.Modules.Anims;
+using TownOfUs.Modules.Components;
 using TownOfUs.Patches;
 using TownOfUs.Utilities.Appearances;
 using UnityEngine;
@@ -21,6 +21,7 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
     public override bool AutoStart => false;
     public bool VisualPriority => true;
     public override bool VisibleToOthers => false;
+    public override bool HaltsAllVisualChanges => true;
     public PlayerControl Target => target;
 
     public VisualAppearance GetVisualAppearance()
@@ -58,7 +59,7 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
     private IEnumerator CoSetBodyReportable()
     {
         var ogPos = Player.transform.position;
-        yield return new WaitForSeconds(0.01f);
+        yield return new WaitForSeconds(0.11f);
         if (!Target.HasDied() || MeetingHud.Instance || Player.HasDied())
         {
             Player.RemoveModifier(this);
@@ -73,11 +74,10 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
 
         if (body != null)
         {
-            DeathHandlerModifier.UpdateDeathHandlerImmediate(Target, TouLocale.Get("DiedToAmbusherAmbush"),
-                DeathEventHandlers.CurrentRound,
+            GameHistory.UpdatePlayerDeathData(Target, MiraLocaleManager.Get("DiedToAmbusherAmbush"), 0, HudManagerHelper.Instance.CurrentRound,
                 DeathHandlerOverride.SetTrue,
-                TouLocale.GetParsed("DiedByStringBasic").Replace("<player>", Player.Data.PlayerName),
-                lockInfo: DeathHandlerOverride.SetTrue);
+                MiraLocaleManager.Get("DiedByStringBasic").Replace("<player>", Player.Data.PlayerName),
+                lockInfo: DeathHandlerOverride.SetTrue, playerState: StoredPlayerState.Dead);
 
             var bodyPos = body.transform.position;
             if (!MeetingHud.Instance && Player.AmOwner)
@@ -98,14 +98,13 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
                 shield.SetVisible();
             }
 
-            if (Player.HasModifier<FirstDeadShield>())
-            {
-                Player.GetModifier<FirstDeadShield>()!.IsVisible = false;
-                Player.GetModifier<FirstDeadShield>()!.SetVisible();
-            }
+            var firstDead = Player.GetModifier<FirstDeadShield>();
+
+            firstDead?.IsVisible = false;
+            firstDead?.SetVisible();
 
             var bodySprite = body.transform.GetChild(1).gameObject;
-            var ambushAnim = AnimStore.SpawnFliplessAnimBody(Player, TouAssets.AmbushPrefab.LoadAsset());
+            var ambushAnim = AnimStore.SpawnFliplessAnimBody(Player, TouAssets.AmbushPrefab);
             ambushAnim.name = $"{Player.Data.PlayerName} Ambush Animation";
             ambushAnim.SetActive(false);
 
@@ -113,7 +112,7 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
 
             if (!Target.HasDied() || MeetingHud.Instance || Player.HasDied())
             {
-                ambushAnim.gameObject.Destroy();
+                ambushAnim.gameObject.DeepDestroy();
                 Player.Visible = true;
 
                 foreach (var shield in Player.GetModifiers<BaseShieldModifier>())
@@ -122,21 +121,16 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
                     shield.SetVisible();
                 }
 
-                if (Player.HasModifier<FirstDeadShield>())
+                firstDead?.IsVisible = true;
+                firstDead?.SetVisible();
+
+                if (Player.AmOwner)
                 {
-                    Player.GetModifier<FirstDeadShield>()!.IsVisible = true;
-                    Player.GetModifier<FirstDeadShield>()!.SetVisible();
+                    Player.moveable = true;
+                    Player.NetTransform.SetPaused(false);
                 }
 
-                if (!Player.AmOwner)
-                {
-                    Player.RemoveModifier(this);
-                    yield break;
-                }
-
-                Player.moveable = true;
-                Player.NetTransform.SetPaused(false);
-                Player.RemoveModifier(this);
+                RemoveSelf();
                 yield break;
             }
 
@@ -168,7 +162,7 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
 
             if (!Target.HasDied() || MeetingHud.Instance || Player.HasDied())
             {
-                ambushAnim.gameObject.Destroy();
+                ambushAnim.gameObject.DeepDestroy();
                 Player.Visible = true;
 
                 foreach (var shield in Player.GetModifiers<BaseShieldModifier>())
@@ -177,11 +171,8 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
                     shield.SetVisible();
                 }
 
-                if (Player.HasModifier<FirstDeadShield>())
-                {
-                    Player.GetModifier<FirstDeadShield>()!.IsVisible = true;
-                    Player.GetModifier<FirstDeadShield>()!.SetVisible();
-                }
+                firstDead?.IsVisible = true;
+                firstDead?.SetVisible();
 
                 if (!MeetingHud.Instance && !Player.HasDied())
                 {
@@ -189,19 +180,17 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
                     Player.NetTransform.SnapTo(ogPos);
                 }
 
-                if (!Player.AmOwner)
+                if (Player.AmOwner)
                 {
-                    Player.RemoveModifier(this);
-                    yield break;
+                    Player.moveable = true;
+                    Player.NetTransform.SetPaused(false);
                 }
 
-                Player.moveable = true;
-                Player.NetTransform.SetPaused(false);
-                Player.RemoveModifier(this);
+                RemoveSelf();
                 yield break;
             }
 
-            ambushAnim.gameObject.Destroy();
+            ambushAnim.gameObject.DeepDestroy();
 
             if (!MeetingHud.Instance && Target.HasDied())
             {
@@ -222,21 +211,16 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
                 shield.SetVisible();
             }
 
-            if (Player.HasModifier<FirstDeadShield>())
+            firstDead?.IsVisible = true;
+            firstDead?.SetVisible();
+
+            if (Player.AmOwner)
             {
-                Player.GetModifier<FirstDeadShield>()!.IsVisible = true;
-                Player.GetModifier<FirstDeadShield>()!.SetVisible();
+                Player.moveable = true;
+                Player.NetTransform.SetPaused(false);
             }
 
-            if (!Player.AmOwner)
-            {
-                Player.RemoveModifier(this);
-                yield break;
-            }
-
-            Player.moveable = true;
-            Player.NetTransform.SetPaused(false);
-            Player.RemoveModifier(this);
+            RemoveSelf();
         }
     }
 
@@ -257,7 +241,7 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
 
         if (ambushAnim != null)
         {
-            ambushAnim.gameObject.Destroy();
+            ambushAnim.gameObject.DeepDestroy();
 
             Player.Visible = true;
 
@@ -267,10 +251,10 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
                 shield.SetVisible();
             }
 
-            if (Player.HasModifier<FirstDeadShield>())
+            if (Player.TryGetModifier<FirstDeadShield>(out var firstDead))
             {
-                Player.GetModifier<FirstDeadShield>()!.IsVisible = true;
-                Player.GetModifier<FirstDeadShield>()!.SetVisible();
+                firstDead.IsVisible = true;
+                firstDead.SetVisible();
             }
         }
 

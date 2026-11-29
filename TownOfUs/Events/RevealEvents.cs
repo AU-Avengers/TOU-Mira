@@ -5,6 +5,7 @@ using TownOfUs.Modifiers;
 
 namespace TownOfUs.Events;
 
+[RegisterEventContainer]
 public static class RevealEvents
 {
     [RegisterEvent]
@@ -22,7 +23,7 @@ public static class RevealEvents
             switch (mod.ChangeRoleResult)
             {
                 case ChangeRoleResult.RemoveModifier:
-                    mod.ModifierComponent?.RemoveModifier(mod);
+                    mod.RemoveSelf();
                     break;
                 case ChangeRoleResult.UpdateInfo:
                     mod.ShownRole = @event.NewRole;

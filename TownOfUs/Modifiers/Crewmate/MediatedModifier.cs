@@ -1,14 +1,14 @@
 ﻿using MiraAPI.Events;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
+using MiraAPI.Modifiers;
 using MiraAPI.Modifiers.Types;
+using MiraAPI.Utilities;
 using Reactor.Utilities;
-using Reactor.Utilities.Extensions;
 using TownOfUs.Buttons.Crewmate;
 using TownOfUs.Events.TouEvents;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Roles.Crewmate;
-using TownOfUs.Utilities.Appearances;
 
 namespace TownOfUs.Modifiers.Crewmate;
 
@@ -25,7 +25,7 @@ public sealed class MediatedModifier(byte mediumId) : TimedModifier
 
     public override void OnMeetingStart()
     {
-        ModifierComponent?.RemoveModifier(this);
+        RemoveSelf();
     }
 
     public override void OnActivate()
@@ -35,16 +35,16 @@ public sealed class MediatedModifier(byte mediumId) : TimedModifier
 
         if (_mediumPlayer == null || _medium == null || !Player.Data.IsDead || _medium.Spirit == null)
         {
-            ModifierComponent?.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 
         var touAbilityEvent = new TouAbilityEvent(AbilityType.MediumMediate, _mediumPlayer, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
+        touAbilityEvent.InvokeEvent();
 
         _medium.MediatedPlayers.Add(this);
 
-        switch ((MediumVisibility)OptionGroupSingleton<MediumOptions>.Instance.ArrowVisibility.Value)
+        switch (OptionGroupSingleton<MediumOptions>.Instance.ArrowVisibility.Value)
         {
             case MediumVisibility.Both:
                 var ownerTransform = Player.AmOwner ? _medium.Spirit.transform : Player.transform;
@@ -61,11 +61,11 @@ public sealed class MediatedModifier(byte mediumId) : TimedModifier
         }
 
         var hidden =
-            (AppearanceVisibility)OptionGroupSingleton<MediumOptions>.Instance.PlayerVisibility.Value is
+            OptionGroupSingleton<MediumOptions>.Instance.PlayerVisibility.Value is
             AppearanceVisibility.None or AppearanceVisibility.Living;
         if (_mediumPlayer.AmOwner && hidden)
         {
-            Player.SetCamouflage();
+            Player.AddModifier<MediumHiddenModifier>();
         }
 
         Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.Medium, alpha: 0.5f));
@@ -78,10 +78,7 @@ public sealed class MediatedModifier(byte mediumId) : TimedModifier
             return;
         }
 
-        if (_medium != null)
-        {
-            _medium.MediatedPlayers.Remove(this);
-        }
+        _medium?.MediatedPlayers.Remove(this);
 
         if (_mediumPlayer.AmOwner)
         {
@@ -89,26 +86,23 @@ public sealed class MediatedModifier(byte mediumId) : TimedModifier
             CustomButtonSingleton<MediumMediateButton>.Instance.ResetCooldownAndOrEffect();
 
             var hidden =
-                (AppearanceVisibility)OptionGroupSingleton<MediumOptions>.Instance.PlayerVisibility.Value is
+                OptionGroupSingleton<MediumOptions>.Instance.PlayerVisibility.Value is
                 AppearanceVisibility.None or AppearanceVisibility.Living;
 
             if (hidden)
             {
-                Player.SetCamouflage(false);
+                Player.RemoveModifier<MediumHiddenModifier>();
             }
         }
 
-        if (_arrow != null)
-        {
-            _arrow.gameObject.Destroy();
-        }
+        _arrow?.gameObject.DeepDestroy();
     }
 
     public override void FixedUpdate()
     {
         if (!Player.Data.IsDead)
         {
-            ModifierComponent?.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 

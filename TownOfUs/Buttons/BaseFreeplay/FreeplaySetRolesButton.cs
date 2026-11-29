@@ -1,5 +1,4 @@
 ﻿using MiraAPI.Hud;
-using MiraAPI.Utilities.Assets;
 using Reactor.Networking.Rpc;
 using TownOfUs.Networking;
 using TownOfUs.Modules;
@@ -9,9 +8,9 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons.BaseFreeplay;
 
-public sealed class FreeplaySetRolesButton : TownOfUsButton
+public sealed class FreeplaySetRolesButton : TownOfUsButton, IAurialBypassButton
 {
-    public override string Name => TouLocale.GetParsed("FreeplaySetRoleButton", "Set Roles");
+    public override string Name => MiraLocaleManager.Get("FreeplaySetRoleButton", "Set Roles");
     public override Color TextOutlineColor => new Color32(231, 89, 105, 255);
     public override float Cooldown => 0.001f;
     public override float InitialCooldown => 0.001f;
@@ -49,9 +48,9 @@ public sealed class FreeplaySetRolesButton : TownOfUsButton
         }
 
         var player1Menu = CustomPlayerMenu.Create();
-        player1Menu.transform.FindChild("PhoneUI").GetChild(0).GetComponent<SpriteRenderer>().material =
+        player1Menu.PhoneUI.GetChild(0).GetComponent<SpriteRenderer>().material =
             PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
-        player1Menu.transform.FindChild("PhoneUI").GetChild(1).GetComponent<SpriteRenderer>().material =
+        player1Menu.PhoneUI.GetChild(1).GetComponent<SpriteRenderer>().material =
             PlayerControl.LocalPlayer.cosmetics.currentBodySprite.BodySprite.material;
 
         player1Menu.Begin(

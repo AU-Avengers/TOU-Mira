@@ -4,8 +4,10 @@ using UnityEngine;
 
 namespace TownOfUs.Patches.Misc;
 
-// Simplified version of the code from https://github.com/D1GQ/BetterAmongUs/blob/main/src/Patches/Client/SplashIntroPatch.cs
-// This just removes the jarry intro and replaces the Play Every Ware logo rather than replace the Innersloth logo.
+/// <remarks>
+/// Simplified version of the code from <see href="https://github.com/D1GQ/BetterAmongUs/blob/main/src/Patches/Client/SplashIntroPatch.cs"/>
+/// This just removes the jarry intro and replaces the Play Every Ware logo rather than replace the Innersloth logo.
+/// </remarks>
 [HarmonyPatch]
 internal static class SplashIntroPatch
 {
@@ -68,7 +70,7 @@ internal static class SplashIntroPatch
         PewLogo = instance.logoAnimFinish.transform.Find("LogoRoot/PEWLogo").gameObject;
         PewLogo.GetComponent<ConditionalHide>().Destroy();
         PewLogo.active = true;
-        PewLogo.GetComponent<SpriteRenderer>().sprite = TouAssets.AuAvengersLogo.LoadAsset();
+        PewLogo.GetComponent<SpriteRenderer>().sprite = TouAssets.AuAvengersLogo;
         SlothLogo.transform.localPosition -= new Vector3(4f, 0f, 0f);
         PewLogo.transform.localPosition -= new Vector3(0.5f, 0f, 0f);
 

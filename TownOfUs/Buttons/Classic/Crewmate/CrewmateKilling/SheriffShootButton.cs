@@ -4,9 +4,7 @@ using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Networking;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities;
-using TownOfUs.Events;
 using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Game;
 using TownOfUs.Options.Modifiers.Alliance;
@@ -17,24 +15,23 @@ using UnityEngine;
 
 namespace TownOfUs.Buttons.Crewmate;
 
-public sealed class SheriffShootButton : TownOfUsKillRoleButton<SheriffRole, PlayerControl>, IKillButton
+public sealed class SheriffShootButton : TownOfUsKillRoleButton<SheriffRole, PlayerControl>, IKillButton, ILegacyCapable
 {
-    public override string Name => TouLocale.GetParsed("TouRoleSheriffShoot", "Shoot");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.SheriffShoot", "Shoot");
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Sheriff;
     public override float Cooldown => Math.Clamp(OptionGroupSingleton<SheriffOptions>.Instance.KillCooldown + MapCooldown, 5f, 120f);
-    public override LoadableAsset<Sprite> Sprite => TouCrewAssets.SheriffShootSprite;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyVanillaAssets.KillSprite : TouCrewAssets.SheriffShootSprite;
 
     public override bool ZeroIsInfinite { get; set; } = true;
 
-    public static bool Usable =>
-        OptionGroupSingleton<SheriffOptions>.Instance.FirstRoundUse || TutorialManager.InstanceExists || DeathEventHandlers.CurrentRound > 1;
+    public override bool UsableFirstRound => OptionGroupSingleton<SheriffOptions>.Instance.FirstRoundUse;
 
     public bool FailedShot { get; set; }
 
     public override bool CanUse()
     {
-        return base.CanUse() && Usable && !FailedShot;
+        return base.CanUse() && !FailedShot;
     }
 
     private void Misfire()
@@ -60,8 +57,8 @@ public sealed class SheriffShootButton : TownOfUsKillRoleButton<SheriffRole, Pla
 
         FailedShot = true;
 
-        var notif1 = Helpers.CreateAndShowNotification($"<b>{TouLocale.GetParsed("TouRoleSheriffMisfireFeedback")}</b>",
-            Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Sheriff.LoadAsset());
+        var notif1 = Helpers.CreateAndShowNotification($"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.SheriffMisfireFeedback")}</b>",
+            Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Sheriff);
 
         notif1.AdjustNotification();
 
@@ -103,77 +100,21 @@ public sealed class SheriffShootButton : TownOfUsKillRoleButton<SheriffRole, Pla
         var alignment = Target.Data.Role.GetRoleAlignment();
         var options = OptionGroupSingleton<SheriffOptions>.Instance;
 
-        if (!(PlayerControl.LocalPlayer.TryGetModifier<AllianceGameModifier>(out var allyMod) &&
-              !allyMod.GetsPunished) &&
-            !(Target.TryGetModifier<AllianceGameModifier>(out var allyMod2) && !allyMod2.GetsPunished))
+        if (!(PlayerControl.LocalPlayer.HasModifier<AllianceGameModifier>(allyMod => !allyMod.GetsPunished)) &&
+            !(Target.HasModifier<AllianceGameModifier>(allyMod2 => !allyMod2.GetsPunished)))
         {
             switch (alignment)
             {
-                case RoleAlignment.CrewmateInvestigative:
-                case RoleAlignment.CrewmateKilling:
-                case RoleAlignment.CrewmateProtective:
-                case RoleAlignment.CrewmatePower:
-                case RoleAlignment.CrewmateSupport:
-                    Misfire();
+                case RoleAlignment.NeutralOutlier when options.ShootNeutralOutlier:
+                case RoleAlignment.NeutralKilling when options.ShootNeutralKiller:
+                case RoleAlignment.NeutralEvil when options.ShootNeutralEvil:
+                case RoleAlignment.NeutralBenign when options.ShootNeutralBenign:
+                case var _ when Target.IsImpostor():
+                    PlayerControl.LocalPlayer.RpcCustomMurder(Target, MeetingCheck.OutsideMeeting);
                     break;
 
-                case RoleAlignment.NeutralOutlier:
-                    if (!options.ShootNeutralOutlier.Value)
-                    {
-                        Misfire();
-                    }
-                    else
-                    {
-                        PlayerControl.LocalPlayer.RpcCustomMurder(Target, MeetingCheck.OutsideMeeting);
-                    }
-
-                    break;
-
-                case RoleAlignment.NeutralKilling:
-                    if (!options.ShootNeutralKiller.Value)
-                    {
-                        Misfire();
-                    }
-                    else
-                    {
-                        PlayerControl.LocalPlayer.RpcCustomMurder(Target, MeetingCheck.OutsideMeeting);
-                    }
-
-                    break;
-
-                case RoleAlignment.NeutralEvil:
-                    if (!options.ShootNeutralEvil.Value)
-                    {
-                        Misfire();
-                    }
-                    else
-                    {
-                        PlayerControl.LocalPlayer.RpcCustomMurder(Target, MeetingCheck.OutsideMeeting);
-                    }
-
-                    break;
-
-                case RoleAlignment.NeutralBenign:
-                    if (!options.ShootNeutralBenign.Value)
-                    {
-                        Misfire();
-                    }
-                    else
-                    {
-                        PlayerControl.LocalPlayer.RpcCustomMurder(Target, MeetingCheck.OutsideMeeting);
-                    }
-
-                    break;
                 default:
-                    if (Target.IsImpostor() || Target.IsNeutral())
-                    {
-                        PlayerControl.LocalPlayer.RpcCustomMurder(Target, MeetingCheck.OutsideMeeting);
-                    }
-                    else
-                    {
-                        Misfire();
-                    }
-
+                    Misfire();
                     break;
             }
         }

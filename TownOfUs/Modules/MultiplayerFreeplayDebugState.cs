@@ -14,7 +14,7 @@ public static class MultiplayerFreeplayDebugState
 {
     private sealed record BaselineSnapshot(ushort RoleType, List<Type> ModifierTypes, bool WasDead, Vector2 Position);
 
-    private static readonly Dictionary<byte, BaselineSnapshot> Baseline = new();
+    private static readonly Dictionary<byte, BaselineSnapshot> Baseline = [];
     private static bool _captured;
 
     public static void CaptureBaselineIfNeeded()
@@ -78,7 +78,7 @@ public static class MultiplayerFreeplayDebugState
             {
                 foreach (var mod in player.GetModifiers<BaseModifier>().ToList())
                 {
-                    modComp.RemoveModifier(mod);
+                    mod.RemoveSelf();
                 }
             }
 
@@ -98,15 +98,12 @@ public static class MultiplayerFreeplayDebugState
                         continue;
                     }
 
-                    if (player.GetModifiers<BaseModifier>().Any(x => x.GetType() == modType))
+                    if (player.HasModifier<BaseModifier>(x => x.GetType() == modType))
                     {
                         continue;
                     }
 
-                    if (Activator.CreateInstance(modType) is BaseModifier instance)
-                    {
-                        modComp.AddModifier(instance);
-                    }
+                    modComp.AddModifier(modType);
                 }
             }
 

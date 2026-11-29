@@ -4,10 +4,11 @@ using TownOfUs.Modules;
 
 namespace TownOfUs.Events.Misc;
 
+[RegisterEventContainer]
 public static class FreeplayDebugEvents
 {
     [RegisterEvent]
-    public static void RoundStartEventHandler(RoundStartEvent @event)
+    public static void RoundStartEventHandler(RoundStartEvent _)
     {
         if (!TutorialManager.InstanceExists)
         {

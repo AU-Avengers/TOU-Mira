@@ -33,17 +33,17 @@ public sealed class ClericCleanseModifier(PlayerControl cleric) : BaseModifier
     public override void OnActivate()
     {
         base.OnActivate();
-        var touAbilityEvent = new TouAbilityEvent(AbilityType.ClericCleanse, Cleric, Player);
-        MiraEventManager.InvokeEvent(touAbilityEvent);
-
         Effects = FindNegativeEffects(Player);
+
+        var touAbilityEvent = new TouAbilityEvent(AbilityType.ClericCleanse, Effects.Count.ToString(TownOfUsPlugin.Culture), Cleric, Player);
+        touAbilityEvent.InvokeEvent();
 
         // Error($"ClericCleanseModifier.OnActivate");
     }
 
     public override void OnDeath(DeathReason reason)
     {
-        ModifierComponent?.RemoveModifier(this);
+        RemoveSelf();
     }
 
     public override void OnMeetingStart()
@@ -51,7 +51,9 @@ public sealed class ClericCleanseModifier(PlayerControl cleric) : BaseModifier
         // Error($"ClericCleanseModifier.OnMeetingStart");
         if (Cleric.AmOwner)
         {
-            var text = new StringBuilder($"Cleansed effects on {Player.Data.PlayerName}:");
+            var text = new StringBuilder(
+            MiraLocaleManager.Get("TownOfUsMira.Modifier.ClericCleanseEffectsFound")
+                .Replace("<player>", Player.Data.PlayerName));
 
             foreach (var effect in Effects)
             {
@@ -62,20 +64,23 @@ public sealed class ClericCleanseModifier(PlayerControl cleric) : BaseModifier
 
             if (Effects.Count == 0)
             {
-                text = new StringBuilder($"No negative effects were found on {Player.Data.PlayerName}.");
+                text = new StringBuilder(
+                    MiraLocaleManager.Get("TownOfUsMira.Modifier.ClericCleanseNoEffects")
+                        .Replace("<player>", Player.Data.PlayerName));
             }
 
-            var title = $"<color=#{TownOfUsColors.Cleric.ToHtmlStringRGBA()}>Cleric Feedback</color>";
+            var title =
+            $"<color=#{TownOfUsColors.Cleric.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Modifier.ClericCleanseFeedbackTitle")}</color>";
+
             MiscUtils.AddFakeChat(PlayerControl.LocalPlayer.Data, title, text.ToString(), false, true);
         }
     }
-
     public override void FixedUpdate()
     {
         base.FixedUpdate();
         if (Cleric == null)
         {
-            ModifierComponent?.RemoveModifier(this);
+            RemoveSelf();
             return;
         }
 
@@ -101,7 +106,7 @@ public sealed class ClericCleanseModifier(PlayerControl cleric) : BaseModifier
 
         if (Effects.Contains(EffectType.Infect))
         {
-            Player.GetModifiers<PlaguebearerInfectedModifier>().Do(x => Player.RemoveModifier(x));
+            Player.GetModifiers<PlaguebearerInfectedModifier>().Do(Player.RemoveModifier);
         }
 
         if (Effects.Contains(EffectType.Blackmail))

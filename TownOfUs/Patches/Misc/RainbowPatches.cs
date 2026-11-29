@@ -1,44 +1,30 @@
-using AmongUs.Data;
-using HarmonyLib;
-using TownOfUs.Modules.RainbowMod;
-using UnityEngine;
-using Object = Il2CppSystem.Object;
-
-namespace TownOfUs.RainbowMod;
+/*namespace TownOfUs.RainbowMod;
 
 [HarmonyPatch(typeof(PlayerMaterial), nameof(PlayerMaterial.SetColors), typeof(int), typeof(Renderer))]
 public static class SetPlayerMaterialPatch
 {
     public static bool Prefix([HarmonyArgument(0)] int colorId, [HarmonyArgument(1)] Renderer rend)
     {
-        var r = rend.gameObject.GetComponent<RainbowBehaviour>();
-        if (r == null)
-        {
-            r = rend.gameObject.AddComponent<RainbowBehaviour>();
-        }
-
+        var r = rend.gameObject.GetComponent<RainbowBehaviour>()
+             ?? rend.gameObject.AddComponent<RainbowBehaviour>();
         r.AddRend(rend, colorId);
         return !RainbowUtils.IsRainbow(colorId);
     }
-}
+}*/
 
-[HarmonyPatch(typeof(PlayerMaterial), nameof(PlayerMaterial.SetColors), typeof(Color), typeof(Renderer))]
+/*[HarmonyPatch(typeof(PlayerMaterial), nameof(PlayerMaterial.SetColors), typeof(Color), typeof(Renderer))]
 public static class SetPlayerMaterialPatch2
 {
     public static bool Prefix([HarmonyArgument(1)] Renderer rend)
     {
-        var r = rend.gameObject.GetComponent<RainbowBehaviour>();
-        if (r == null)
-        {
-            r = rend.gameObject.AddComponent<RainbowBehaviour>();
-        }
-
+        var r = rend.gameObject.GetComponent<RainbowBehaviour>()
+             ?? rend.gameObject.AddComponent<RainbowBehaviour>();
         r.AddRend(rend, 0);
         return true;
     }
-}
+}*/
 
-[HarmonyPatch(typeof(PlayerTab))]
+/*[HarmonyPatch(typeof(PlayerTab))]
 public static class PlayerTabPatch
 {
     [HarmonyPatch(nameof(PlayerTab.Update))]
@@ -54,9 +40,9 @@ public static class PlayerTabPatch
             }
         }
     }
-}
+}*/
 
-[HarmonyPatch(typeof(ChatNotification), nameof(ChatNotification.Update))]
+/*[HarmonyPatch(typeof(ChatNotification), nameof(ChatNotification.Update))]
 public static class ChatNotifRainbowPatch
 {
     public static void Prefix(ChatNotification __instance)
@@ -76,9 +62,9 @@ public static class ChatNotifRainbowPatch
             __instance.playerNameText.text = "<color=#" + str + ">" + __instance.playerNameText.text.WithoutRichText();
         }
     }
-}
+}*/
 
-[HarmonyPatch(typeof(HostInfoPanel), nameof(HostInfoPanel.Update))]
+/*[HarmonyPatch(typeof(HostInfoPanel), nameof(HostInfoPanel.Update))]
 public static class RainbowLobbyInfoPanePatch
 {
     public static void Postfix(HostInfoPanel __instance)
@@ -88,8 +74,7 @@ public static class RainbowLobbyInfoPanePatch
             NetworkedPlayerInfo host = GameData.Instance.GetHost();
             string text = ColorUtility.ToHtmlStringRGB(RainbowUtils.SetBasicRainbow());
             __instance.hostLabel.text =
-                TranslationController.Instance.GetString(StringNames.HostNounLabel,
-                    Array.Empty<Object>());
+                TranslationController.Instance.GetString(StringNames.HostNounLabel);
             if (__instance.ShouldBoldenHostLabel(DataManager.Settings.Language.CurrentLanguage))
             {
                 __instance.hostLabel.text = __instance.hostLabel.text.Insert(0, "<b>");
@@ -103,7 +88,7 @@ public static class RainbowLobbyInfoPanePatch
                                                  : $"<color=#{text}>{host.PlayerName}</color>")
                                              + "  <size=90%><b><font=\"Barlow-BoldItalic SDF\" material=\"Barlow-BoldItalic SDF Outline\">" +
                                              TranslationController.Instance.GetString(
-                                                 StringNames.HostYouLabel, Array.Empty<Object>());
+                                                 StringNames.HostYouLabel);
             }
             else
             {
@@ -113,4 +98,4 @@ public static class RainbowLobbyInfoPanePatch
             }
         }
     }
-}
+}*/

@@ -3,8 +3,7 @@ using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
-using TownOfUs.Events;
+
 using TownOfUs.Modifiers.Game.Universal;
 using TownOfUs.Options.Modifiers.Universal;
 using UnityEngine;
@@ -12,19 +11,18 @@ using Object = UnityEngine.Object;
 
 namespace TownOfUs.Buttons.Modifiers;
 
-public sealed class SatelliteButton : TownOfUsButton
+public sealed class SatelliteButton : TownOfUsButton, ILegacyCapable
 {
-    public override string Name => TouLocale.GetParsed("TouModifierSatelliteBroadcast", "Broadcast");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Modifier.SatelliteBroadcast", "Broadcast");
     public override BaseKeybind Keybind => Keybinds.ModifierAction;
     public override Color TextOutlineColor => TownOfUsColors.Satellite;
     public override float Cooldown => Math.Clamp(OptionGroupSingleton<SatelliteOptions>.Instance.Cooldown + MapCooldown, 5f, 120f);
     public override int MaxUses => (int)OptionGroupSingleton<SatelliteOptions>.Instance.MaxNumCast;
     public override ButtonLocation Location => ButtonLocation.BottomLeft;
-    public override LoadableAsset<Sprite> Sprite => TouAssets.BroadcastSprite;
+    public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyAssets.BroadcastSprite : TouAssets.BroadcastSprite;
     public bool CanStillUse = true;
 
-    public static bool Usable => OptionGroupSingleton<SatelliteOptions>.Instance.FirstRoundUse ||
-                          TutorialManager.InstanceExists || DeathEventHandlers.CurrentRound > 1;
+    public override bool UsableFirstRound => OptionGroupSingleton<SatelliteOptions>.Instance.FirstRoundUse;
 
     public override bool Enabled(RoleBehaviour? role)
     {
@@ -35,14 +33,14 @@ public sealed class SatelliteButton : TownOfUsButton
 
     public override bool CanUse()
     {
-        return base.CanUse() && Usable && CanStillUse;
+        return base.CanUse() && CanStillUse;
     }
 
     public override void CreateButton(Transform parent)
     {
         base.CreateButton(parent);
 
-        Button!.usesRemainingSprite.sprite = TouAssets.AbilityCounterBodySprite.LoadAsset();
+        Button!.usesRemainingSprite.sprite = LegacyAssets.IsLegacy ? TouAssets.BlankSprite : TouAssets.AbilityCounterBodySprite;
     }
 
     protected override void OnClick()
@@ -50,17 +48,17 @@ public sealed class SatelliteButton : TownOfUsButton
         var deadBodies = Object.FindObjectsOfType<DeadBody>().ToList();
 
         deadBodies.Do(x => PlayerControl.LocalPlayer.AddModifier<SatelliteArrowModifier>(x, Color.white));
-        var text = TouLocale.Get("TouModifierSatelliteFailedNotif");
+        var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.SatelliteFailedNotif");
         if (deadBodies.Count == 1)
         {
-            text = TouLocale.Get("TouModifierSatelliteSingleNotif");
+            text = MiraLocaleManager.Get("TownOfUsMira.Modifier.SatelliteSingleNotif");
         }
         else if (deadBodies.Count > 1)
         {
-            text = TouLocale.GetParsed("TouModifierSatellitePluralNotif").Replace("<count>", deadBodies.Count.ToString(TownOfUsPlugin.Culture));
+            text = MiraLocaleManager.Get("TownOfUsMira.Modifier.SatellitePluralNotif").Replace("<count>", deadBodies.Count.ToString(TownOfUsPlugin.Culture));
         }
         var notif1 = Helpers.CreateAndShowNotification($"<b>{text}</b>", Color.white,
-            new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Satellite.LoadAsset());
+            new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Satellite);
         notif1.AdjustNotification();
 
         if (OptionGroupSingleton<SatelliteOptions>.Instance.OneUsePerRound)

@@ -20,7 +20,7 @@ public static class ControlledPlayerInteractionPatches
 
     private static void RefreshInteractablesCache()
     {
-        _cachedInteractables = new List<IUsable>();
+        _cachedInteractables = [];
         var allUsables = UnityObject.FindObjectsOfType<MonoBehaviour>();
         foreach (var obj in allUsables)
         {
@@ -31,6 +31,29 @@ public static class ControlledPlayerInteractionPatches
         }
         _lastCacheRefresh = Time.time;
     }
+
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
+    [HarmonyPostfix]
+    public static void PetButtonUpdatePostfix(PlayerControl __instance)
+    {
+        if (LobbyBehaviour.Instance)
+        {
+            return;
+        }
+
+        var instance = HudManager.Instance;
+        if (__instance.Data?.Role is PuppeteerRole { Controlled: { } puppet } &&
+            !puppet.HasDied() &&
+            PuppeteerControlState.IsControlled(puppet.PlayerId, out _) ||
+            __instance.Data?.Role is ParasiteRole { Controlled: { } infected } &&
+            !infected.HasDied() &&
+            ParasiteControlState.IsControlled(infected.PlayerId, out _))
+        {
+            instance.UseButton.ToggleVisible(true);
+            instance.PetButton.ToggleVisible(false);
+        }
+    }
+
     /// <summary>
     /// Allow UseButton to work for puppeteer/parasite when controlling someone
     /// </summary>
@@ -44,33 +67,27 @@ public static class ControlledPlayerInteractionPatches
             return true;
         }
 
-        if (localPlayer.Data?.Role is PuppeteerRole puppeteerRole && puppeteerRole.Controlled != null)
+        if (localPlayer.Data?.Role is PuppeteerRole { Controlled: { } puppet } &&
+            !puppet.HasDied() &&
+            PuppeteerControlState.IsControlled(puppet.PlayerId, out _))
         {
-            var controlled = puppeteerRole.Controlled;
-            if (controlled != null && !controlled.HasDied() && 
-                PuppeteerControlState.IsControlled(controlled.PlayerId, out _))
+            var (interactable, interactablePos) = FindClosestInteractable(puppet);
+            if (interactable != null)
             {
-                var (interactable, interactablePos) = FindClosestInteractable(controlled);
-                if (interactable != null)
-                {
-                    PuppeteerRole.RpcPuppeteerTriggerInteraction(PlayerControl.LocalPlayer, controlled, interactablePos);
-                    return false;
-                }
+                PuppeteerRole.RpcPuppeteerTriggerInteraction(PlayerControl.LocalPlayer, puppet, interactablePos);
+                return false;
             }
         }
 
-        if (localPlayer.Data?.Role is ParasiteRole parasiteRole && parasiteRole.Controlled != null)
+        if (localPlayer.Data?.Role is ParasiteRole { Controlled: { } infected } &&
+            !infected.HasDied() &&
+            ParasiteControlState.IsControlled(infected.PlayerId, out _))
         {
-            var controlled = parasiteRole.Controlled;
-            if (controlled != null && !controlled.HasDied() && 
-                ParasiteControlState.IsControlled(controlled.PlayerId, out _))
+            var (interactable, interactablePos) = FindClosestInteractable(infected);
+            if (interactable != null)
             {
-                var (interactable, interactablePos) = FindClosestInteractable(controlled);
-                if (interactable != null)
-                {
-                    ParasiteRole.RpcParasiteTriggerInteraction(PlayerControl.LocalPlayer, controlled, interactablePos);
-                    return false;
-                }
+                ParasiteRole.RpcParasiteTriggerInteraction(PlayerControl.LocalPlayer, infected, interactablePos);
+                return false;
             }
         }
 
@@ -104,12 +121,8 @@ public static class ControlledPlayerInteractionPatches
     /// Also patch HudManager Update to continuously check for interactables near controlled player
     /// Throttled to avoid performance issues
     /// </summary>
-    [HarmonyPatch(typeof(HudManager), nameof(HudManager.Update))]
-    [HarmonyPriority(Priority.Last)]
-    [HarmonyPostfix]
-    public static void HudManagerUpdatePostfix(HudManager __instance)
+    public static void UpdateControlledUseButton(HudManager __instance)
     {
-        // Throttle updates to avoid stuttering
         var now = Time.time;
         if (now - _lastUpdateTime < UpdateThrottle)
         {
@@ -117,7 +130,7 @@ public static class ControlledPlayerInteractionPatches
         }
         _lastUpdateTime = now;
 
-        if (__instance?.UseButton != null)
+        if (__instance.UseButton)
         {
             UpdateUseButtonTarget(__instance.UseButton);
         }
@@ -126,7 +139,7 @@ public static class ControlledPlayerInteractionPatches
     private static void UpdateUseButtonTarget(UseButton useButton)
     {
         var localPlayer = PlayerControl.LocalPlayer;
-        if (localPlayer == null || useButton == null)
+        if (!useButton || !localPlayer || !localPlayer.Data || !localPlayer.Data.Role)
         {
             return;
         }
@@ -134,26 +147,20 @@ public static class ControlledPlayerInteractionPatches
         var isControlling = false;
         PlayerControl? controlledPlayer = null;
 
-        if (localPlayer.Data?.Role is PuppeteerRole puppeteerRole && puppeteerRole.Controlled != null)
+        if (localPlayer.Data.Role is PuppeteerRole { Controlled: { } puppet } &&
+            !puppet.HasDied() &&
+            PuppeteerControlState.IsControlled(puppet.PlayerId, out _))
         {
-            var controlled = puppeteerRole.Controlled;
-            if (controlled != null && !controlled.HasDied() && 
-                PuppeteerControlState.IsControlled(controlled.PlayerId, out _))
-            {
-                isControlling = true;
-                controlledPlayer = controlled;
-            }
+            isControlling = true;
+            controlledPlayer = puppet;
         }
 
-        if (localPlayer.Data?.Role is ParasiteRole parasiteRole && parasiteRole.Controlled != null)
+        if (localPlayer.Data.Role is ParasiteRole { Controlled: { } infected } &&
+            !infected.HasDied() &&
+            ParasiteControlState.IsControlled(infected.PlayerId, out _))
         {
-            var controlled = parasiteRole.Controlled;
-            if (controlled != null && !controlled.HasDied() && 
-                ParasiteControlState.IsControlled(controlled.PlayerId, out _))
-            {
-                isControlling = true;
-                controlledPlayer = controlled;
-            }
+            isControlling = true;
+            controlledPlayer = infected;
         }
 
         if (!isControlling || controlledPlayer == null)
@@ -185,10 +192,7 @@ public static class ControlledPlayerInteractionPatches
             {
                 if (sr == null) continue;
                 sr.color = Palette.EnabledColor;
-                if (sr.material != null)
-                {
-                    sr.material.SetFloat("_Desat", 0f);
-                }
+                sr.material?.SetFloat("_Desat", 0f);
             }
 
             var tmps = useButton.GetComponentsInChildren<TMPro.TMP_Text>(true);
@@ -254,8 +258,7 @@ public static class ControlledPlayerInteractionPatches
             }
 
             // Check if player can use this
-            bool canUse;
-            usable.CanUse(player.Data, out canUse, out _);
+            usable.CanUse(player.Data, out bool canUse, out _);
             if (!canUse)
             {
                 continue;

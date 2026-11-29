@@ -8,6 +8,7 @@ using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
 using Reactor.Utilities;
 using Reactor.Utilities.Attributes;
+using TownOfUs.Achievements;
 using TownOfUs.Buttons.Crewmate;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Options.Roles.Crewmate;
@@ -17,7 +18,7 @@ using UnityEngine;
 namespace TownOfUs.Modules.MedSpirit;
 
 [RegisterInIl2Cpp]
-public sealed class MedSpiritObject : InnerNetObject
+public sealed class MedSpiritObject(IntPtr cppPtr) : InnerNetObject(cppPtr)
 {
     // Components
     public PlayerControl? Owner { get; private set; }
@@ -37,10 +38,6 @@ public sealed class MedSpiritObject : InnerNetObject
     public float TurnSharpness { get; private set; } = 10000f;
     public float MaxSpeed { get; private set; }
     private bool WasInRewind { get; set; }
-
-    public MedSpiritObject(IntPtr cppPtr) : base(cppPtr)
-    {
-    }
 
     public override void ClearOrDecrementDirt()
     {
@@ -63,11 +60,11 @@ public sealed class MedSpiritObject : InnerNetObject
         // Not needed, but must be implemented
     }
 
-    private void Awake()
+    public void Awake()
     {
         /*var baseSpeed = 1f;
         
-        if (GameManager.Instance.LogicOptions.currentGameOptions.TryGetFloat(FloatOptionNames.PlayerSpeedMod, out var result))
+        if (GameManager.Instance.LogicOptions.CurrentGameOptions.TryGetFloat(FloatOptionNames.PlayerSpeedMod, out var result))
         {
             baseSpeed = result;
         }*/
@@ -82,7 +79,7 @@ public sealed class MedSpiritObject : InnerNetObject
         InputHandler.enabled = false;
     }
 
-    private void Start()
+    public void Start()
     {
         Owner = AmongUsClient.Instance.GetClient(OwnerId).Character;
 
@@ -131,7 +128,7 @@ public sealed class MedSpiritObject : InnerNetObject
         Moveable = true;
     }
 
-    private void OnDisable()
+    public void OnDisable()
     {
         if (!Owner || !Owner!.Data)
         {
@@ -258,8 +255,8 @@ public sealed class MedSpiritObject : InnerNetObject
         /*
         if (AmOwner)
         {
-            SoundManager.Instance.StopSound(TouAudio.EscapistRecallSound.LoadAsset());
-            SoundManager.Instance.PlaySound(TouAudio.EscapistRecallSound.LoadAsset(), false);
+            SoundManager.Instance.StopSound(TouAudio.EscapistRecallSound);
+            SoundManager.Instance.PlaySound(TouAudio.EscapistRecallSound, false);
         }*/
 
         AmongUsClient.Instance.DestroyedObjects.Add(NetId);
@@ -269,6 +266,10 @@ public sealed class MedSpiritObject : InnerNetObject
 
     public void DestroyImmediate()
     {
+        if (Owner != null && Owner.HasDied() && Owner.AmOwner)
+        {
+            TouAchievements.Purgatory.Unlock();
+        }
         Moveable = false;
         Rigidbody.isKinematic = true;
         NetTransform.enabled = false;

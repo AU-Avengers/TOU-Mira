@@ -1,11 +1,9 @@
 using System.Globalization;
 using MiraAPI.GameOptions;
+using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
-using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Impostor.Herbalist;
-using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Options;
 using TownOfUs.Options.Roles.Impostor;
 using TownOfUs.Roles.Impostor;
@@ -15,8 +13,8 @@ namespace TownOfUs.Buttons.Impostor;
 
 public sealed class HerbalistAbilityHerbButton : TownOfUsRoleButton<HerbalistRole, PlayerControl>
 {
-    public override string Name => "Kill";
-    public string CurrentName = "Kill";
+    public override string Name => CurrentName;
+    public string CurrentName = string.Empty;
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.Impostor;
     public override float Cooldown => Math.Clamp(OptionGroupSingleton<HerbalistOptions>.Instance.HerbCooldown + MapCooldown, 5f, 120f);
@@ -28,17 +26,13 @@ public sealed class HerbalistAbilityHerbButton : TownOfUsRoleButton<HerbalistRol
 
     public int CurrentHerbUses()
     {
-        switch (CurrentAbility)
+        return CurrentAbility switch
         {
-            case HerbAbilities.Expose:
-                return ExposeUsesLeft;
-            case HerbAbilities.Confuse:
-                return ConfuseUsesLeft;
-            case HerbAbilities.Protect:
-                return ProtectUsesLeft;
-        }
-
-        return -1;
+            HerbAbilities.Expose => ExposeUsesLeft,
+            HerbAbilities.Confuse => ConfuseUsesLeft,
+            HerbAbilities.Protect => ProtectUsesLeft,
+            _ => -1,
+        };
     }
 
     public bool CurrentHerbsLimited => CurrentHerbUses() != -1;
@@ -48,22 +42,21 @@ public sealed class HerbalistAbilityHerbButton : TownOfUsRoleButton<HerbalistRol
 
     public override void ClickHandler()
     {
-        if (CanClick() && !PlayerControl.LocalPlayer.HasModifier<GlitchHackedModifier>() &&
-            !PlayerControl.LocalPlayer.HasModifier<DisabledModifier>())
+        if (CanClick())
         {
             if (CurrentHerbsLimited)
             {
                 switch (CurrentAbility)
                 {
                     case HerbAbilities.Expose:
-                         ExposeUsesLeft--;
-                         break;
+                        ExposeUsesLeft--;
+                        break;
                     case HerbAbilities.Confuse:
-                         ConfuseUsesLeft--;
-                         break;
+                        ConfuseUsesLeft--;
+                        break;
                     case HerbAbilities.Protect:
-                         ProtectUsesLeft--;
-                         break;
+                        ProtectUsesLeft--;
+                        break;
                 }
                 Warning($"Expose Uses: {ExposeUsesLeft} | Confuse Uses: {ConfuseUsesLeft} | Protect Uses: {ProtectUsesLeft}");
             }
@@ -106,27 +99,38 @@ public sealed class HerbalistAbilityHerbButton : TownOfUsRoleButton<HerbalistRol
     public override LoadableAsset<Sprite> Sprite => HerbButtons[0];
     public HerbAbilities CurrentAbility = HerbAbilities.Kill;
 
-    public static List<LoadableAsset<Sprite>> HerbButtons { get; set; } = new()
-    {
+    public static List<LoadableAsset<Sprite>> HerbButtons { get; set; } =
+    [
         TouAssets.KillSprite,
         TouImpAssets.HerbExposeSprite,
         TouImpAssets.HerbConfuseSprite,
         TouImpAssets.HerbProtectSprite,
-    };
+    ];
 
-    public static List<string> ProtectionText { get; set; } = new()
-    {
-        "Kill",
-        "Expose",
-        "Confuse",
-        "Protect",
-    };
+    public static List<LoadableAsset<Sprite>> NextHerbButtons { get; set; } =
+    [
+        TouImpAssets.HerbExposeNextSprite,
+        TouImpAssets.HerbConfuseNextSprite,
+        TouImpAssets.HerbProtectNextSprite,
+        TouImpAssets.HerbKillNextSprite,
+    ];
+
+    public static List<string> ProtectionText =>
+    [
+        TranslationController.Instance.GetStringWithDefault(StringNames.KillLabel, "Kill"),
+        MiraLocaleManager.Get("TownOfUsMira.Role.HerbalistExpose"),
+        MiraLocaleManager.Get("TownOfUsMira.Role.HerbalistConfuse"),
+        MiraLocaleManager.Get("TownOfUsMira.Role.HerbalistProtect"),
+    ];
 
     public override void CreateButton(Transform parent)
     {
         base.CreateButton(parent);
 
-        Button!.usesRemainingSprite.sprite = TouAssets.AbilityCounterKillSprite.LoadAsset();
+        Button!.usesRemainingSprite.sprite = TouAssets.AbilityCounterKillSprite;
+
+        CurrentName = ProtectionText[0];
+        OverrideName(CurrentName);
     }
 
     protected override void OnClick()
@@ -221,20 +225,30 @@ public sealed class HerbalistAbilityHerbButton : TownOfUsRoleButton<HerbalistRol
         {
             CurrentAbility = HerbAbilities.Kill;
         }
-        OverrideSprite(HerbButtons[(int)CurrentAbility].LoadAsset());
+        OverrideSprite(HerbButtons[(int)CurrentAbility]);
+        CustomButtonSingleton<HerbalistAbilitySwapButton>.Instance.OverrideSprite(NextHerbButtons[(int)CurrentAbility]);
         OverrideName(ProtectionText[(int)CurrentAbility]);
     }
     public override void OverrideName(string name)
     {
-        CurrentName = name;
-        Button?.OverrideText(CurrentHerbsLimited ? (CurrentName + " - " + CurrentHerbsText) : CurrentName);
+        CurrentName = CurrentAbility switch
+        {
+            HerbAbilities.Kill or HerbAbilities.Expose or HerbAbilities.Confuse or HerbAbilities.Protect =>
+                ProtectionText[(int)CurrentAbility],
+            _ => string.Empty
+        };
+
+        Button?.OverrideText(
+                CurrentHerbsLimited
+                    ? $"{CurrentName} - {CurrentHerbsText}"
+                    : CurrentName);
     }
     private static Func<HerbalistExposedModifier, bool> ExposedPredicate { get; } =
         msModifier => msModifier.Herbalist.AmOwner;
-    
+
     private static Func<HerbalistConfusedModifier, bool> ConfusedPredicate { get; } =
         msModifier => msModifier.Herbalist.AmOwner;
-    
+
     private static Func<HerbalistProtectionModifier, bool> ProtectedPredicate { get; } =
         msModifier => msModifier.Herbalist.AmOwner;
 
