@@ -10,6 +10,8 @@
         <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
+        <GenerateFullPaths>false</GenerateFullPaths>
+        <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
 
         <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 

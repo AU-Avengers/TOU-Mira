@@ -1,4 +1,3 @@
-using System;
 using System.Text;
 using AmongUs.GameOptions;
 using MiraAPI.GameOptions;
@@ -23,7 +22,7 @@ public sealed class DemolitionistRole(IntPtr cppPtr)
     public Color RoleColor => DemolitionistColor;
     public string IdPart => "Demolitionist";
     public bool RoleIsDisplayed => /*!OptionGroupSingleton<DemolitionistOptions>.Instance.DemoAnonymizeWin.Value*/ true;
-
+    [HideFromIl2Cpp]
     public LoadableAsset<Sprite> WinIcon => DivaniAssets.DemolitionistIcon;
     public ModdedRoleTeams Team => ModdedRoleTeams.Custom;
     public RoleAlignment RoleAlignment => RoleAlignment.NeutralEvil;
@@ -146,7 +145,7 @@ public sealed class DemolitionistRole(IntPtr cppPtr)
 
         if (Player.AmOwner)
         {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite.LoadAsset();  
+            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite.LoadAsset();
             HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
             CustomButtonSingleton<FakeVentButton>.Instance.Show = true;
         }

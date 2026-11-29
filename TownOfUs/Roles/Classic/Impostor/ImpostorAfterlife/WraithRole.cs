@@ -19,6 +19,7 @@ using TownOfUs.Patches;
 using TownOfUs.Utilities.Appearances;
 using UnityEngine;
 using UnityEngine.UI;
+using Il2CppInterop.Runtime.Attributes;
 
 // using Reactor.Utilities.Extensions;
 
@@ -28,6 +29,7 @@ public sealed class WraithRole(IntPtr cppPtr) : ImpostorGhostRole(cppPtr), ITown
 {
     public bool ShouldUseLivingBody => false;
 
+    [HideFromIl2Cpp]
     public List<PlayerControl> GetAvailableGhosts(List<PlayerControl> basicGhosts, PlayerControl? exiled)
     {
         var wraithData = MiscUtils.GetAssignData((RoleTypes)RoleId.Get<WraithRole>());
@@ -237,6 +239,7 @@ public sealed class WraithRole(IntPtr cppPtr) : ImpostorGhostRole(cppPtr), ITown
         Coroutines.Start(wraithRole.CoPlayScareAnim());
     }
 
+    [HideFromIl2Cpp]
     public IEnumerator CoPlayScareAnim()
     {
         if (!RobeAnim || !HandsAnim)

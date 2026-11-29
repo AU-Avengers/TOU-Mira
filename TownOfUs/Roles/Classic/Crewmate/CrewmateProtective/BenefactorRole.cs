@@ -66,11 +66,11 @@ public sealed class BenefactorRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownO
                 roleColor = role.TeamColor;
                 roleName = role.NiceName;
             }
-            
+
             stringB.Append(CultureInfo.InvariantCulture,
                 $"\n<b>Aegis: </b>{roleColor.ToTextColor()}{roleName}</color>");
         }
-        
+
         stringB.AppendLine(CultureInfo.InvariantCulture, $"\n<size=40%><b>This is an Experimental role, subject to change.</b></size>");
 
         return stringB;
@@ -154,7 +154,7 @@ public sealed class BenefactorRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownO
         {
             UsedOnBenefactor = true;
         }
-        
+
         foreach (var player in Helpers.GetAlivePlayers())
         {
             if (player.Data.Role.Role == ProtectedRole)
@@ -169,10 +169,10 @@ public sealed class BenefactorRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownO
     {
         ProtectedRole = null;
         ModifierUtils.GetActiveModifiers<BenefactorAegisModifier>()
-            .Where(x => x.Benefactor == Player)
-            .Do(x => Player.RemoveModifier(x));
+            .Where([HideFromIl2Cpp] (x) => x.Benefactor == Player)
+            .Do(Player.RemoveModifier);
     }
-    
+
     [MethodRpc((uint)TownOfUsRpc.BenefactorAegis)]
     public static void RpcBenefactorAegis(PlayerControl player, RoleTypes role)
     {
@@ -184,7 +184,7 @@ public sealed class BenefactorRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownO
 
         benefactor.SelectAegis(role);
     }
-    
+
     [MethodRpc((uint)TownOfUsRpc.BenefactorAegisAttacked)]
     public static void RpcBenefactorAegisAttacked(PlayerControl player, PlayerControl source, PlayerControl target)
     {
