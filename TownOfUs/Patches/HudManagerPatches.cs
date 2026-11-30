@@ -269,6 +269,8 @@ public static class HudManagerPatches
                 GameStartManager.Instance.startState is GameStartManager.StartingStates.Countdown);
         }
 
+        CancelCountdownStart.UpdateButtonText(GameStartManager.Instance);
+
         foreach (var player in PlayerControl.AllPlayerControls)
         {
             if (player == null || player.Data == null)
