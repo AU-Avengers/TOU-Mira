@@ -64,26 +64,6 @@ internal static class CancelCountdownStart
     [HarmonyPostfix]
     public static void PostfixBeginGame(GameStartManager __instance)
     {
-        var opts = OptionGroupSingleton<RoleOptions>.Instance;
-        if (opts.CurrentRoleDistribution() is RoleDistribution.Draft)
-        {
-            string recapText = opts.DraftRecap.Value switch
-            {
-                DraftRecapMode.Role => MiraLocaleManager.Get("TouDraftRecapModeRole", "Role"),
-                DraftRecapMode.Faction => MiraLocaleManager.Get("TouDraftRecapModeFaction", "Faction"),
-                DraftRecapMode.Alignment => MiraLocaleManager.Get("Alignment", "Alignment"),
-                _ => string.Empty
-            };
-
-            string msg = opts.DraftRecap == DraftRecapMode.Nothing
-                ? MiraLocaleManager.Get("TouDraftRecapDisabled", "No Draft recap will be displayed.")
-                : MiraLocaleManager.Get("TouDraftRecapEnabled", "Draft Mode Recap will display <recap>.")
-                    .Replace("<recap>", recapText);
-
-            var notif = Helpers.CreateAndShowNotification($"<b>{msg}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouAssets.IconDraftMode);
-            notif.AdjustNotification();
-        }
-
         if (!AmongUsClient.Instance.AmHost) return;
 
         var dict = new Dictionary<byte, string>();
