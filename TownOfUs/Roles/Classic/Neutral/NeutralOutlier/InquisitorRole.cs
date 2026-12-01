@@ -120,7 +120,8 @@ public sealed class InquisitorRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
         }
 
         int required = OptionGroupSingleton<InquisitorOptions>.Instance.AmountOfHeretics;
-        var players = PlayerControl.AllPlayerControls.Where(x => x.Data.Role is not InquisitorRole && x.Data.Role is not SpectatorRole).ToList();
+        var players = PlayerControl.AllPlayerControls.Where(x => x.Data.Role is not InquisitorRole &&
+                            !SpectatorRole.TrackedSpectators.Contains(x.GetBestPlayerDenomination())).ToList();
         var textlog = $"Players in heretic list possible: {players.Count}";
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Warning, textlog);
 
