@@ -22,6 +22,11 @@ public sealed class CatalystOverchargedModifier(PlayerControl catalyst) : BaseMo
         Player.RemoveModifier(this);
     }
 
+    public override void OnMeetingStart()
+    {
+        Player.RemoveModifier(this);
+    }
+
     public override void FixedUpdate()
     {
         if (!Player.AmOwner) return;
