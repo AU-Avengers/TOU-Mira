@@ -19,45 +19,35 @@ namespace TownOfUs.Patches;
 internal static class CancelCountdownStart
 {
     internal static PassiveButton CancelStartButton;
+    private static bool _initialized;
 
-    private static void CreateCancelStartButton(GameStartManager instance)
+    private static void CreateCancelButton(GameStartManager instance)
     {
         if (!instance.StartButton)
         {
             CancelStartButton = null!;
-            Warning("[CancelCountdownStart] StartButton is unavailable after GameStartManager.Start; cancel button was not created.");
+            Warning("[CancelCountdownStart] StartButton missing; cancel button not created.");
             return;
         }
 
         if (CancelStartButton && CancelStartButton.transform.parent == instance.transform)
-        {
             return;
-        }
 
         if (CancelStartButton)
-        {
             Object.Destroy(CancelStartButton.gameObject);
-        }
 
         CancelStartButton = Object.Instantiate(instance.StartButton, instance.transform);
         CancelStartButton.name = "CancelButton";
 
-        var cancelLabel = CancelStartButton.buttonText;
-        cancelLabel.gameObject.GetComponent<TextTranslatorTMP>()?.OnDestroy();
-        cancelLabel.text = "";
+        var label = CancelStartButton.buttonText;
+        label.gameObject.GetComponent<TextTranslatorTMP>()?.OnDestroy();
+        label.text = "";
 
-        var cancelButtonInactiveRenderer = CancelStartButton.inactiveSprites.GetComponent<SpriteRenderer>();
-        cancelButtonInactiveRenderer.color = new Color(0.8f, 0f, 0f, 1f);
+        CancelStartButton.inactiveSprites.GetComponent<SpriteRenderer>().color = new Color(0.8f, 0f, 0f, 1f);
+        CancelStartButton.activeSprites.GetComponent<SpriteRenderer>().color = Color.red;
 
-        var cancelButtonActiveRenderer = CancelStartButton.activeSprites.GetComponent<SpriteRenderer>();
-        cancelButtonActiveRenderer.color = Color.red;
-
-        var cancelButtonInactiveShine = CancelStartButton.inactiveSprites.transform.Find("Shine");
-
-        if (cancelButtonInactiveShine)
-        {
-            cancelButtonInactiveShine.gameObject.SetActive(false);
-        }
+        var shine = CancelStartButton.inactiveSprites.transform.Find("Shine");
+        if (shine) shine.gameObject.SetActive(false);
 
         CancelStartButton.activeTextColor = CancelStartButton.inactiveTextColor = Color.white;
 
@@ -65,9 +55,7 @@ internal static class CancelCountdownStart
         CancelStartButton.OnClick.AddListener((UnityAction)(() =>
         {
             if (instance.countDownTimer < 4f)
-            {
                 instance.ResetStartState();
-            }
         }));
         CancelStartButton.gameObject.SetActive(false);
     }
@@ -76,91 +64,39 @@ internal static class CancelCountdownStart
     [HarmonyPostfix]
     public static void PostfixBeginGame(GameStartManager __instance)
     {
-        var opts = OptionGroupSingleton<RoleOptions>.Instance;
-        if (opts.CurrentRoleDistribution() is RoleDistribution.Draft)
+        if (!AmongUsClient.Instance.AmHost) return;
+
+        var dict = new Dictionary<byte, string>();
+        byte i = 0;
+        foreach (var name in SpectatorRole.TrackedSpectators)
+            dict.Add(i++, name);
+        Rpc<SetSpectatorListRpc>.Instance.Send(PlayerControl.LocalPlayer, dict);
+
+        if (OptionGroupSingleton<HostSpecificOptions>.Instance.MultiplayerFreeplay.Value)
+            ShowWarning("TouMultiplayerFreeplayWarning", "Warning: Multiplayer Freeplay is enabled. The game will not end automatically.");
+        else if (OptionGroupSingleton<HostSpecificOptions>.Instance.NoGameEnd && TownOfUsPlugin.IsDevBuild)
+            ShowWarning("TouNoGameEndWarning", "Warning: No Game End is enabled. The game will not end automatically.");
+
+        var map = (ExpandedMapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId;
+        var defaultDoor = map switch
         {
-
-            var recapModeText = opts.DraftRecap.Value switch
-            {
-                DraftRecapMode.Role => MiraLocaleManager.Get(
-                    "TouDraftRecapModeRole",
-                    "Role"),
-
-                DraftRecapMode.Faction => MiraLocaleManager.Get(
-                    "TouDraftRecapModeFaction",
-                    "Faction"),
-
-                DraftRecapMode.Alignment => MiraLocaleManager.Get(
-                    "Alignment",
-                    "Alignment"),
-
-                _ => string.Empty
-            };
-
-            var warningText = opts.DraftRecap == DraftRecapMode.Nothing
-                ? $"<b>{MiraLocaleManager.Get(
-                    "TouDraftRecapDisabled",
-                    "No Draft recap will be displayed.")}</b>"
-                : $"<b>{MiraLocaleManager.Get(
-                        "TouDraftRecapEnabled",
-                        "Draft Mode Recap will display <recap>.")
-                    .Replace("<recap>", recapModeText)}</b>";
-
-            var notif = Helpers.CreateAndShowNotification(warningText, Color.white, new Vector3(0f, 1f, -20f), spr: TouAssets.IconDraftMode);
-            notif.AdjustNotification();
-        }
-        if (AmongUsClient.Instance.AmHost)
-        {
-            var fakeDictionary = new Dictionary<byte, string>();
-            byte specByte = 0;
-            foreach (var name in SpectatorRole.TrackedSpectators)
-            {
-                fakeDictionary.Add(specByte, name);
-                specByte++;
-            }
-            Rpc<SetSpectatorListRpc>.Instance.Send(PlayerControl.LocalPlayer, fakeDictionary);
-            if (OptionGroupSingleton<HostSpecificOptions>.Instance.MultiplayerFreeplay.Value)
-            {
-                var warningText =
-                    $"<color=#FF0000><b>{MiraLocaleManager.Get(
-                        "TouMultiplayerFreeplayWarning",
-                        "Warning: Multiplayer Freeplay is enabled. The game will not end automatically.")}</b></color>";
-                var notif = Helpers.CreateAndShowNotification(warningText, Color.red, new Vector3(0f, 1f, -20f));
-                notif.AdjustNotification();
-            }
-            else if (OptionGroupSingleton<HostSpecificOptions>.Instance.NoGameEnd && TownOfUsPlugin.IsDevBuild)
-            {
-                var warningText =
-                    $"<color=#FF0000><b>{MiraLocaleManager.Get(
-                        "TouNoGameEndWarning",
-                        "Warning: No Game End is enabled. The game will not end automatically.")}</b></color>";
-                var notif = Helpers.CreateAndShowNotification(warningText, Color.red, new Vector3(0f, 1f, -20f)); // I'm not good enough with vectors to place this properly
-                notif.AdjustNotification();
-            }
-
-            var curMap = (ExpandedMapNames)GameOptionsManager.Instance.CurrentGameOptions.MapId;
-            var defaultDoorType = curMap switch
-            {
-                ExpandedMapNames.Skeld or ExpandedMapNames.Dleks => MapDoorType.Skeld,
-                ExpandedMapNames.Polus => MapDoorType.Polus,
-                ExpandedMapNames.Airship => MapDoorType.Airship,
-                ExpandedMapNames.Fungle => MapDoorType.Fungle,
-                ExpandedMapNames.Submerged => MapDoorType.Submerged,
-                _ => MapDoorType.None
-            };
-            var doorType = RandomDoorMapOptions.GetRandomDoorType(defaultDoorType);
-            RpcSetRandomDoors(PlayerControl.LocalPlayer, (int)doorType);
-        }
+            ExpandedMapNames.Skeld or ExpandedMapNames.Dleks => MapDoorType.Skeld,
+            ExpandedMapNames.Polus => MapDoorType.Polus,
+            ExpandedMapNames.Airship => MapDoorType.Airship,
+            ExpandedMapNames.Fungle => MapDoorType.Fungle,
+            ExpandedMapNames.Submerged => MapDoorType.Submerged,
+            _ => MapDoorType.None
+        };
+        RpcSetRandomDoors(PlayerControl.LocalPlayer, (int)RandomDoorMapOptions.GetRandomDoorType(defaultDoor));
     }
+
+    private static void ShowWarning(string key, string fallback)
+        => Helpers.CreateAndShowNotification($"<color=#FF0000><b>{MiraLocaleManager.Get(key, fallback)}</b></color>", Color.red, new Vector3(0f, 1f, -20f)).AdjustNotification();
 
     [MethodRpc((uint)TownOfUsRpc.SetRandomDoors)]
     public static void RpcSetRandomDoors(PlayerControl player, int doorType)
     {
-        if (!player.IsHost() || doorType == (int)MapDoorType.None)
-        {
-            return;
-        }
-
+        if (!player.IsHost() || doorType == (int)MapDoorType.None) return;
         MapDoorPatches.RandomDoorType = (MapDoorType)doorType;
     }
 
@@ -169,37 +105,60 @@ internal static class CancelCountdownStart
     public static void PostfixStart(GameStartManager __instance)
     {
         __instance.MinPlayers = 1;
-        CreateCancelStartButton(__instance);
+        CreateCancelButton(__instance);
+        UpdateButtonText(__instance);
+    }
+
+    [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.Update))]
+    [HarmonyPostfix]
+    public static void PostfixUpdate(GameStartManager __instance)
+    {
+        if (!_initialized) UpdateButtonText(__instance);
+    }
+
+    public static void UpdateButtonText(GameStartManager instance)
+    {
+        if (!instance || !instance.StartButton || !instance.StartButton.buttonText) return;
+
+        var opts = OptionGroupSingleton<RoleOptions>.Instance;
+        if (opts?.RoleAssignmentType == null) return;
+
+        if (!_initialized)
+        {
+            opts.RoleAssignmentType.ChangedEvent += _ => UpdateButtonText(GameStartManager.Instance);
+            _initialized = true;
+        }
+
+        var isDraft = opts.CurrentRoleDistribution() is RoleDistribution.Draft;
+        var newText = isDraft ? MiraLocaleManager.Get("TouStartDraftButton", "Start Draft") : "Start";
+
+        var label = instance.StartButton.buttonText;
+        if (label.text != newText)
+        {
+            label.text = newText;
+            label.gameObject.GetComponent<TextTranslatorTMP>()?.OnDestroy();
+        }
     }
 
     [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.ResetStartState))]
     [HarmonyPrefix]
-    public static void Prefix(GameStartManager __instance)
+    public static void PrefixReset(GameStartManager __instance)
     {
         if (__instance.startState is GameStartManager.StartingStates.Countdown)
         {
             SoundManager.Instance.StopSound(__instance.gameStartSound);
             if (AmongUsClient.Instance.AmHost)
-            {
                 GameManager.Instance.LogicOptions.SyncOptions();
-            }
         }
     }
 
     [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.SetStartCounter))]
     [HarmonyPrefix]
-    public static void Prefix(GameStartManager __instance, sbyte sec)
+    public static void PrefixCounter(GameStartManager __instance, sbyte sec)
     {
         if (sec == -1)
-        {
             SoundManager.Instance.StopSound(__instance.gameStartSound);
-        }
-        else
-        {
-            if (CancelStartButton)
-            {
-                CancelStartButton.gameObject.SetActive(false);
-            }
-        }
+        else if (CancelStartButton)
+            CancelStartButton.gameObject.SetActive(false);
     }
 }

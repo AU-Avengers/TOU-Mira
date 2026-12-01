@@ -13,6 +13,8 @@
   <string name="ModifierAbility">Modifier Ability</string>
   <!-- Draft Mode -->
     <string name="TouDraftCancelButton">Cancel Draft</string>
+    <string name="TouStartDraftButton">Start Draft</string>
+    <string name="TouDraftNotEnoughRoles">Not enough roles enabled for Draft mode. Need at least {0} role slots, have {1}.</string>
   <string name="TouDraftCancelledNotif">Draft Mode has been cancelled by the [color=#FFBFCC][b]Host[/b][/color]!</string>
   <string name="TouDraftShuffleButton">Shuffle</string>
   <string name="TouDraftShuffledNotif">Your picks have been Reshuffled!</string>
