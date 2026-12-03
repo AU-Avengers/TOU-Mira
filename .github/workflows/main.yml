@@ -133,7 +133,6 @@ jobs:
           curl -o build_page.html https://builds.bepinex.dev/projects/bepinex_be
           ARCHIVE_NAME_X64=$(grep -o "BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.${BEPINEX_VERSION}+[^\"']*.zip" build_page.html)
           curl -o BepInEx_x64.zip https://builds.bepinex.dev/projects/bepinex_be/${BEPINEX_VERSION}/${ARCHIVE_NAME_X64}
-          mkdir BepInEx
           unzip BepInEx_x64.zip -d BepInEx
           chmod -R u+rwx BepInEx
           mkdir BepInEx/BepInEx/config/
