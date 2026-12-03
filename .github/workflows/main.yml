@@ -101,30 +101,30 @@ jobs:
             TownOfUs/bin/Publish/TownOfUsMira-Android.dll
             TownOfUs/bin/Publish/TownOfUsMira-iOS.dll
 
-#      # Get a short-lived NuGet API key
-#      - name: NuGet login (OIDC → temp API key)
-#        if: github.ref == 'refs/heads/dev' || github.ref_type == 'tag'
-#        uses: NuGet/login@v1
-#        id: login
-#        with:
-#          user: ${{ secrets.NUGET_USER }}
-#          
-#      - name: Push NuGet CI
-#        if: github.ref == 'refs/heads/dev'
-#        run: |
-#          dotnet nuget push TownOfUs/bin/Release/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
-#          
-#      - name: Push NuGet Release
-#        if: github.ref_type == 'tag'
-#        run: |
-#          dotnet nuget push TownOfUs/bin/Publish/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
+      # Get a short-lived NuGet API key
+      - name: NuGet login (OIDC → temp API key)
+        if: github.ref == 'refs/heads/dev' || github.ref_type == 'tag'
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
 
-#      - name: Cache BepInEx and Reactor download
-#        id: cache
-#        uses: actions/cache@v6
-#        with:
-#          path: BepInEx
-#          key: BepInEx-${{ hashFiles('**/packages.lock.json') }}
+      - name: Push NuGet CI
+        if: github.ref == 'refs/heads/dev'
+        run: |
+          dotnet nuget push TownOfUs/bin/Release/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
+
+      - name: Push NuGet Release
+        if: github.ref_type == 'tag'
+        run: |
+          dotnet nuget push TownOfUs/bin/Publish/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
+
+      - name: Cache BepInEx and Reactor download
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: BepInEx
+          key: BepInEx-${{ hashFiles('**/packages.lock.json') }}
 
       # This part below is taken from Submerged's workflow.
       - name: Download BepInEx
