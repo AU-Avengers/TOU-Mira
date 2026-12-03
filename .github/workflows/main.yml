@@ -10,11 +10,11 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.nuget/packages
@@ -24,7 +24,7 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
@@ -32,6 +32,9 @@ jobs:
         uses: cake-build/cake-action@v3
         with:
           verbosity: Diagnostic
+          cake-version: 7.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/upload-artifact@v4
         if: github.ref_type != 'tag'
@@ -89,7 +92,7 @@ jobs:
           path: TownOfUs/bin/Publish/TownOfUsMira.*.nupkg
           retention-days: 7
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         if: github.ref_type == 'tag'
         with:
           draft: true
@@ -118,7 +121,7 @@ jobs:
 
       - name: Cache BepInEx and Reactor download
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: BepInEx
           key: BepInEx-${{ hashFiles('**/packages.lock.json') }}
@@ -214,7 +217,7 @@ jobs:
         run: |
           zip -r TouMira-x64-Release.zip BepInEx/x64
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         if: github.ref_type == 'tag'
         with:
           draft: true
