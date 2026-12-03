@@ -119,12 +119,12 @@ jobs:
 #        run: |
 #          dotnet nuget push TownOfUs/bin/Publish/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
 
-      - name: Cache BepInEx and Reactor download
-        id: cache
-        uses: actions/cache@v6
-        with:
-          path: BepInEx
-          key: BepInEx-${{ hashFiles('**/packages.lock.json') }}
+#      - name: Cache BepInEx and Reactor download
+#        id: cache
+#        uses: actions/cache@v6
+#        with:
+#          path: BepInEx
+#          key: BepInEx-${{ hashFiles('**/packages.lock.json') }}
 
       # This part below is taken from Submerged's workflow.
       - name: Download BepInEx
@@ -133,6 +133,7 @@ jobs:
           curl -o build_page.html https://builds.bepinex.dev/projects/bepinex_be
           ARCHIVE_NAME_X64=$(grep -o "BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.${BEPINEX_VERSION}+[^\"']*.zip" build_page.html)
           curl -o BepInEx_x64.zip https://builds.bepinex.dev/projects/bepinex_be/${BEPINEX_VERSION}/${ARCHIVE_NAME_X64}
+          mkdir BepInEx
           unzip BepInEx_x64.zip -d BepInEx
           chmod -R u+rwx BepInEx
           mkdir BepInEx/BepInEx/config/
