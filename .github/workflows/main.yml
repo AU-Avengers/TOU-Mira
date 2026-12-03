@@ -166,7 +166,6 @@ jobs:
           MIRA_API_VER=$(grep '<PackageReference Include="AllOfUs.MiraAPI"' AmongUsPublish.props | sed 's/.*Version="\([^"]*\)".*/\1/')
           curl -L -o MiraAPI.dll https://github.com/All-Of-Us-Mods/MiraAPI/releases/download/${MIRA_API_VER}/MiraAPI.dll
           cp MiraAPI.dll BepInEx/x64/BepInEx/plugins/MiraAPI.dll
-          cp MiraAPI.dll BepInEx/x86/BepInEx/plugins/MiraAPI.dll
 
       - name: Download and copy AchievementsAPI
         if: steps.cache.outputs.cache-hit != 'true'
@@ -174,15 +173,13 @@ jobs:
           ACHIEVEMENTS_API_VER=v2.0.2
           curl -L -o AchievementsAPI.dll https://github.com/am-clonec/AchievementsAPI/releases/download/${ACHIEVEMENTS_API_VER}/AchievementsAPI.dll
           cp AchievementsAPI.dll BepInEx/x64/BepInEx/plugins/AchievementsAPI.dll
-          cp AchievementsAPI.dll BepInEx/x86/BepInEx/plugins/AchievementsAPI.dll
 
       - name: Download and copy Corsac Cosmetics
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          ACHIEVEMENTS_API_VER=v2.0.2
-          curl -L -o CorsacCosmetics.dll https://github.com/XtraCube/CorsacCosmetics/releases/download/${ACHIEVEMENTS_API_VER}/CorsacCosmetics.dll
+          CORSAC_VER=4.0.0
+          curl -L -o CorsacCosmetics.dll https://github.com/XtraCube/CorsacCosmetics/releases/download/${CORSAC_VER}/CorsacCosmetics.dll
           cp CorsacCosmetics.dll BepInEx/x64/BepInEx/plugins/CorsacCosmetics.dll
-          cp CorsacCosmetics.dll BepInEx/x86/BepInEx/plugins/CorsacCosmetics.dll
 
       - name: Download and copy IL2CPP Interop Patcher
         if: steps.cache.outputs.cache-hit != 'true'
@@ -190,52 +187,40 @@ jobs:
           IL2_PATCH_VER=v1.0.0
           curl -L -o Il2CppInteropGcFix.dll https://github.com/AU-Avengers/Il2CppInteropGcFix/releases/download/${ACHIEVEMENTS_API_VER}/Il2CppInteropGcFix.dll
           cp Il2CppInteropGcFix.dll BepInEx/x64/BepInEx/patchers/Il2CppInteropGcFix.dll
-          cp Il2CppInteropGcFix.dll BepInEx/x86/BepInEx/patchers/Il2CppInteropGcFix.dll
 
       - name: Replace BepInEx Configuration Files
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           cp -r BepInExPackData/config/* BepInEx/x64/BepInEx/config/
-          cp -r BepInExPackData/config/* BepInEx/x86/BepInEx/config/
 
       - name: Download and copy Cosmetics Bundles
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
             curl -L -o cosmetics.zip https://github.com/AU-Avengers/TownOfUs-Cosmetics/archive/refs/heads/main.zip
             unzip -q cosmetics.zip
-            cp -r TownOfUs-Cosmetics-main/Bundles BepInEx/x64/CorsacCosmetics/Bundles/
-            cp -r TownOfUs-Cosmetics-main/Bundles BepInEx/x86/CorsacCosmetics/Bundles/
+            cp -r TownOfUs-Cosmetics-main/Bundles/ BepInEx/x64/CorsacCosmetics/Bundles/
             rm -rf cosmetics.zip TownOfUs-Cosmetics-main
 
       - name: Copy ToU Mira
         if: github.ref_type == 'tag'
         run: |
           cp TownOfUs/bin/Publish/TownOfUsMira.dll BepInEx/x64/BepInEx/plugins/TownOfUsMira.dll
-          cp TownOfUs/bin/Publish/TownOfUsMira.dll BepInEx/x86/BepInEx/plugins/TownOfUsMira.dll
 
       - name: Copy ToU Mira
         if: github.ref_type != 'tag'
         run: |
           cp TownOfUs/bin/Release/TownOfUsMira.dll BepInEx/x64/BepInEx/plugins/TownOfUsMira.dll
-          cp TownOfUs/bin/Release/TownOfUsMira.dll BepInEx/x86/BepInEx/plugins/TownOfUsMira.dll
 
       - name: Upload x64 mod archive
         uses: actions/upload-artifact@v4
         with:
-          name: TouMira-x64-Steam-Epic-MsStore
+          name: TouMira-x64
           path: BepInEx/x64
-
-      - name: Upload x86 mod archive
-        uses: actions/upload-artifact@v4
-        with:
-          name: TouMira-x86-ItchIo
-          path: BepInEx/x86
 
       - name: Package Mod Zips for Release
         if: github.ref_type == 'tag'
         run: |
-          zip -r TouMira-x64-Steam-Epic-MsStore.zip BepInEx/x64
-          zip -r TouMira-x86-ItchIo.zip BepInEx/x86
+          zip -r TouMira-x64.zip BepInEx/x64
 
       - uses: softprops/action-gh-release@v2
         if: github.ref_type == 'tag'
@@ -245,5 +230,4 @@ jobs:
             TownOfUs/bin/Publish/TownOfUsMira.dll
             TownOfUs/bin/Publish/TownOfUsMira-Android.dll
             TownOfUs/bin/Publish/TownOfUsMira-iOS.dll
-            TouMira-x64-Steam-Epic-MsStore.zip
-            TouMira-x86-ItchIo.zip
+            TouMira-x64.zip
