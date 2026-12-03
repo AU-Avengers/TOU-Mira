@@ -128,7 +128,6 @@ jobs:
 
       # This part below is taken from Submerged's workflow.
       - name: Download BepInEx
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           BEPINEX_VERSION=752
           curl -o build_page.html https://builds.bepinex.dev/projects/bepinex_be
@@ -142,54 +141,46 @@ jobs:
           mkdir BepInEx/x64/CorsacCosmetics/Bundles/
 
       - name: Download and copy Mini's Region Install
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           MINI_INSTALL_VER=v1.2.0
           curl -L -o Mini.RegionInstall.dll https://github.com/miniduikboot/Mini.RegionInstall/releases/download/${MINI_INSTALL_VER}/Mini.RegionInstall.dll
           cp Mini.RegionInstall.dll BepInEx/x64/BepInEx/plugins/Mini.RegionInstall.dll
 
       - name: Download and copy Reactor
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           REACTOR_VER=2.5.1
           curl -L -o Reactor.dll https://github.com/NuclearPowered/Reactor/releases/download/${REACTOR_VER}/Reactor.dll
           cp Reactor.dll BepInEx/x64/BepInEx/plugins/Reactor.dll
 
       - name: Download and copy MiraAPI
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           MIRA_API_VER=$(grep '<PackageReference Include="AllOfUs.MiraAPI"' AmongUsPublish.props | sed 's/.*Version="\([^"]*\)".*/\1/')
           curl -L -o MiraAPI.dll https://github.com/All-Of-Us-Mods/MiraAPI/releases/download/${MIRA_API_VER}/MiraAPI.dll
           cp MiraAPI.dll BepInEx/x64/BepInEx/plugins/MiraAPI.dll
 
       - name: Download and copy AchievementsAPI
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           ACHIEVEMENTS_API_VER=v2.0.2
           curl -L -o AchievementsAPI.dll https://github.com/am-clonec/AchievementsAPI/releases/download/${ACHIEVEMENTS_API_VER}/AchievementsAPI.dll
           cp AchievementsAPI.dll BepInEx/x64/BepInEx/plugins/AchievementsAPI.dll
 
       - name: Download and copy Corsac Cosmetics
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           CORSAC_VER=4.0.0
           curl -L -o CorsacCosmetics.dll https://github.com/XtraCube/CorsacCosmetics/releases/download/${CORSAC_VER}/CorsacCosmetics.dll
           cp CorsacCosmetics.dll BepInEx/x64/BepInEx/plugins/CorsacCosmetics.dll
 
       - name: Download and copy IL2CPP Interop Patcher
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           IL2_PATCH_VER=v1.0.0
           curl -L -o Il2CppInteropGcFix.dll https://github.com/AU-Avengers/Il2CppInteropGcFix/releases/download/${ACHIEVEMENTS_API_VER}/Il2CppInteropGcFix.dll
           cp Il2CppInteropGcFix.dll BepInEx/x64/BepInEx/patchers/Il2CppInteropGcFix.dll
 
       - name: Replace BepInEx Configuration Files
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           cp -r BepInExPackData/config/* BepInEx/x64/BepInEx/config/
 
       - name: Download and copy Cosmetics Bundles
-        if: steps.cache.outputs.cache-hit != 'true'
         run: |
             curl -L -o cosmetics.zip https://github.com/AU-Avengers/TownOfUs-Cosmetics/archive/refs/heads/main.zip
             unzip -q cosmetics.zip
