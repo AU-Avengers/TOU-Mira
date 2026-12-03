@@ -130,19 +130,13 @@ jobs:
           BEPINEX_VERSION=752
           curl -o build_page.html https://builds.bepinex.dev/projects/bepinex_be
           ARCHIVE_NAME_X64=$(grep -o "BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.${BEPINEX_VERSION}+[^\"']*.zip" build_page.html)
-          ARCHIVE_NAME_X86=$(grep -o "BepInEx-Unity.IL2CPP-win-x86-6.0.0-be.${BEPINEX_VERSION}+[^\"']*.zip" build_page.html)
           curl -o BepInEx_x64.zip https://builds.bepinex.dev/projects/bepinex_be/${BEPINEX_VERSION}/${ARCHIVE_NAME_X64}
-          curl -o BepInEx_x86.zip https://builds.bepinex.dev/projects/bepinex_be/${BEPINEX_VERSION}/${ARCHIVE_NAME_X86}
           mkdir BepInEx
           unzip BepInEx_x64.zip -d BepInEx/x64
-          unzip BepInEx_x86.zip -d BepInEx/x86
           chmod -R u+rwx BepInEx
           mkdir BepInEx/x64/BepInEx/config/
           mkdir BepInEx/x64/CorsacCosmetics/
           mkdir BepInEx/x64/CorsacCosmetics/Bundles/
-          mkdir BepInEx/x86/BepInEx/config/
-          mkdir BepInEx/x86/CorsacCosmetics/
-          mkdir BepInEx/x86/CorsacCosmetics/Bundles/
 
       - name: Download and copy Mini's Region Install
         if: steps.cache.outputs.cache-hit != 'true'
@@ -150,7 +144,6 @@ jobs:
           MINI_INSTALL_VER=v1.2.0
           curl -L -o Mini.RegionInstall.dll https://github.com/miniduikboot/Mini.RegionInstall/releases/download/${MINI_INSTALL_VER}/Mini.RegionInstall.dll
           cp Mini.RegionInstall.dll BepInEx/x64/BepInEx/plugins/Mini.RegionInstall.dll
-          cp Mini.RegionInstall.dll BepInEx/x86/BepInEx/plugins/Mini.RegionInstall.dll
 
       - name: Download and copy Reactor
         if: steps.cache.outputs.cache-hit != 'true'
@@ -158,7 +151,6 @@ jobs:
           REACTOR_VER=2.5.1
           curl -L -o Reactor.dll https://github.com/NuclearPowered/Reactor/releases/download/${REACTOR_VER}/Reactor.dll
           cp Reactor.dll BepInEx/x64/BepInEx/plugins/Reactor.dll
-          cp Reactor.dll BepInEx/x86/BepInEx/plugins/Reactor.dll
 
       - name: Download and copy MiraAPI
         if: steps.cache.outputs.cache-hit != 'true'
@@ -198,7 +190,7 @@ jobs:
         run: |
             curl -L -o cosmetics.zip https://github.com/AU-Avengers/TownOfUs-Cosmetics/archive/refs/heads/main.zip
             unzip -q cosmetics.zip
-            cp -r TownOfUs-Cosmetics-main/Bundles/ BepInEx/x64/CorsacCosmetics/Bundles/
+            cp -r TownOfUs-Cosmetics-main/Bundles/ BepInEx/x64/CorsacCosmetics/
             rm -rf cosmetics.zip TownOfUs-Cosmetics-main
 
       - name: Copy ToU Mira
@@ -214,13 +206,13 @@ jobs:
       - name: Upload x64 mod archive
         uses: actions/upload-artifact@v4
         with:
-          name: TouMira-x64
+          name: TouMira-x64-Release
           path: BepInEx/x64
 
       - name: Package Mod Zips for Release
         if: github.ref_type == 'tag'
         run: |
-          zip -r TouMira-x64.zip BepInEx/x64
+          zip -r TouMira-x64-Release.zip BepInEx/x64
 
       - uses: softprops/action-gh-release@v2
         if: github.ref_type == 'tag'
@@ -230,4 +222,4 @@ jobs:
             TownOfUs/bin/Publish/TownOfUsMira.dll
             TownOfUs/bin/Publish/TownOfUsMira-Android.dll
             TownOfUs/bin/Publish/TownOfUsMira-iOS.dll
-            TouMira-x64.zip
+            TouMira-x64-Release.zip
