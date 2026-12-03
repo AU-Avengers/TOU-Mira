@@ -184,7 +184,7 @@ jobs:
         run: |
             curl -L -o cosmetics.zip https://github.com/AU-Avengers/TownOfUs-Cosmetics/archive/refs/heads/main.zip
             unzip -q cosmetics.zip
-            cp -r TownOfUs-Cosmetics-main/Bundles/ BepInEx/CorsacCosmetics/Bundles/
+            cp -r TownOfUs-Cosmetics-main/Bundles/. BepInEx/CorsacCosmetics/Bundles/
             rm -rf cosmetics.zip TownOfUs-Cosmetics-main
 
       - name: Copy ToU Mira
