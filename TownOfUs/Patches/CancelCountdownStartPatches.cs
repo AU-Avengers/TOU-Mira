@@ -36,7 +36,7 @@ internal static class CancelCountdownStart
         if (CancelStartButton)
             Object.Destroy(CancelStartButton.gameObject);
 
-        CancelStartButton = Object.Instantiate(instance.StartButton, instance.transform);
+        CancelStartButton = Object.Instantiate(instance.StartButton, instance.StartButton.transform.parent);
         CancelStartButton.name = "CancelButton";
 
         var label = CancelStartButton.buttonText;
