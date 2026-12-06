@@ -277,6 +277,10 @@ public static class HudManagerPatches
                 CancelCountdownStart.CancelStartButton.gameObject.SetActive(
                     gameStartManager.startState is GameStartManager.StartingStates.Countdown &&
                     !postDraftCountdown);
+                if (GameStartManager.Instance.StartButton)
+                {
+                    GameStartManager.Instance.StartButton.gameObject.SetActive(!CancelCountdownStart.CancelStartButton.gameObject.activeSelf);
+                }
             }
 
             CancelCountdownStart.UpdateButtonText(gameStartManager);
