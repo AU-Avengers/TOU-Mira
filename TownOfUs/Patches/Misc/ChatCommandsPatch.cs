@@ -28,7 +28,9 @@ public static class ChatPatches
     private static readonly char[] separator = [' '];
     public static string GetLobbyRulesText()
     {
-        var dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+        var dir = TownOfUsPlugin.IsMobile
+            ? ModCompatibility.StarlightPath
+            : Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         if (string.IsNullOrEmpty(dir)) return string.Empty;
         var path = Path.Combine(dir, "LobbyRules.txt");
         if (!File.Exists(path)) return string.Empty;
