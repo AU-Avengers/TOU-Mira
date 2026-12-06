@@ -621,7 +621,7 @@ public static class ChatPatches
                                 else
                                 {
                                     targetName = targetPlayer.Data.PlayerName;
-                                    var roleIdentifier = matchingRole is ITownOfUsRole { IdPart: var idPart } ? idPart : matchingRole.GetRoleName();
+                                    var roleIdentifier = matchingRole.GetNamespace(true);
                                     RpcForcePlayerRole(PlayerControl.LocalPlayer, targetPlayer);
                                     UpCommandRequests.SetRequest(targetName, roleIdentifier);
                                     MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
@@ -632,7 +632,7 @@ public static class ChatPatches
                             {
                                 // Request for self
                                 targetName = PlayerControl.LocalPlayer.Data.PlayerName;
-                                var roleIdentifier = matchingRole is ITownOfUsRole { IdPart: var idPart } ? idPart : matchingRole.GetRoleName();
+                                var roleIdentifier = matchingRole.GetNamespace(true);
                                 RpcForcePlayerRole(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer);
                                 UpCommandRequests.SetRequest(targetName, roleIdentifier);
                                 TouAchievements.Cheater.Unlock();

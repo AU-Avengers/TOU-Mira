@@ -384,8 +384,20 @@ public static class TouRoleManagerPatches
     /// </summary>
     private static void AssignRoleToPlayer(PlayerControl player, ushort roleId, bool viaUpCommand)
     {
+        var actualRole = RoleManager.Instance.GetRole((RoleTypes)roleId);
+        if (actualRole.IsDead)
+        {
+            if (actualRole.IsNeutral())
+            {
+                player.RpcSetRole(RoleId.GetType<AmnesiacRole>());
+            }
+            else
+            {
+                player.RpcSetRole(actualRole.TeamType is RoleTeamTypes.Crewmate ? RoleTypes.Crewmate : RoleTypes.Impostor);
+            }
+        }
         player.RpcSetRole((RoleTypes)roleId);
-        var roleName = RoleManager.Instance.GetRole((RoleTypes)roleId).GetRoleName();
+        var roleName = actualRole.GetRoleName();
         var source = viaUpCommand ? " (via /up)" : string.Empty;
         var roleText = $"SelectRoles - player: '{player.Data.PlayerName}', role: '{roleName}'{source}";
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Warning, roleText);
