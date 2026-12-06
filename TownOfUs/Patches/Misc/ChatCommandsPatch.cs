@@ -28,7 +28,9 @@ public static class ChatPatches
     private static readonly char[] separator = [' '];
     public static string GetLobbyRulesText()
     {
-        var dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+        var dir = TownOfUsPlugin.IsMobile
+            ? ModCompatibility.StarlightPath
+            : Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         if (string.IsNullOrEmpty(dir)) return string.Empty;
         var path = Path.Combine(dir, "LobbyRules.txt");
         if (!File.Exists(path)) return string.Empty;
@@ -619,7 +621,7 @@ public static class ChatPatches
                                 else
                                 {
                                     targetName = targetPlayer.Data.PlayerName;
-                                    var roleIdentifier = matchingRole is ITownOfUsRole { IdPart: var idPart } ? idPart : matchingRole.GetRoleName();
+                                    var roleIdentifier = matchingRole.GetNamespace(true);
                                     RpcForcePlayerRole(PlayerControl.LocalPlayer, targetPlayer);
                                     UpCommandRequests.SetRequest(targetName, roleIdentifier);
                                     MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
@@ -630,7 +632,7 @@ public static class ChatPatches
                             {
                                 // Request for self
                                 targetName = PlayerControl.LocalPlayer.Data.PlayerName;
-                                var roleIdentifier = matchingRole is ITownOfUsRole { IdPart: var idPart } ? idPart : matchingRole.GetRoleName();
+                                var roleIdentifier = matchingRole.GetNamespace(true);
                                 RpcForcePlayerRole(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer);
                                 UpCommandRequests.SetRequest(targetName, roleIdentifier);
                                 TouAchievements.Cheater.Unlock();

@@ -13,6 +13,7 @@ namespace TownOfUs.Patches.DraftMode
     {
         internal static bool SkipIntercept;
         internal static bool PostDraftCountdownActive;
+        internal static bool ShipStartInProgress;
 
         [HarmonyPrefix]
         public static bool Prefix(GameStartManager __instance, out bool __state)
@@ -36,6 +37,7 @@ namespace TownOfUs.Patches.DraftMode
 
             if (DraftManager.IsDraftActive)
             {
+                __instance.ResetStartState();
                 __state = false;
                 return false;
             }
@@ -63,6 +65,7 @@ namespace TownOfUs.Patches.DraftMode
 
             if (!HasEnoughRoles(players.Count, out var missing))
             {
+                __instance.ResetStartState();
                 var msg = MiraLocaleManager.Get("TouDraftNotEnoughRoles", "Not enough roles enabled for Draft mode. Need at least {0} role slots, have {1}.")
                     .Replace("{0}", players.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))
                     .Replace("{1}", (players.Count - missing).ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -74,7 +77,7 @@ namespace TownOfUs.Patches.DraftMode
             }
 
             __state = false;
-            __instance.countDownTimer = 10f;
+            __instance.ResetStartState();
             DraftEngine.Start(players);
             return false;
         }
@@ -123,9 +126,16 @@ namespace TownOfUs.Patches.DraftMode
     [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.Start))]
     public static class DraftShipStatusStartPatch
     {
+        [HarmonyPrefix]
+        public static void Prefix()
+        {
+            GameStartPatch.ShipStartInProgress = true;
+        }
+
         [HarmonyPostfix]
         public static void Postfix()
         {
+            GameStartPatch.ShipStartInProgress = false;
             DraftScreenController.Hide();
             DraftStatusOverlay.SetState(OverlayState.Hidden);
             DraftCancelButton.Hide();

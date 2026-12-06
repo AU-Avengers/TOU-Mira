@@ -165,7 +165,7 @@ public static class DraftManager
         DraftStatusOverlay.SetState(OverlayState.Hidden);
         DraftSidebarManager.InvalidateCache();
 
-        GameStartManager.Instance?.ResetStartState();
+        TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager?.ResetStartState();
     }
 
     public static bool IsDraftablePlayer(PlayerControl? player)

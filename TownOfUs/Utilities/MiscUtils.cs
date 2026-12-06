@@ -2840,6 +2840,15 @@ public static class MiscUtils
         }
         return GetRoleTmpIcon(role);
     }
+
+    public static string GetToggledRoleTmpIcon(RoleTypes role, bool enabled)
+    {
+        if (!enabled)
+        {
+            return string.Empty;
+        }
+        return GetRoleTmpIcon(role);
+    }
 }
 
 public enum GameUtility

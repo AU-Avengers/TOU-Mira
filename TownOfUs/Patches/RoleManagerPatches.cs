@@ -384,8 +384,20 @@ public static class TouRoleManagerPatches
     /// </summary>
     private static void AssignRoleToPlayer(PlayerControl player, ushort roleId, bool viaUpCommand)
     {
+        var actualRole = RoleManager.Instance.GetRole((RoleTypes)roleId);
+        if (actualRole.IsDead)
+        {
+            if (actualRole.IsNeutral())
+            {
+                player.RpcSetRole(RoleId.GetType<AmnesiacRole>());
+            }
+            else
+            {
+                player.RpcSetRole(actualRole.TeamType is RoleTeamTypes.Crewmate ? RoleTypes.Crewmate : RoleTypes.Impostor);
+            }
+        }
         player.RpcSetRole((RoleTypes)roleId);
-        var roleName = RoleManager.Instance.GetRole((RoleTypes)roleId).GetRoleName();
+        var roleName = actualRole.GetRoleName();
         var source = viaUpCommand ? " (via /up)" : string.Empty;
         var roleText = $"SelectRoles - player: '{player.Data.PlayerName}', role: '{roleName}'{source}";
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Warning, roleText);
@@ -629,13 +641,14 @@ public static class TouRoleManagerPatches
         [
             RoleListOption.CrewInvest, RoleListOption.CrewKilling, RoleListOption.CrewPower,
             RoleListOption.CrewProtective, RoleListOption.CrewSupport, RoleListOption.CrewCommon,
-            RoleListOption.CrewSpecial, RoleListOption.CrewRandom, RoleListOption.NeutKilling
+            RoleListOption.CrewSpecial, RoleListOption.CrewRandom, RoleListOption.NeutKilling,
+            RoleListOption.CrewBasic
         ];
         List<RoleListOption> impBuckets =
         [
             RoleListOption.ImpConceal, RoleListOption.ImpKilling, RoleListOption.ImpPower,
             RoleListOption.ImpSupport, RoleListOption.ImpCommon, RoleListOption.ImpSpecial,
-            RoleListOption.ImpRandom
+            RoleListOption.ImpRandom, RoleListOption.ImpBasic
         ];
 
         // Build and adjust role list buckets

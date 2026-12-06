@@ -557,6 +557,9 @@ public static class DraftEngine
     private static void Finish()
     {
         _running = false;
+        GameStartPatch.PostDraftCountdownActive = true;
+        TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
+
         var mode = Opts.DraftRecap;
         var entries = DraftManager.States.OrderBy(s => s.SlotNumber).Select(s => Recap(s, mode)).ToList();
 
@@ -592,15 +595,19 @@ public static class DraftEngine
         }
 
         var client = AmongUsClient.Instance;
-        if (!client.AmHost || GameStartManager.Instance == null || client.GameState != InnerNet.InnerNetClient.GameStates.Joined)
+        if (!client.AmHost ||
+            TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager is not { } manager ||
+            !manager ||
+            client.GameState != InnerNet.InnerNetClient.GameStates.Joined)
         {
             yield break;
         }
 
         GameStartPatch.SkipIntercept = true;
         GameStartPatch.PostDraftCountdownActive = true;
-        var manager = GameStartManager.Instance;
         var minPlayers = manager.MinPlayers;
+
+        TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
 
         manager.ResetStartState();
         manager.MinPlayers = 1;
@@ -614,14 +621,18 @@ public static class DraftEngine
             yield return null;
         }
 
-        if (client.GameState == InnerNet.InnerNetClient.GameStates.Joined && GameStartManager.Instance != null)
+        if (client.GameState == InnerNet.InnerNetClient.GameStates.Joined &&
+            TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager is { } activeManager)
         {
-            GameStartManager.Instance.ReallyBegin(false);
+            activeManager.ResetStartState();
+            activeManager.ReallyBegin(false);
         }
 
-        GameStartManager.Instance?.MinPlayers = minPlayers;
+        if (TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager is { } finalManager)
+        {
+            finalManager.MinPlayers = minPlayers;
+        }
 
         GameStartPatch.SkipIntercept = false;
-        GameStartPatch.PostDraftCountdownActive = false;
     }
 }
