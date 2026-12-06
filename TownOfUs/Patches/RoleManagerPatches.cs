@@ -641,13 +641,14 @@ public static class TouRoleManagerPatches
         [
             RoleListOption.CrewInvest, RoleListOption.CrewKilling, RoleListOption.CrewPower,
             RoleListOption.CrewProtective, RoleListOption.CrewSupport, RoleListOption.CrewCommon,
-            RoleListOption.CrewSpecial, RoleListOption.CrewRandom, RoleListOption.NeutKilling
+            RoleListOption.CrewSpecial, RoleListOption.CrewRandom, RoleListOption.NeutKilling,
+            RoleListOption.CrewBasic
         ];
         List<RoleListOption> impBuckets =
         [
             RoleListOption.ImpConceal, RoleListOption.ImpKilling, RoleListOption.ImpPower,
             RoleListOption.ImpSupport, RoleListOption.ImpCommon, RoleListOption.ImpSpecial,
-            RoleListOption.ImpRandom
+            RoleListOption.ImpRandom, RoleListOption.ImpBasic
         ];
 
         // Build and adjust role list buckets
