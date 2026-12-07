@@ -4,13 +4,17 @@ on: ["workflow_dispatch", "push", "pull_request"]
 
 jobs:
   build:
+    permissions:
+      id-token: write  # enable GitHub OIDC token issuance for this job
+      contents: write    # allows action to read repository?
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v7
         with:
           submodules: 'recursive'
 
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/.nuget/packages
@@ -20,7 +24,7 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 8.0.x
 
@@ -28,6 +32,9 @@ jobs:
         uses: cake-build/cake-action@v3
         with:
           verbosity: Diagnostic
+          cake-version: 7.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/upload-artifact@v4
         if: github.ref_type != 'tag'
@@ -85,7 +92,7 @@ jobs:
           path: TownOfUs/bin/Publish/TownOfUsMira.*.nupkg
           retention-days: 7
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         if: github.ref_type == 'tag'
         with:
           draft: true
@@ -93,13 +100,129 @@ jobs:
             TownOfUs/bin/Publish/TownOfUsMira.dll
             TownOfUs/bin/Publish/TownOfUsMira-Android.dll
             TownOfUs/bin/Publish/TownOfUsMira-iOS.dll
-          
+
+      # Get a short-lived NuGet API key
+      - name: NuGet login (OIDC → temp API key)
+        if: github.ref == 'refs/heads/dev' || github.ref_type == 'tag'
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Push NuGet CI
         if: github.ref == 'refs/heads/dev'
         run: |
-          dotnet nuget push TownOfUs/bin/Release/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
-          
+          dotnet nuget push TownOfUs/bin/Release/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
+
       - name: Push NuGet Release
         if: github.ref_type == 'tag'
         run: |
-          dotnet nuget push TownOfUs/bin/Publish/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+          dotnet nuget push TownOfUs/bin/Publish/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate
+
+      - name: Cache BepInEx and Reactor download
+        id: cache
+        uses: actions/cache@v6
+        with:
+          path: BepInEx
+          key: BepInEx-${{ hashFiles('**/packages.lock.json') }}
+
+      # This part below is taken from Submerged's workflow.
+      - name: Download BepInEx
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          BEPINEX_VERSION=752
+          curl -o build_page.html https://builds.bepinex.dev/projects/bepinex_be
+          ARCHIVE_NAME_X64=$(grep -o "BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.${BEPINEX_VERSION}+[^\"']*.zip" build_page.html)
+          curl -o BepInEx_x64.zip https://builds.bepinex.dev/projects/bepinex_be/${BEPINEX_VERSION}/${ARCHIVE_NAME_X64}
+          mkdir BepInEx
+          unzip BepInEx_x64.zip -d BepInEx
+          chmod -R u+rwx BepInEx
+          mkdir BepInEx/BepInEx/config/
+          mkdir BepInEx/CorsacCosmetics/
+          mkdir BepInEx/CorsacCosmetics/Bundles/
+
+      - name: Download and copy Mini's Region Install
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          MINI_INSTALL_VER=v1.2.0
+          curl -L -o Mini.RegionInstall.dll https://github.com/miniduikboot/Mini.RegionInstall/releases/download/${MINI_INSTALL_VER}/Mini.RegionInstall.dll
+          cp Mini.RegionInstall.dll BepInEx/BepInEx/plugins/Mini.RegionInstall.dll
+
+      - name: Download and copy Reactor
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          REACTOR_VER=2.5.1
+          curl -L -o Reactor.dll https://github.com/NuclearPowered/Reactor/releases/download/${REACTOR_VER}/Reactor.dll
+          cp Reactor.dll BepInEx/BepInEx/plugins/Reactor.dll
+
+      - name: Download and copy MiraAPI
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          MIRA_API_VER=$(grep '<PackageReference Include="AllOfUs.MiraAPI"' AmongUsPublish.props | sed 's/.*Version="\([^"]*\)".*/\1/')
+          curl -L -o MiraAPI.dll https://github.com/All-Of-Us-Mods/MiraAPI/releases/download/${MIRA_API_VER}/MiraAPI.dll
+          cp MiraAPI.dll BepInEx/BepInEx/plugins/MiraAPI.dll
+
+      - name: Download and copy AchievementsAPI
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          ACHIEVEMENTS_API_VER=v2.0.2
+          curl -L -o AchievementsAPI.dll https://github.com/am-clonec/AchievementsAPI/releases/download/${ACHIEVEMENTS_API_VER}/AchievementsAPI.dll
+          cp AchievementsAPI.dll BepInEx/BepInEx/plugins/AchievementsAPI.dll
+
+      - name: Download and copy Corsac Cosmetics
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          CORSAC_VER=4.0.0
+          curl -L -o CorsacCosmetics.dll https://github.com/XtraCube/CorsacCosmetics/releases/download/${CORSAC_VER}/CorsacCosmetics.dll
+          cp CorsacCosmetics.dll BepInEx/BepInEx/plugins/CorsacCosmetics.dll
+
+      - name: Download and copy IL2CPP Interop Patcher
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          IL2_PATCH_VER=v1.0.0
+          curl -L -o Il2CppInteropGcFix.dll https://github.com/AU-Avengers/Il2CppInteropGcFix/releases/download/${ACHIEVEMENTS_API_VER}/Il2CppInteropGcFix.dll
+          cp Il2CppInteropGcFix.dll BepInEx/BepInEx/patchers/Il2CppInteropGcFix.dll
+
+      - name: Replace BepInEx Configuration Files
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cp -r BepInExPackData/config/* BepInEx/BepInEx/config/
+
+      - name: Download and copy Cosmetics Bundles
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+            curl -L -o cosmetics.zip https://github.com/AU-Avengers/TownOfUs-Cosmetics/archive/refs/heads/main.zip
+            unzip -q cosmetics.zip
+            cp -r TownOfUs-Cosmetics-main/Bundles/. BepInEx/CorsacCosmetics/Bundles/
+            rm -rf cosmetics.zip TownOfUs-Cosmetics-main
+
+      - name: Copy ToU Mira
+        if: github.ref_type == 'tag'
+        run: |
+          cp TownOfUs/bin/Publish/TownOfUsMira.dll BepInEx/BepInEx/plugins/TownOfUsMira.dll
+
+      - name: Copy ToU Mira
+        if: github.ref_type != 'tag'
+        run: |
+          cp TownOfUs/bin/Release/TownOfUsMira.dll BepInEx/BepInEx/plugins/TownOfUsMira.dll
+
+      - name: Upload x64 mod archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: TouMira-x64-Release
+          path: BepInEx
+
+      - name: Package Mod Zips for Release
+        if: github.ref_type == 'tag'
+        run: |
+          zip -r TouMira-x64-Release.zip BepInEx
+
+      - uses: softprops/action-gh-release@v3
+        if: github.ref_type == 'tag'
+        with:
+          draft: true
+          files: |
+            TownOfUs/bin/Publish/TownOfUsMira.dll
+            TownOfUs/bin/Publish/TownOfUsMira-Android.dll
+            TownOfUs/bin/Publish/TownOfUsMira-iOS.dll
+            TouMira-x64-Release.zip

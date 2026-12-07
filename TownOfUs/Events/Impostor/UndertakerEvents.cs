@@ -9,13 +9,14 @@ using TownOfUs.Roles.Impostor;
 
 namespace TownOfUs.Events.Impostor;
 
+[RegisterEventContainer]
 public static class UndertakerEvents
 {
     [RegisterEvent]
     public static void OnMeetingEventHandler(StartMeetingEvent _)
     {
         foreach (var undertaker in CustomRoleUtils.GetActiveRolesOfType<UndertakerRole>()
-                     .Select(undertaker => undertaker.Player))
+                     .Select(undertaker => undertaker.Player).ToList())
         {
             undertaker.TryRemoveModifier<DragModifier>();
 

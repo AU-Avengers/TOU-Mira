@@ -27,6 +27,9 @@ public static class PlayerJoinPatch
 
     internal static void Postfix()
     {
+        SpectatorRole.TrackedPlayers.Clear();
+        SpectatorRole.FixedCam = false;
+
         TouKeybinds.ZoomIn.OnActivate(() =>
         {
             Zoom(false);
@@ -66,7 +69,6 @@ public static class PlayerJoinPatch
         {
             yield return null;
         }
-
 
         while (!PlayerControl.LocalPlayer)
         {

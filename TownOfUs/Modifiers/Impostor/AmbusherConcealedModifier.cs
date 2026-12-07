@@ -21,6 +21,7 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
     public override bool AutoStart => false;
     public bool VisualPriority => true;
     public override bool VisibleToOthers => false;
+    public override bool HaltsAllVisualChanges => true;
     public PlayerControl Target => target;
 
     public VisualAppearance GetVisualAppearance()
@@ -58,7 +59,7 @@ public sealed class AmbusherConcealedModifier(PlayerControl target) : ConcealedM
     private IEnumerator CoSetBodyReportable()
     {
         var ogPos = Player.transform.position;
-        yield return new WaitForSeconds(0.01f);
+        yield return new WaitForSeconds(0.11f);
         if (!Target.HasDied() || MeetingHud.Instance || Player.HasDied())
         {
             Player.RemoveModifier(this);

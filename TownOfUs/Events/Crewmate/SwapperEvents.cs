@@ -11,6 +11,7 @@ using UnityEngine;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class SwapperEvents
 {
     // lower number higher priority
@@ -35,7 +36,7 @@ public static class SwapperEvents
         var swap1 = swapper.Swap1.PlayerId;
         var swap2 = swapper.Swap2.PlayerId;
 
-        var originalVoteList = @event.Votes;
+        var originalVoteList = @event.Votes.ToList();
 
         if (TiebreakerEvents.TiebreakingVote.HasValue)
         {
@@ -108,7 +109,7 @@ public static class SwapperEvents
         var swap1 = swapper.Swap1.PlayerId;
         var swap2 = swapper.Swap2.PlayerId;
 
-        var originalVoteList = @event.Votes;
+        var originalVoteList = @event.Votes.ToList();
         @event.Votes.Clear();
 
         foreach (var vote in originalVoteList)
@@ -130,9 +131,9 @@ public static class SwapperEvents
 
     private static IEnumerator PerformSwaps()
     {
-        var swapperRoles = CustomRoleUtils.GetActiveRolesOfType<SwapperRole>();
+        var swapperRoles = CustomRoleUtils.GetActiveRolesOfType<SwapperRole>().ToList();
 
-        var duration = 4f / (swapperRoles.Count() + 1);
+        var duration = 4f / (swapperRoles.Count + 1);
 
         foreach (var role in swapperRoles)
         {

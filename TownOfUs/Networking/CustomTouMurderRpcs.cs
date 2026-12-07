@@ -174,7 +174,7 @@ public static class CustomTouMurderRpcs
         var firstTarget = true;
         var victims = new Dictionary<byte, string>();
         var survivors = new Dictionary<byte, string>();
-        var allPlayers = PlayerControl.AllPlayerControls.Where(x => targets.ContainsKey(x.PlayerId));
+        var allPlayers = PlayerControl.AllPlayerControls.ToArray().Where(x => targets.ContainsKey(x.PlayerId)).ToList();
         foreach (var target in allPlayers)
         {
             var beforeMurderEvent = new BeforeMurderEvent(source, target, isIndirect, ignoreShields, inMeeting);
@@ -316,7 +316,7 @@ public static class CustomTouMurderRpcs
         var murderResultFlagsGood = MurderResultFlags.DecisionByHost | MurderResultFlags.Succeeded;
         var murderResultFlagsBad = MurderResultFlags.DecisionByHost | MurderResultFlags.FailedError;
 
-        var allVictims = PlayerControl.AllPlayerControls.Where(x => victims.ContainsKey(x.PlayerId));
+        var allVictims = PlayerControl.AllPlayerControls.ToArray().Where(x => victims.ContainsKey(x.PlayerId)).ToList();
         foreach (var target in allVictims)
         {
             GameHistory.UpdatePlayerDeathData(target.PlayerId, MiraLocaleManager.Get($"DiedTo{cod}"), 0,
@@ -340,7 +340,8 @@ public static class CustomTouMurderRpcs
                 playKillSound);
         }
 
-        var allSurvivors = PlayerControl.AllPlayerControls.Where(x => survivors.ContainsKey(x.PlayerId));
+        var allSurvivors = PlayerControl.AllPlayerControls.ToArray().Where(x => survivors.ContainsKey(x.PlayerId))
+            .ToList();
         foreach (var target in allSurvivors)
         {
             source.CustomMurder(
@@ -405,7 +406,7 @@ public static class CustomTouMurderRpcs
 
         var murderResultFlags2 = MurderResultFlags.DecisionByHost | murderResultFlags;
 
-        var allPlayers = PlayerControl.AllPlayerControls.Where(x => targets.ContainsKey(x.PlayerId));
+        var allPlayers = PlayerControl.AllPlayerControls.ToArray().Where(x => targets.ContainsKey(x.PlayerId)).ToList();
         foreach (var target in allPlayers)
         {
             if (murderResultFlags2.HasFlag(MurderResultFlags.Succeeded) &&
@@ -1095,7 +1096,8 @@ public static class CustomTouMurderRpcs
         new(TouAssets.MeetingDeathBloodAnim1, TouAssets.MeetingDeathAnim1),
         new(TouAssets.MeetingDeathBloodAnim2, TouAssets.MeetingDeathAnim2),
         new(TouAssets.MeetingDeathBloodAnim3, TouAssets.MeetingDeathAnim3),
-        new(TouAssets.MeetingDeathBloodAnim4, TouAssets.MeetingDeathAnim4)
+        new(TouAssets.MeetingDeathBloodAnim4, TouAssets.MeetingDeathAnim4),
+        new(TouAssets.MeetingDeathAnim5, TouAssets.MeetingDeathAnim5)
      ];
 
     /// <summary>
@@ -1339,7 +1341,11 @@ public static class CustomTouMurderRpcs
     public static void TriggerKillAnimation(this KillOverlay overlay, NetworkedPlayerInfo killer,
         NetworkedPlayerInfo victim, ExtendedKillAnimType animType)
     {
-        OverlayKillAnimation killAnimation;
+        overlay.ShowKillAnimation(GetKillAnimation(overlay, animType), killer, victim);
+    }
+
+    public static OverlayKillAnimation GetKillAnimation(KillOverlay overlay, ExtendedKillAnimType animType)
+    {
         if (StoredKillAnimations.Length == 0)
         {
             OverlayKillAnimation[] self = overlay.KillAnims;
@@ -1347,12 +1353,9 @@ public static class CustomTouMurderRpcs
         }
         if (animType is ExtendedKillAnimType.HorseWrangler)
         {
-            killAnimation = overlay.HorseWrangleAnims.Random()!;
-            overlay.ShowKillAnimation(killAnimation, killer, victim);
-            return;
+            return overlay.HorseWrangleAnims.Random()!;
         }
-        killAnimation = StoredKillAnimations.FirstOrDefault(x => x.KillType == (KillAnimType)animType) ?? StoredKillAnimations[0];
-        overlay.ShowKillAnimation(killAnimation, killer, victim);
+        return StoredKillAnimations.FirstOrDefault(x => x.KillType == (KillAnimType)animType) ?? StoredKillAnimations[0];
     }
 
     public static void EliminatePlayer(PlayerVoteArea voteArea)
@@ -1459,14 +1462,24 @@ public static class CustomTouMurderRpcs
 
         var bloodAnim = animation.transform.GetChild(0).GetComponent<SpriteAnim>();
 
-        bloodAnim.Play(trueAnim.Key, 1.05f);
+        if (trueAnim.Key == trueAnim.Value)
+        {
+            bloodAnim.transform.gameObject.SetActive(false);
+        }
+        else
+        {
+            bloodAnim.Play(trueAnim.Key, 1.05f);
+        }
         bodysAnim.Play(trueAnim.Value, 1.05f);
         var bodyAnimLength = bodysAnim.m_currAnim.length;
-        var isRhm = (bloodAnim.Clip == TouAssets.MeetingDeathBloodAnim4);
-
-        if (isRhm)
+        if (bodysAnim.Clip == TouAssets.MeetingDeathAnim4.LoadAsset())
         {
             SoundManager.Instance.PlaySound(TouAudio.LaserKillSound, false);
+            yield return new WaitForSeconds(bodyAnimLength);
+        }
+        else if (bodysAnim.Clip == TouAssets.MeetingDeathAnim5.LoadAsset())
+        {
+            SoundManager.Instance.PlaySound(TouAudio.MeltKillSound, false);
             yield return new WaitForSeconds(bodyAnimLength);
         }
         else

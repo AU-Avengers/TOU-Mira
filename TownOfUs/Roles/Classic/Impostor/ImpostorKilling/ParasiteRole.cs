@@ -11,6 +11,7 @@ using MiraAPI.Utilities;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities;
 using Reactor.Utilities.Extensions;
+using TownOfUs.Events.Impostor;
 using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Modules.ControlSystem;
@@ -79,7 +80,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Decay", "Kill"),
             MiraLocaleManager.Get("MiraApi.AbilityType.Indirect"),
             MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Decay.WikiDescription"),
-            TouAssets.KillSprite)
+            TouImpAssets.ParasiteKillSprite)
     ];
 
     public override void Initialize(PlayerControl player)
@@ -563,11 +564,9 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
 
         MarkPiPSettingsDirty(resetManualThisSession: true);
 
-        parasiteCam = Instantiate(Camera.main);
-        parasiteCam.name = "TOU-ParasiteCam";
+        parasiteCam = new GameObject("TOU-ParasiteCam").AddComponent<Camera>();
+        parasiteCam.CopyFrom(Camera.main);
         parasiteCam.orthographicSize = 1.5f;
-        parasiteCam.transform.DestroyChildren();
-        parasiteCam.GetComponent<FollowerCamera>()?.Destroy();
         parasiteCam.nearClipPlane = -1;
         parasiteCam.depth = Camera.main.depth + 1;
         parasiteCam.gameObject.SetActive(true);
@@ -590,7 +589,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
     {
         if (parasiteCam?.gameObject != null)
         {
-            parasiteCam.Destroy();
+            parasiteCam.gameObject.Destroy();
             parasiteCam = null;
         }
 
@@ -676,6 +675,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         Coroutines.Start(role.CoFinishControl(target));
     }
 
+    [HideFromIl2Cpp]
     public IEnumerator CoFinishControl(PlayerControl target)
     {
         var parasite = Player;
@@ -697,6 +697,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         {
             target.MyPhysics.ExitAllVents();
         }
+        target.MyPhysics.ResetMoveState();
 
         if (target.AmOwner)
         {
@@ -755,6 +756,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
             {
                 target.MyPhysics.body?.velocity = Vector2.zero;
                 target.MyPhysics.SetNormalizedVelocity(Vector2.zero);
+                target.MyPhysics.ResetMoveState();
             }
 
             if (target.NetTransform != null)
@@ -825,6 +827,10 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         if (toKillPlayer && parasite != null && target != null)
         {
             new TouAbilityEvent(AbilityType.ParasiteKill, parasite, target).InvokeEvent();
+            if (target.AmOwner && !MeetingHud.Instance)
+            {
+                ParasiteEvents.NextKillFromParasite = true;
+            }
             CustomTouMurderRpcs.Indirect(parasite, target, MeetingCheck.Ignore, true, true, true,
                 true, !MeetingHud.Instance, false, !MeetingHud.Instance, !MeetingHud.Instance, "Parasite");
         }

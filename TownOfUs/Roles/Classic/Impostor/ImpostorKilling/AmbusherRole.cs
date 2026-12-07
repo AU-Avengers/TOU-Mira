@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Collections;
+using System.Text;
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Events;
@@ -10,6 +11,7 @@ using MiraAPI.Networking;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
+using Reactor.Utilities;
 using TownOfUs.Buttons.Impostor;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Modules;
@@ -156,6 +158,13 @@ public sealed class AmbusherRole(IntPtr cppPtr)
             lockInfo: DeathHandlerOverride.SetTrue, playerState: StoredPlayerState.Dead);
         }
 
+        Coroutines.Start(CoAmbushPlayer(ambusher, target, murderResultFlags2));
+    }
+
+    private static IEnumerator CoAmbushPlayer(PlayerControl ambusher, PlayerControl target, MurderResultFlags murderResultFlags2)
+    {
+        ambusher.AddModifier<AmbusherConcealedModifier>(target);
+        yield return new WaitForSeconds(0.1f);
         ambusher.CustomMurder(
             target,
             null,
@@ -165,6 +174,5 @@ public sealed class AmbusherRole(IntPtr cppPtr)
             true,
             true,
             false);
-        ambusher.AddModifier<AmbusherConcealedModifier>(target);
     }
 }

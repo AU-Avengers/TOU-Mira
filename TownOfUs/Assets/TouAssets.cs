@@ -13,7 +13,7 @@ public static class TouAssets
     private const string LocalTabsPath = "TownOfUs.Resources.LocalTabs";
     private static string BetaIdentifier => TownOfUsPlugin.IsDevBuild ? "Beta" : string.Empty;
 
-    public static readonly AssetBundle MainBundle = AssetBundleManager.Load("tou-assets");
+    public static readonly AssetBundle MainBundle = AssetBundleManager.Load(TownOfUsPlugin.TouAssembly, "tou-assets");
     public static LoadableBundleSubAssetHolder MeetingAbilityHolder { get; } = new("MeetingAbilitySprites", MainBundle);
     public static LoadableBundleSubAssetHolder AbilityHolder { get; } = new("AbilitySprites", MainBundle);
     public static LoadableBundleSubAssetHolder RoleBannerHolder { get; } = new("RoleBannerSprites", MainBundle);
@@ -187,6 +187,12 @@ public static class TouAssets
     public static LoadableAsset<Sprite> SpellslingerPlayerSprite { get; } =
         new LoadableBundleAsset<Sprite>("SpellslingerPlayer", MainBundle);
 
+    public static LoadableAsset<Sprite> TrapperPlayerSprite { get; } =
+        new LoadableBundleAsset<Sprite>("TrapperPlayer", MainBundle);
+
+    public static LoadableAsset<Sprite> PlaguebearerPlayerSprite { get; } =
+        new LoadableBundleAsset<Sprite>("PlaguebearerPlayer", MainBundle);
+
     public static LoadableAsset<GameObject> ParasiteOverlay { get; } =
         new LoadableBundleAsset<GameObject>("ParasiteOverlayObj", MainBundle);
 
@@ -202,6 +208,9 @@ public static class TouAssets
     public static LoadableAsset<GameObject> AmbushPrefab { get; } =
         new LoadableBundleAsset<GameObject>("Ambush", MainBundle);
 
+    public static LoadableAsset<GameObject> AmbushKillOverlayPrefab { get; } =
+        new LoadableBundleAsset<GameObject>("AmbushKillOverlay", MainBundle);
+
     public static LoadableAsset<GameObject> EscapistMarkPrefab { get; } =
         new LoadableBundleAsset<GameObject>("EscapistMark", MainBundle);
 
@@ -210,6 +219,9 @@ public static class TouAssets
 
     public static LoadableAsset<Sprite> MinerVentSprite { get; } =
         new LoadableBundleAsset<Sprite>("MinerVent", MainBundle);
+
+    public static LoadableAsset<GameObject> MinerVentPrefab { get; } =
+        new LoadableBundleAsset<GameObject>("MinerVent", MainBundle);
 
     public static LoadableAsset<GameObject> MeetingDeathPrefab { get; } =
         new LoadableBundleAsset<GameObject>("DeathAnimation", MainBundle);
@@ -221,6 +233,9 @@ public static class TouAssets
         new LoadableBundleAsset<GameObject>("MayorPostReveal", MainBundle);
 
     public static LoadableAsset<GameObject> MediumSpirit { get; } = new LoadableBundleAsset<GameObject>("MediumSpirit", MainBundle);
+
+    public static LoadableAsset<RuntimeAnimatorController> WarlockKillButtonAnimator { get; } =
+        new LoadableBundleAsset<RuntimeAnimatorController>("WarlockKillAnimator", MainBundle);
 
     public static LoadableAsset<AnimationClip> HeartbeatAnim { get; } =
         new LoadableBundleAsset<AnimationClip>("HeartbeatAnim", MainBundle);
@@ -254,6 +269,9 @@ public static class TouAssets
 
     public static LoadableAsset<AnimationClip> MeetingDeathBloodAnim4 { get; } =
         new LoadableBundleAsset<AnimationClip>("DeathMeetingLaserBlood", MainBundle);
+
+    public static LoadableAsset<AnimationClip> MeetingDeathAnim5 { get; } =
+        new LoadableBundleAsset<AnimationClip>("DeathMeetingMelt", MainBundle);
 
     public static LoadableAsset<GameObject> ScatterUI { get; } =
         new LoadableBundleAsset<GameObject>("ScatterUI", MainBundle);
@@ -500,6 +518,12 @@ public static class TouAssets
 
     public static readonly LoadableAsset<Sprite> DeputyOutfit =
         new LoadableBundleAsset<Sprite>("DeputyOutfit", MainBundle);
+
+    public static readonly LoadableAsset<GameObject> DeputyKillOverlayPrefab =
+        new LoadableBundleAsset<GameObject>("DeputyKillOverlay", MainBundle);
+
+    public static readonly LoadableAsset<AnimationClip> DeputyKillOutfitLoop =
+        new LoadableBundleAsset<AnimationClip>("Deputy_Kill_Loop-Outfit_Anim", MainBundle);
 
     public static readonly LoadableAsset<Sprite> DeputyRevealBg =
         new LoadableBundleAsset<Sprite>("DeputyRevealBg", MainBundle);

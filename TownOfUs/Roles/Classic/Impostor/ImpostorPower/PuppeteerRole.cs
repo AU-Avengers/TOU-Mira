@@ -9,6 +9,7 @@ using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities;
+using TownOfUs.Events.Impostor;
 using TownOfUs.Events.TouEvents;
 using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Impostor;
@@ -66,6 +67,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     {
         RoleBehaviourStubs.Initialize(this, player);
         ClearControlLocal();
+        PuppeteerEvents.CanPuppeteerMove = true;
     }
 
     public override void Deinitialize(PlayerControl targetPlayer)
@@ -73,6 +75,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
         ClearControlLocal();
+        PuppeteerEvents.CanPuppeteerMove = true;
     }
 
     public override void OnMeetingStart()
@@ -190,6 +193,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
         Coroutines.Start(role.CoFinishControl(target));
     }
 
+    [HideFromIl2Cpp]
     public IEnumerator CoFinishControl(PlayerControl target)
     {
         var puppeteer = Player;
@@ -213,6 +217,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
         {
             target.MyPhysics.ExitAllVents();
         }
+        target.MyPhysics.ResetMoveState();
 
         if (target.AmOwner)
         {
@@ -271,6 +276,7 @@ public sealed class PuppeteerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
             {
                 target.MyPhysics.body?.velocity = Vector2.zero;
                 target.MyPhysics.SetNormalizedVelocity(Vector2.zero);
+                target.MyPhysics.ResetMoveState();
             }
 
             if (target.NetTransform != null)

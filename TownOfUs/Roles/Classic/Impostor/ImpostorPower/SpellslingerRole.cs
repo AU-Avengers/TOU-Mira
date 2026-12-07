@@ -108,31 +108,8 @@ public sealed class SpellslingerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITow
         {
             var title =
                 $"<color=#{TownOfUsColors.ImpSoft.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.SpellslingerMessageTitle")}</color>";
-            MiscUtils.GetAndCreateAddFakeChat(out var pooledBubble, out var clonedBubble, PlayerControl.LocalPlayer.Data, title, report, false, true);
-            pooledBubble.ColorBlindName.gameObject.SetActive(false);
-            clonedBubble.ColorBlindName.gameObject.SetActive(false);
-
-            var pooledCos = pooledBubble.Player.cosmetics;
-            pooledCos.skin.gameObject.SetActive(false);
-            pooledCos.hat.gameObject.SetActive(false);
-            pooledCos.skin.gameObject.SetActive(false);
-            pooledCos.currentBodySprite.BodySprite.enabled = false;
-            var jailedPlayer = Instantiate(pooledCos.visor.gameObject, pooledCos.transform);
-            jailedPlayer.GetComponent<VisorLayer>().Destroy();
-            jailedPlayer.GetComponent<SpriteRenderer>().sprite = TouAssets.SpellslingerPlayerSprite;
-            pooledCos.visor.gameObject.SetActive(false);
-            pooledCos.transform.localPosition -= new Vector3(0, 0.05f);
-
-            var clonedCos = clonedBubble.Player.cosmetics;
-            clonedCos.skin.gameObject.SetActive(false);
-            clonedCos.hat.gameObject.SetActive(false);
-            clonedCos.skin.gameObject.SetActive(false);
-            clonedCos.currentBodySprite.BodySprite.enabled = false;
-            var jailedPlayer2 = Instantiate(clonedCos.visor.gameObject, clonedCos.transform);
-            jailedPlayer2.GetComponent<VisorLayer>().Destroy();
-            jailedPlayer2.GetComponent<SpriteRenderer>().sprite = TouAssets.SpellslingerPlayerSprite;
-            clonedCos.visor.gameObject.SetActive(false);
-            clonedCos.transform.localPosition -= new Vector3(0, 0.05f);
+            MiscUtils.CreateFakedChatWithSprite(TouAssets.SpellslingerPlayerSprite, PlayerControl.LocalPlayer.Data,
+                title, report, false, true, true, -0.05f);
         }
     }
 
@@ -140,13 +117,16 @@ public sealed class SpellslingerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITow
     public StringBuilder SetTabText()
     {
         var stringB = ITownOfUsRole.SetNewTabText(this);
-        var alivePlayers = PlayerControl.AllPlayerControls.Where(x => !GameHistory.IsFullyDead(x));
+        var alivePlayers = PlayerControl.AllPlayerControls.ToArray()
+            .Where(x => !GameHistory.IsFullyDead(x)).ToList();
 
         var hexed = alivePlayers
-            .Where(p => p.HasModifier<SpellslingerHexedModifier>());
+            .Where(p => p.HasModifier<SpellslingerHexedModifier>())
+            .ToList();
 
         var unhexedNonImpostors = alivePlayers
-            .Where(p => !p.IsImpostorAligned() && !p.HasModifier<SpellslingerHexedModifier>());
+            .Where(p => !p.IsImpostorAligned() && !p.HasModifier<SpellslingerHexedModifier>())
+            .ToList();
 
         if (EveryoneHexed())
         {
@@ -154,7 +134,7 @@ public sealed class SpellslingerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITow
         }
         else
         {
-            if (hexed.Any())
+            if (hexed.Count > 0)
             {
                 stringB.Append(TownOfUsPlugin.Culture, $"\n<b>{MiraLocaleManager.Get("TownOfUsMira.Role.SpellslingerTabHexedInfo")}</b>");
                 foreach (var player in hexed)
@@ -164,7 +144,7 @@ public sealed class SpellslingerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITow
                 }
             }
 
-            stringB.Append(TownOfUsPlugin.Culture, $"\n\n<b>{MiraLocaleManager.Get("TownOfUsMira.Role.SpellslingerTabHexCounter").Replace("<count>", $"{unhexedNonImpostors.Count()}")}</b>");
+            stringB.Append(TownOfUsPlugin.Culture, $"\n\n<b>{MiraLocaleManager.Get("TownOfUsMira.Role.SpellslingerTabHexCounter").Replace("<count>", $"{unhexedNonImpostors.Count}")}</b>");
         }
 
         return stringB;

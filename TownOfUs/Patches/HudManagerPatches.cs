@@ -17,6 +17,7 @@ using TownOfUs.Modules.DraftMode;
 using TownOfUs.Options;
 using TownOfUs.Options.Maps;
 using TownOfUs.Patches.Options;
+using TownOfUs.Patches.DraftMode;
 using TownOfUs.Roles;
 using TownOfUs.Roles.Neutral;
 using TownOfUs.Roles.Other;
@@ -263,10 +264,26 @@ public static class HudManagerPatches
 
         var roleAssignmentType = OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution();
 
-        if (CancelCountdownStart.CancelStartButton && AmongUsClient.Instance.AmHost)
+        if (CancelCountdownStart.SafeGameStartManager is { } gameStartManager)
         {
-            CancelCountdownStart.CancelStartButton.gameObject.SetActive(
-                GameStartManager.Instance.startState is GameStartManager.StartingStates.Countdown);
+            var postDraftCountdown = GameStartPatch.PostDraftCountdownActive;
+            if (gameStartManager.StartButton)
+            {
+                gameStartManager.StartButton.gameObject.SetActive(!postDraftCountdown);
+            }
+
+            if (CancelCountdownStart.CancelStartButton && AmongUsClient.Instance.AmHost)
+            {
+                CancelCountdownStart.CancelStartButton.gameObject.SetActive(
+                    gameStartManager.startState is GameStartManager.StartingStates.Countdown &&
+                    !postDraftCountdown);
+                if (GameStartManager.Instance.StartButton)
+                {
+                    GameStartManager.Instance.StartButton.gameObject.SetActive(!CancelCountdownStart.CancelStartButton.gameObject.activeSelf);
+                }
+            }
+
+            CancelCountdownStart.UpdateButtonText(gameStartManager);
         }
 
         foreach (var player in PlayerControl.AllPlayerControls)
@@ -778,7 +795,7 @@ public static class HudManagerPatches
         {
             var modifiers = MiscUtils.AllModifiers.Where(x =>
                 x.ParentMod != MiraPluginManager.GetPluginByGuid("auavengers.tou.mira") && x is GameModifier &&
-                x is not IWikiDiscoverable);
+                x is not IWikiDiscoverable).ToList();
             foreach (var modifier in modifiers)
             {
                 SoftWikiEntries.RegisterModifierEntry(modifier);
@@ -792,7 +809,7 @@ public static class HudManagerPatches
         BucketTooltipData.AllRoles.Clear();
         foreach (var pair in TooltipAlignments)
         {
-            var allRoles = MiscUtils.GetRegisteredRoles(pair.Value);
+            var allRoles = MiscUtils.GetRegisteredRoles(pair.Value).ToList();
             BucketTooltipData.RoleEntry[] roleEntry = [];
             foreach (var role in allRoles)
             {

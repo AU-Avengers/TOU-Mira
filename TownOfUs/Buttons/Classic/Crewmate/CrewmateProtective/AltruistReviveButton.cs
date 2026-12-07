@@ -144,16 +144,16 @@ public sealed class AltruistReviveButton : TownOfUsRoleButton<AltruistRole>, ILe
             OptionGroupSingleton<AltruistOptions>.Instance.ReviveRange.Value * ShipStatus.Instance.MaxLightRadius,
             Helpers.CreateFilter(Constants.NotShipMask));
 
-        var playersToRevive = bodiesInRange.Select(x => x.ParentId);
+        var playersToRevive = bodiesInRange.Select(x => x.ParentId).ToList();
 
-        TouAchievementEvents.OnAltruistRevive(PlayerControl.LocalPlayer, playersToRevive.Count());
+        TouAchievementEvents.OnAltruistRevive(PlayerControl.LocalPlayer, playersToRevive.Count);
 
         foreach (var playerId in playersToRevive)
         {
             var player = MiscUtils.PlayerById(playerId);
             if (player != null)
             {
-                if (OptionGroupSingleton<LoversOptions>.Instance.BothLoversDie)
+                if (player.IsLover() && OptionGroupSingleton<LoversOptions>.Instance.BothLoversDie)
                 {
                     var other = player.GetModifier<LoverModifier>()!.GetOtherLover;
                     if (!playersToRevive.Contains(other()!.PlayerId) && other()!.Data.IsDead)

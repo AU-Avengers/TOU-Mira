@@ -7,6 +7,7 @@ using TownOfUs.Modifiers.Game.Universal;
 
 namespace TownOfUs.Events.Modifiers;
 
+[RegisterEventContainer]
 public static class TiebreakerEvents
 {
     public static CustomVote? TiebreakingVote { get; set; }
@@ -35,7 +36,7 @@ public static class TiebreakerEvents
             return; // Skip everything if not a single person is tiebreaker
         }
 
-        var votes = @event.Votes;
+        var votes = @event.Votes.ToList();
         var player = tieBreakers.Random();
         var vote = votes.FirstOrDefault(x => x.Voter == player!.PlayerId);
 

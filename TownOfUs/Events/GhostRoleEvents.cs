@@ -17,6 +17,7 @@ using UnityEngine;
 
 namespace TownOfUs.Events;
 
+[RegisterEventContainer]
 public static class GhostRoleEvents
 {
     [RegisterEvent]
@@ -134,7 +135,7 @@ public static class GhostRoleEvents
             @event.Cancel();
         }
     }
-    
+
     [RegisterEvent]
     public static void PlayerCanUseEventHandler(PlayerCanUseEvent @event)
     {
@@ -178,11 +179,6 @@ public static class GhostRoleEvents
     [RegisterEvent(10000000)]
     public static void RoundStartEventHandler(RoundStartEvent @event)
     {
-        if (@event.TriggeredByIntro)
-        {
-            return;
-        }
-
         foreach (var ghost in CustomRoleUtils.GetActiveRoles().OfType<IGhostRole>())
         {
             if (ghost.Caught)

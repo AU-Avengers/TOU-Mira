@@ -17,6 +17,7 @@ using UnityEngine;
 
 namespace TownOfUs.Events.Impostor;
 
+[RegisterEventContainer]
 public static class TraitorEvents
 {
     [RegisterEvent(-1)]
@@ -60,7 +61,7 @@ public static class TraitorEvents
         {
             return;
         }
-        var alives = Helpers.GetAlivePlayers();
+        var alives = Helpers.GetAlivePlayers().ToList();
         if (crewpostor != null)
         {
             if (crewpostor.Player.HasDied() || alives.Any(x => x.IsImpostor()))
@@ -95,7 +96,7 @@ public static class TraitorEvents
             }
 
             var otherTraitors = Helpers.GetAlivePlayers()
-                .Where(x => x.HasModifier<ToBecomeTraitorModifier>() && x != traitorPlayer);
+                .Where(x => x.HasModifier<ToBecomeTraitorModifier>() && x != traitorPlayer).ToList();
             foreach (var faker in otherTraitors)
             {
                 faker.RpcRemoveModifier<ToBecomeTraitorModifier>();

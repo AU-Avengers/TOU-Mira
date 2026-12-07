@@ -4,6 +4,8 @@ using MiraAPI.GameOptions;
 using Reactor.Utilities;
 using TownOfUs.Options;
 using TownOfUs.Patches.DraftMode;
+using TownOfUs.Roles;
+using TownOfUs.Roles.Other;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -53,6 +55,11 @@ public static class DraftEngine
     {
         if (!AmongUsClient.Instance.AmHost) return;
 
+        players = players
+            .Where(p => p != null && p.Data != null && !p.Data.Disconnected &&
+                       !SpectatorRole.TrackedSpectators.Contains(p.GetBestPlayerDenomination()))
+            .ToList();
+
         Stop();
         _basePool = DraftRolePool.Build();
         if (_basePool.Count == 0)
@@ -62,7 +69,8 @@ public static class DraftEngine
             return;
         }
 
-        var slots = Enumerable.Range(1, players.Count).OrderBy(_ => Random.value).ToList();
+        var slots = Enumerable.Range(1, players.Count).ToArray();
+        DraftPlan.Shuffle(slots);
         var playerSlots = new Dictionary<byte, int>();
         for (var i = 0; i < players.Count; i++)
         {
@@ -130,7 +138,7 @@ public static class DraftEngine
         if (state is not { IsPickingNow: true, HasPicked: false }) return;
 
         var slot = state.SlotNumber;
-        if (ShufflesUsed.GetValueOrDefault(slot) >= Opts.ShufflesPerPlayer) return;
+        if (Opts.ShufflesPerPlayer > 0 && ShufflesUsed.GetValueOrDefault(slot) >= Opts.ShufflesPerPlayer) return;
 
         ShufflesUsed[slot] = ShufflesUsed.GetValueOrDefault(slot) + 1;
         if (DraftManager.TurnDuration <= MinShuffleWindow && DraftManager.TurnTimeLeft < MinShuffleWindow)
@@ -138,7 +146,7 @@ public static class DraftEngine
             DraftManager.TurnTimeLeft = MinShuffleWindow;
         }
 
-        Offer(slot);
+        Offer(slot, isShuffle: true);
     }
 
     private static void Stop()
@@ -161,29 +169,14 @@ public static class DraftEngine
         while (Active(session))
         {
             PruneGone();
-            var pending = DraftManager.States.Where(s => !s.HasPicked).Select(s => s.SlotNumber).OrderBy(x => x);
-            if (!pending.Any()) break;
+            var pending = DraftManager.States.Where(s => !s.HasPicked).Select(s => s.SlotNumber).OrderBy(x => x).ToList();
+            if (pending.Count == 0) break;
 
             _turn++;
             var batch = pending.Take(concurrency).ToList();
-            var forcedCrewSlots = pending
-                .TakeLast(Math.Min(_doubleDraftCrewSlotsRemaining, pending.Count()))
-                .ToHashSet();
-            var scheduledBatchSlots = batch.Where(slot => !forcedCrewSlots.Contains(slot)).ToList();
-            var spreadOffers = _plan.AssignSpreadOffers(Picked.Values.ToList(), scheduledBatchSlots.Count);
-            for (var i = 0; i < batch.Count; i++)
+            ScheduleSpreadOffers(pending);
+            foreach (var slot in batch)
             {
-                var slot = batch[i];
-                SpreadOffers.Remove(slot);
-                if (forcedCrewSlots.Contains(slot))
-                {
-                    SpreadOffers[slot] = new DraftSpreadOffer(DraftFaction.Crewmate, true);
-                }
-                else if (spreadOffers[scheduledBatchSlots.IndexOf(slot)] is { } spreadOffer)
-                {
-                    SpreadOffers[slot] = spreadOffer;
-                }
-
                 Seen[slot] = [];
                 Offer(slot);
             }
@@ -198,20 +191,55 @@ public static class DraftEngine
         }
     }
 
+    private static void ScheduleSpreadOffers(List<int> pending)
+    {
+        SpreadOffers.Clear();
+
+        var crewCandidates = pending.ToList();
+        DraftPlan.Shuffle(crewCandidates);
+        var forcedCrewSlots = crewCandidates
+            .Take(Math.Min(_doubleDraftCrewSlotsRemaining, pending.Count))
+            .ToHashSet();
+
+        foreach (var slot in forcedCrewSlots)
+        {
+            SpreadOffers[slot] = new DraftSpreadOffer(DraftFaction.Crewmate, true);
+        }
+
+        var assignableSlots = pending
+            .Where(slot => !forcedCrewSlots.Contains(slot))
+            .ToList();
+        var completedPicks = DraftManager.States.Count(state => state.HasPicked);
+        var turnPositions = assignableSlots
+            .Select(slot => completedPicks + pending.IndexOf(slot) + 1)
+            .ToList();
+        var offers = _plan.AssignSpreadOffers(
+            Picked.Values.ToList(),
+            turnPositions,
+            DraftManager.States.Count);
+        for (var i = 0; i < assignableSlots.Count; i++)
+        {
+            if (offers[i] is { } offer)
+            {
+                SpreadOffers[assignableSlots[i]] = offer;
+            }
+        }
+    }
+
     private static IEnumerator Wait(List<int> batch, int session)
     {
         var graceUntil = 0f;
         while (Active(session) && batch.Any(IsOpen))
         {
             PruneGone();
-            foreach (var slot in batch.Where(IsOpen))
+            foreach (var slot in batch.Where(IsOpen).ToList())
             {
                 var state = DraftManager.GetStateForSlot(slot);
                 if (Offers[slot].Count == 0)
                 {
                     AutoPick(slot);
                 }
-                else if (!state.IsPickerReady && Time.time - AnnouncedAt[slot] > ReadyResendDelay && Resent.Add(slot))
+                else if (state is not { IsPickerReady: true } && Time.time - AnnouncedAt[slot] > ReadyResendDelay && Resent.Add(slot))
                 {
                     Announce(slot);
                 }
@@ -228,10 +256,10 @@ public static class DraftEngine
 
             if (DraftManager.TurnTimeLeft <= 0f)
             {
-                foreach (var slot in batch.Where(IsOpen))
+                foreach (var slot in batch.Where(IsOpen).ToList())
                 {
                     var state = DraftManager.GetStateForSlot(slot);
-                    if (DraftManager.IsBot(state.PlayerId) || Time.time >= graceUntil)
+                    if (state == null || DraftManager.IsBot(state.PlayerId) || Time.time >= graceUntil)
                     {
                         AutoPick(slot);
                     }
@@ -246,7 +274,7 @@ public static class DraftEngine
 
     private static void PruneGone()
     {
-        foreach (var state in DraftManager.States.Where(s => DraftManager.IsPlayerGone(s.PlayerId)))
+        foreach (var state in DraftManager.States.Where(s => DraftManager.IsPlayerGone(s.PlayerId)).ToList())
         {
             Drop(state.SlotNumber);
         }
@@ -428,7 +456,7 @@ public static class DraftEngine
         return Legal(slot, respectReserved).Where(x => DraftRolePool.Crew.Contains(x.Alignment)).ToList();
     }
 
-    private static void Offer(int slot)
+    private static void Offer(int slot, bool isShuffle = false)
     {
         var seen = Seen.TryGetValue(slot, out var known) ? known : Seen[slot] = [];
         var count = Math.Max(1, Opts.OfferedRolesCount);
@@ -450,6 +478,16 @@ public static class DraftEngine
                 $"[DraftEngine] Only {chosen.Count}/{count} legal roles exist for slot {slot}");
         }
 
+        if (isShuffle && chosen.Count(x => !seen.Contains(x.RoleId)) < count)
+        {
+            var state = DraftManager.GetStateForSlot(slot);
+            if (state != null)
+            {
+                DraftNetworkHelper.NotifyShuffleLimited(state.PlayerId);
+            }
+        }
+
+        DraftPlan.Shuffle(chosen);
         seen.UnionWith(chosen.Select(x => x.RoleId));
         Offers[slot] = chosen.Select(x => x.RoleId).ToList();
         Announce(slot);
@@ -458,14 +496,18 @@ public static class DraftEngine
     private static void Announce(int slot)
     {
         var state = DraftManager.GetStateForSlot(slot);
-        state.IsPickerReady = false;
+        state?.IsPickerReady = false;
         AnnouncedAt[slot] = Time.time;
+        if (state == null)
+        {
+            return;
+        }
         DraftNetworkHelper.SendTurnAnnouncement(slot, state.PlayerId, Offers[slot], _turn);
     }
 
     private static void Revalidate()
     {
-        foreach (var slot in Offers.Keys)
+        foreach (var slot in Offers.Keys.ToList())
         {
             var legal = Legal(slot, false).Select(x => x.RoleId).ToHashSet();
             if (IsOpen(slot) && Offers[slot].Any(id => !legal.Contains(id)))
@@ -519,6 +561,9 @@ public static class DraftEngine
     private static void Finish()
     {
         _running = false;
+        GameStartPatch.PostDraftCountdownActive = true;
+        TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
+
         var mode = Opts.DraftRecap;
         var entries = DraftManager.States.OrderBy(s => s.SlotNumber).Select(s => Recap(s, mode)).ToList();
 
@@ -554,15 +599,19 @@ public static class DraftEngine
         }
 
         var client = AmongUsClient.Instance;
-        if (!client.AmHost || GameStartManager.Instance == null || client.GameState != InnerNet.InnerNetClient.GameStates.Joined)
+        if (!client.AmHost ||
+            TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager is not { } manager ||
+            !manager ||
+            client.GameState != InnerNet.InnerNetClient.GameStates.Joined)
         {
             yield break;
         }
 
         GameStartPatch.SkipIntercept = true;
         GameStartPatch.PostDraftCountdownActive = true;
-        var manager = GameStartManager.Instance;
         var minPlayers = manager.MinPlayers;
+
+        TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
 
         manager.ResetStartState();
         manager.MinPlayers = 1;
@@ -576,14 +625,18 @@ public static class DraftEngine
             yield return null;
         }
 
-        if (client.GameState == InnerNet.InnerNetClient.GameStates.Joined && GameStartManager.Instance != null)
+        if (client.GameState == InnerNet.InnerNetClient.GameStates.Joined &&
+            TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager is { } activeManager)
         {
-            GameStartManager.Instance.ReallyBegin(false);
+            activeManager.ResetStartState();
+            activeManager.ReallyBegin(false);
         }
 
-        GameStartManager.Instance?.MinPlayers = minPlayers;
+        if (TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager is { } finalManager)
+        {
+            finalManager.MinPlayers = minPlayers;
+        }
 
         GameStartPatch.SkipIntercept = false;
-        GameStartPatch.PostDraftCountdownActive = false;
     }
 }

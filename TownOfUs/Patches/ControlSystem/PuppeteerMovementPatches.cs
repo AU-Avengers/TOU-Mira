@@ -1,6 +1,7 @@
 ﻿using HarmonyLib;
 using MiraAPI.Modifiers;
 using Reactor.Networking.Rpc;
+using TownOfUs.Events.Impostor;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Modules;
 using TownOfUs.Modules.ControlSystem;
@@ -25,7 +26,7 @@ public static class PuppeteerMovementPatches
 
     private static void SendControlledInputIfNeeded(byte controlledId, Vector2 dir, Vector2 position, Vector2 velocity)
     {
-        if (!PlayerControl.LocalPlayer)
+        if (!PlayerControl.LocalPlayer || !PuppeteerEvents.CanPuppeteerMove)
         {
             return;
         }
@@ -70,7 +71,7 @@ public static class PuppeteerMovementPatches
             return true;
         }
 
-        if (TimeLordRewindSystem.IsRewinding)
+        if (TimeLordRewindSystem.IsRewinding || !PuppeteerEvents.CanPuppeteerMove)
         {
             if (player.HasModifier<PuppeteerControlModifier>() && player.AmOwner)
             {
@@ -87,7 +88,7 @@ public static class PuppeteerMovementPatches
             PlayerControl.LocalPlayer &&
             PlayerControl.LocalPlayer.Data?.Role is PuppeteerRole { Controlled: { } victim })
         {
-            if (TimeLordRewindSystem.IsRewinding)
+            if (TimeLordRewindSystem.IsRewinding || !PuppeteerEvents.CanPuppeteerMove)
             {
                 return true;
             }
@@ -148,7 +149,7 @@ public static class PuppeteerMovementPatches
 
         if (PuppeteerControlState.IsControlled(player.PlayerId, out _))
         {
-            if (TimeLordRewindSystem.IsRewinding)
+            if (TimeLordRewindSystem.IsRewinding || !PuppeteerEvents.CanPuppeteerMove)
             {
                 return true;
             }
@@ -206,7 +207,7 @@ public static class PuppeteerMovementPatches
 
         if (player.HasModifier<PuppeteerControlModifier>() && player.GetComponent<DummyBehaviour>() != null)
         {
-            if (TimeLordRewindSystem.IsRewinding)
+            if (TimeLordRewindSystem.IsRewinding || !PuppeteerEvents.CanPuppeteerMove)
             {
                 return true;
             }
@@ -295,7 +296,7 @@ public static class PuppeteerMovementPatches
             return true;
         }
 
-        if (TimeLordRewindSystem.IsRewinding)
+        if (TimeLordRewindSystem.IsRewinding || !PuppeteerEvents.CanPuppeteerMove)
         {
             return true;
         }
