@@ -1,6 +1,7 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Networking;
+using PowerTools;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Options;
 using TownOfUs.Options.Maps;
@@ -53,6 +54,9 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         SetTimer(Cooldown * multiplier);
     }
 
+    public Animator ButtonAnimator { get; set; }
+    public int AnimPlayingHash { get; set; } = Animator.StringToHash("IsPlaying");
+    public int AnimPlayLongHash { get; set; } = Animator.StringToHash("PlayLong");
     public override void CreateButton(Transform parent)
     {
         base.CreateButton(parent);
@@ -62,6 +66,8 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         _burstKill = MiraLocaleManager.Get("TownOfUsMira.Role.WarlockBurstKill", "Burst Kill");
         _burstActive = MiraLocaleManager.Get("TownOfUsMira.Role.WarlockBurstActive", "Burst Active");
         OverrideName(_killName);
+        ButtonAnimator = Button!.graphic.gameObject.AddComponent<Animator>();
+        ButtonAnimator.runtimeAnimatorController = TouAssets.WarlockKillButtonAnimator;
     }
 
     protected override void FixedUpdate(PlayerControl playerControl)
@@ -70,6 +76,8 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         {
             Charge -= 100 * Time.fixedDeltaTime / OptionGroupSingleton<WarlockOptions>.Instance.DischargeTimeDuration;
 
+            ButtonAnimator.SetBool(AnimPlayingHash, true);
+            ButtonAnimator.SetBool(AnimPlayLongHash, false);
             if (Charge <= 0)
             {
                 Charge = 0;
@@ -80,15 +88,25 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         }
         else
         {
-            if (Timer <= 0 && Charge < 100 && !PlayerControl.LocalPlayer.inVent)
+            if (Timer <= 0)
             {
-                var duration = OptionGroupSingleton<WarlockOptions>.Instance.ChargeTimeDuration *
-                               (1f + Kills * OptionGroupSingleton<WarlockOptions>.Instance.AddedTimeDuration);
-                var delta = Time.fixedDeltaTime;
-                Charge += 100 * delta / duration;
+                ButtonAnimator.SetBool(AnimPlayingHash, true);
+                var bumpCharge = Charge < 100;
+                ButtonAnimator.SetBool(AnimPlayLongHash, bumpCharge);
+                if (bumpCharge && !PlayerControl.LocalPlayer.inVent)
+                {
+                    var duration = OptionGroupSingleton<WarlockOptions>.Instance.ChargeTimeDuration *
+                                   (1f + Kills * OptionGroupSingleton<WarlockOptions>.Instance.AddedTimeDuration);
+                    var delta = Time.fixedDeltaTime;
+                    Charge += 100 * delta / duration;
 
-                var num = Mathf.Clamp((100 - Charge) / 100, 0f, 1f);
-                Button?.SetCooldownFill(num);
+                    var num = Mathf.Clamp((100 - Charge) / 100, 0f, 1f);
+                    Button?.SetCooldownFill(num);
+                }
+            }
+            else
+            {
+                ButtonAnimator.SetBool(AnimPlayingHash, false);
             }
         }
 

@@ -69,7 +69,16 @@ public static class TouNeutAssets
         new LoadableBundleSubAsset("GlitchKillButton", TouAssets.AbilityHolder);
 
     public static LoadableAsset<Sprite> JuggKillSprite { get; } =
-        new LoadableBundleSubAsset("JuggKillButton", TouAssets.AbilityHolder);
+        new LoadableBundleSubAsset("JuggKillButton1", TouAssets.AbilityHolder);
+
+    public static LoadableAsset<Sprite> JuggKillSprite2 { get; } =
+        new LoadableBundleSubAsset("JuggKillButton2", TouAssets.AbilityHolder);
+
+    public static LoadableAsset<Sprite> JuggKillSprite3 { get; } =
+        new LoadableBundleSubAsset("JuggKillButton3", TouAssets.AbilityHolder);
+
+    public static LoadableAsset<Sprite> JuggKillSprite4 { get; } =
+        new LoadableBundleSubAsset("JuggKillButton4", TouAssets.AbilityHolder);
 
     public static LoadableAsset<Sprite> JuggVentSprite { get; } =
         new LoadableBundleSubAsset("JuggVentButton", TouAssets.AbilityHolder);

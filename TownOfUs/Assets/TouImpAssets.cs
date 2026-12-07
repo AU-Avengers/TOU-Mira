@@ -23,6 +23,9 @@ public static class TouImpAssets
     public static LoadableAsset<Sprite> MorphSprite { get; } =
         new LoadableBundleSubAsset("MorphButton", TouAssets.AbilityHolder);
 
+    public static LoadableAsset<Sprite> ParasiteKillSprite { get; } =
+        new LoadableBundleSubAsset("ParasiteKillButton", TouAssets.AbilityHolder);
+
     public static LoadableAsset<Sprite> OvertakeSprite { get; } =
         new LoadableBundleSubAsset("OvertakeButton", TouAssets.AbilityHolder);
 

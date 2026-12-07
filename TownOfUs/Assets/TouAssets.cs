@@ -234,6 +234,9 @@ public static class TouAssets
 
     public static LoadableAsset<GameObject> MediumSpirit { get; } = new LoadableBundleAsset<GameObject>("MediumSpirit", MainBundle);
 
+    public static LoadableAsset<RuntimeAnimatorController> WarlockKillButtonAnimator { get; } =
+        new LoadableBundleAsset<RuntimeAnimatorController>("WarlockKillAnimator", MainBundle);
+
     public static LoadableAsset<AnimationClip> HeartbeatAnim { get; } =
         new LoadableBundleAsset<AnimationClip>("HeartbeatAnim", MainBundle);
 
