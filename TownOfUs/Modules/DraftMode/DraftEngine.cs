@@ -239,7 +239,7 @@ public static class DraftEngine
                 {
                     AutoPick(slot);
                 }
-                else if (!state.IsPickerReady && Time.time - AnnouncedAt[slot] > ReadyResendDelay && Resent.Add(slot))
+                else if (state is not { IsPickerReady: true } && Time.time - AnnouncedAt[slot] > ReadyResendDelay && Resent.Add(slot))
                 {
                     Announce(slot);
                 }
@@ -259,7 +259,7 @@ public static class DraftEngine
                 foreach (var slot in batch.Where(IsOpen).ToList())
                 {
                     var state = DraftManager.GetStateForSlot(slot);
-                    if (DraftManager.IsBot(state.PlayerId) || Time.time >= graceUntil)
+                    if (state == null || DraftManager.IsBot(state.PlayerId) || Time.time >= graceUntil)
                     {
                         AutoPick(slot);
                     }
@@ -496,8 +496,12 @@ public static class DraftEngine
     private static void Announce(int slot)
     {
         var state = DraftManager.GetStateForSlot(slot);
-        state.IsPickerReady = false;
+        state?.IsPickerReady = false;
         AnnouncedAt[slot] = Time.time;
+        if (state == null)
+        {
+            return;
+        }
         DraftNetworkHelper.SendTurnAnnouncement(slot, state.PlayerId, Offers[slot], _turn);
     }
 

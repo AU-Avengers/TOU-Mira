@@ -290,11 +290,11 @@ public static class ChatPatches
         if (spaceLess.StartsWith("/", StringComparison.OrdinalIgnoreCase)
             && summaryCommandList.Any(x => spaceLess.Contains(x, StringComparison.OrdinalIgnoreCase)))
         {
-            systemName = $"<color=#8BFDFD>{TouLocale.Get("EndGameSummary")}</color>";
+            systemName = $"<color=#8BFDFD>{MiraLocaleManager.Get("EndGameSummary")}</color>";
             var title = systemName;
-            var msg = TouLocale.GetParsed("SummaryMissingError");
+            var msg = MiraLocaleManager.Get("SummaryMissingError");
             var summary = GameHistory.EndGameSummary;
-            switch (LocalSettingsTabSingleton<TownOfUsLocalMiscSettings>.Instance.SummaryMessageAppearance.Value)
+            switch (LocalSettingsTabSingleton<TouLocalTabPractice>.Instance.SummaryMessageAppearance.Value)
             {
                 case GameSummaryAppearance.Advanced:
                     summary = GameHistory.EndGameSummaryAdvanced;
@@ -309,7 +309,7 @@ public static class ChatPatches
                 if (GameHistory.WinningFaction != string.Empty)
                 {
                     factionText =
-                        $"<size=80%>{TouLocale.GetParsed("EndResult").Replace("<victoryType>", GameHistory.WinningFaction)}</size>\n";
+                        $"<size=80%>{MiraLocaleManager.Get("EndResult").Replace("<victoryType>", GameHistory.WinningFaction)}</size>\n";
                 }
 
                 title = $"{systemName}\n<size=62%>{factionText}{summary}</size>";

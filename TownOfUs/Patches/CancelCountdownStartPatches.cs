@@ -58,7 +58,7 @@ internal static class CancelCountdownStart
             ? CancelStartButton.activeSprites.GetComponent<SpriteRenderer>()
             : null;
         if (activeRenderer)
-            activeRenderer.color = Color.red;
+            activeRenderer!.color = Color.red;
 
         CancelStartButton.activeTextColor = CancelStartButton.inactiveTextColor = Color.white;
 
