@@ -20,8 +20,27 @@ public static class JuggernautEvents
 
         juggernaut.KillCount++;
         var button = CustomButtonSingleton<JuggernautKillButton>.Instance;
+        var totalCooldown = JuggernautKillButton.BaseCooldown;
+        var newCooldown = button.Cooldown;
+        var percent = newCooldown / totalCooldown;
+        if (percent > 0.9f)
+        {
+            button.OverrideSprite(TouNeutAssets.JuggKillSprite);
+        }
+        else if (percent > 0.65f)
+        {
+            button.OverrideSprite(TouNeutAssets.JuggKillSprite2);
+        }
+        else if (percent > 0.25f)
+        {
+            button.OverrideSprite(TouNeutAssets.JuggKillSprite3);
+        }
+        else
+        {
+            button.OverrideSprite(TouNeutAssets.JuggKillSprite4);
+        }
         button.ResetCooldownAndOrEffect();
-        if (button.Cooldown == 0)
+        if (newCooldown == 0)
         {
             TouAchievements.Ballistic.Unlock();
         }
