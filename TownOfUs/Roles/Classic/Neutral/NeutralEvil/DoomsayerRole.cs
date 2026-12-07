@@ -418,9 +418,16 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
         }
 
         var player = GameData.Instance.GetPlayerById(voteArea.PlayerId).Object;
+        var options = OptionGroupSingleton<DoomsayerOptions>.Instance;
+        var currentRound = HudManagerHelper.Instance.CurrentRound;
 
         var shapeMenu = GuesserMenu.Create();
-        shapeMenu.Begin(IsRoleValid, ClickRoleHandle);
+        shapeMenu.BeginWithExtra(
+            false,
+            AlignmentMatch,
+            IsRoleValid,
+            ClickRoleHandle,
+            onAlignmentClick: ClickAlignmentHandle);
 
         void ClickRoleHandle(RoleBehaviour role)
         {
@@ -445,6 +452,44 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
             var victim = pickVictim ? player : Player;
 
             ClickHandler(victim, voteArea.PlayerId);
+        }
+
+        void ClickAlignmentHandle(RoleAlignment alignment)
+        {
+            var victim = GuesserMenu.IsCorrectAlignmentGuess(player, alignment) ? player : Player;
+            ClickHandler(victim, voteArea.PlayerId);
+        }
+
+        bool AlignmentMatch(RoleAlignment alignment)
+        {
+            return alignment switch
+            {
+                RoleAlignment.NeutralBenign or
+                    RoleAlignment.NeutralEvil or
+                    RoleAlignment.NeutralKilling or
+                    RoleAlignment.NeutralOutlier => IsAlignmentGuessAvailable(
+                        options.NeutralAlignmentGuessing.Value),
+                RoleAlignment.ImpostorConcealing or
+                    RoleAlignment.ImpostorKilling or
+                    RoleAlignment.ImpostorPower or
+                    RoleAlignment.ImpostorSupport => IsAlignmentGuessAvailable(
+                        options.ImpostorAlignmentGuessing.Value),
+                _ => false
+            };
+        }
+
+        bool IsAlignmentGuessAvailable(AlignmentGuessMode mode)
+        {
+            return mode switch
+            {
+                AlignmentGuessMode.After1Round => currentRound > 1,
+                AlignmentGuessMode.After2Rounds => currentRound > 2,
+                AlignmentGuessMode.After3Rounds => currentRound > 3,
+                AlignmentGuessMode.After4Rounds => currentRound > 4,
+                AlignmentGuessMode.After5Rounds => currentRound > 5,
+                AlignmentGuessMode.Always => true,
+                _ => false
+            };
         }
 
         void ClickHandler(PlayerControl victim, byte targetId)

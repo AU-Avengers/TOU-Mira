@@ -19,6 +19,30 @@ public sealed class DoomsayerOptions : AbstractRoleOptionGroup<DoomsayerRole>
     [ModdedToggleOption("TouOptionDoomsayerGuessCrewInvestigative")]
     public bool DoomGuessInvest { get; set; } = false;
 
+    public ModdedEnumOption<AlignmentGuessMode> NeutralAlignmentGuessing { get; } =
+        new("TouOptionDoomsayerNeutralAlignmentGuessing", AlignmentGuessMode.Off,
+            [
+                "TouOptionDoomsayerAlignmentGuessOff",
+                "TouOptionDoomsayerAlignmentGuessAfter1Round",
+                "TouOptionDoomsayerAlignmentGuessAfter2Rounds",
+                "TouOptionDoomsayerAlignmentGuessAfter3Rounds",
+                "TouOptionDoomsayerAlignmentGuessAfter4Rounds",
+                "TouOptionDoomsayerAlignmentGuessAfter5Rounds",
+                "TouOptionDoomsayerAlignmentGuessAlways"
+            ]);
+
+    public ModdedEnumOption<AlignmentGuessMode> ImpostorAlignmentGuessing { get; } =
+        new("TouOptionDoomsayerImpostorAlignmentGuessing", AlignmentGuessMode.Off,
+            [
+                "TouOptionDoomsayerAlignmentGuessOff",
+                "TouOptionDoomsayerAlignmentGuessAfter1Round",
+                "TouOptionDoomsayerAlignmentGuessAfter2Rounds",
+                "TouOptionDoomsayerAlignmentGuessAfter3Rounds",
+                "TouOptionDoomsayerAlignmentGuessAfter4Rounds",
+                "TouOptionDoomsayerAlignmentGuessAfter5Rounds",
+                "TouOptionDoomsayerAlignmentGuessAlways"
+            ]);
+
     [ModdedToggleOption("TouOptionDoomsayerGuessesAllAtOnce")]
     public bool DoomsayerGuessAllAtOnce { get; set; } = false;
 
@@ -47,4 +71,15 @@ public enum DoomWinOptions
     EndsGame,
     Leaves,
     Nothing
+}
+
+public enum AlignmentGuessMode
+{
+    Off,
+    After1Round,
+    After2Rounds,
+    After3Rounds,
+    After4Rounds,
+    After5Rounds,
+    Always
 }

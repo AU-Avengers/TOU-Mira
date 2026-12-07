@@ -3064,6 +3064,15 @@ when the lights are sabotaged.</string>
   <string name="TouOptionImpsKnowRoles">Impostors Know Each Other's Roles</string>
   <string name="TouOptionImpostorChat">Impostors Get A Private Meeting Chat</string>
   <string name="TouOptionVampireChat">Vampires Get A Private Meeting Chat</string>
+  <string name="TouOptionDoomsayerNeutralAlignmentGuessing">Allow Neutral Alignment Guessing</string>
+  <string name="TouOptionDoomsayerImpostorAlignmentGuessing">Allow Impostor Alignment Guessing</string>
+  <string name="TouOptionDoomsayerAlignmentGuessOff">Off</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter1Round">After 1 Round</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter2Rounds">After 2 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter3Rounds">After 3 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter4Rounds">After 4 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter5Rounds">After 5 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAlways">Always</string>
   <string name="TouOptionAddedMeetingDeathTimer">Voting Time Added After Meeting Death</string>
   <!-- Host-Specific Options -->
       <string name="TownOfUsMira.Options.Groups.HostSpecific">Host-Specific Options</string>
