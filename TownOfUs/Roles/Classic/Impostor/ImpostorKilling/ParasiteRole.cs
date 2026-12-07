@@ -80,7 +80,7 @@ public sealed class ParasiteRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
         new(MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Decay", "Kill"),
             MiraLocaleManager.Get("MiraApi.AbilityType.Indirect"),
             MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}Decay.WikiDescription"),
-            TouAssets.KillSprite)
+            TouImpAssets.ParasiteKillSprite)
     ];
 
     public override void Initialize(PlayerControl player)

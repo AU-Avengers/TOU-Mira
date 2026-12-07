@@ -1,6 +1,7 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Networking;
+using PowerTools;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Options;
 using TownOfUs.Options.Maps;
@@ -53,6 +54,7 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         SetTimer(Cooldown * multiplier);
     }
 
+    public SpriteAnim ButtonAnimation { get; set; }
     public override void CreateButton(Transform parent)
     {
         base.CreateButton(parent);
@@ -62,6 +64,8 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         _burstKill = MiraLocaleManager.Get("TownOfUsMira.Role.WarlockBurstKill", "Burst Kill");
         _burstActive = MiraLocaleManager.Get("TownOfUsMira.Role.WarlockBurstActive", "Burst Active");
         OverrideName(_killName);
+        Button!.graphic.gameObject.AddComponent<Animator>();
+        ButtonAnimation = Button!.graphic.gameObject.AddComponent<SpriteAnim>();
     }
 
     protected override void FixedUpdate(PlayerControl playerControl)
@@ -70,6 +74,10 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         {
             Charge -= 100 * Time.fixedDeltaTime / OptionGroupSingleton<WarlockOptions>.Instance.DischargeTimeDuration;
 
+            if (!ButtonAnimation.IsPlaying())
+            {
+                ButtonAnimation.Play(TouAssets.WarlockKillButtonAnimation);
+            }
             if (Charge <= 0)
             {
                 Charge = 0;
@@ -80,15 +88,23 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         }
         else
         {
-            if (Timer <= 0 && Charge < 100 && !PlayerControl.LocalPlayer.inVent)
+            if (Timer <= 0)
             {
-                var duration = OptionGroupSingleton<WarlockOptions>.Instance.ChargeTimeDuration *
-                               (1f + Kills * OptionGroupSingleton<WarlockOptions>.Instance.AddedTimeDuration);
-                var delta = Time.fixedDeltaTime;
-                Charge += 100 * delta / duration;
+                var bumpCharge = Charge < 100;
+                if (!ButtonAnimation.IsPlaying())
+                {
+                    ButtonAnimation.Play(bumpCharge ? TouAssets.WarlockLoopKillButtonAnimation : TouAssets.WarlockKillButtonAnimation);
+                }
+                if (bumpCharge && !PlayerControl.LocalPlayer.inVent)
+                {
+                    var duration = OptionGroupSingleton<WarlockOptions>.Instance.ChargeTimeDuration *
+                                   (1f + Kills * OptionGroupSingleton<WarlockOptions>.Instance.AddedTimeDuration);
+                    var delta = Time.fixedDeltaTime;
+                    Charge += 100 * delta / duration;
 
-                var num = Mathf.Clamp((100 - Charge) / 100, 0f, 1f);
-                Button?.SetCooldownFill(num);
+                    var num = Mathf.Clamp((100 - Charge) / 100, 0f, 1f);
+                    Button?.SetCooldownFill(num);
+                }
             }
         }
 
@@ -133,6 +149,7 @@ public sealed class WarlockKillButton : TownOfUsKillRoleButton<WarlockRole, Play
         {
             if (BurstActive || Charge > 99f)
             {
+                ButtonAnimation.Play(TouAssets.WarlockKillButtonAnimation);
                 MarkPlayerForDeath(Target);
             }
             PlayerControl.LocalPlayer.RpcCustomMurder(Target, MeetingCheck.OutsideMeeting);
