@@ -14,7 +14,8 @@ public static class SoulCollectorEvents
     [RegisterEvent]
     public static void AfterMurderEventHandler(AfterMurderEvent @event)
     {
-        if (!CustomRoleUtils.GetActiveRolesOfType<SoulCollectorRole>().Any() || !@event.Target.HasModifier<ReapedModifier>())
+        var target = @event.Target;
+        if (!CustomRoleUtils.GetActiveRolesOfType<SoulCollectorRole>().Any() || !target.HasModifier<ReapedModifier>())
         {
             return;
         }
@@ -25,6 +26,7 @@ public static class SoulCollectorEvents
             return;
         }
 
-        body.gameObject.AddComponent<SoulCollectibleBody>();
+        var comp = body.gameObject.AddComponent<SoulCollectibleBody>();
+        comp.SetUpSoul(target);
     }
 }

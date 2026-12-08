@@ -63,6 +63,7 @@ public static class LobbyBehaviourPatches
         MiraAPI.Utilities.Extensions.ClearGarbageCollector();
         FakePlayer.ClearAll();
         StonedPlayer.ClearAll(true);
+        SoulCollectibleObject.ClearAll(true);
         if (TutorialManager.InstanceExists)
         {
             foreach (var mod in MiscUtils.AllBaseGameModifiers)
