@@ -1,9 +1,13 @@
 ﻿using MiraAPI.Events;
 using MiraAPI.Events.Vanilla.Gameplay;
+using MiraAPI.Events.Vanilla.Meeting;
+using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
+using Reactor.Utilities;
 using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Modules.Components;
+using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Neutral;
 
 namespace TownOfUs.Events.Neutral;
@@ -15,7 +19,13 @@ public static class SoulCollectorEvents
     public static void AfterMurderEventHandler(AfterMurderEvent @event)
     {
         var target = @event.Target;
-        if (!CustomRoleUtils.GetActiveRolesOfType<SoulCollectorRole>().Any() || !target.HasModifier<ReapedModifier>())
+
+        if (!target.HasModifier<ReapedModifier>())
+        {
+            return;
+        }
+        var soulCollector = CustomRoleUtils.GetActiveRolesOfType<SoulCollectorRole>().FirstOrDefault();
+        if (soulCollector == null)
         {
             return;
         }
@@ -28,5 +38,27 @@ public static class SoulCollectorEvents
 
         var comp = body.gameObject.AddComponent<SoulCollectibleBody>();
         comp.SetUpSoul(target);
+        if (soulCollector.Player.AmOwner)
+        {
+            Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.SoulCollector));
+        }
+    }
+
+    [RegisterEvent]
+    public static void StartMeetingEventHandler(StartMeetingEvent @event)
+    {
+        var soulCollector = CustomRoleUtils.GetActiveRolesOfType<SoulCollectorRole>().FirstOrDefault();
+        if (soulCollector == null)
+        {
+            return;
+        }
+
+        var opts = OptionGroupSingleton<SoulCollectorOptions>.Instance;
+
+        var reaped = ModifierUtils.GetActiveModifiers<ReapedModifier>(x => !x.Player.HasDied()).ToList();
+        if (reaped.Count >= opts.LivingReapsToGainPassiveSoul.Value)
+        {
+            // TODO: ADD PASSIVE SOUL ADDITION HERE.
+        }
     }
 }
