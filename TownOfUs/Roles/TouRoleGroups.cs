@@ -27,8 +27,8 @@ public static class TouRoleGroups
     public static RoleOptionsGroup NeutralAfterlife { get; } = new("TouRoleGroupNeutralAfterlife", Color.gray, -14);
     public static RoleOptionsGroup NeutralBenign { get; } = new("TouRoleGroupNeutralBenign", Color.gray, -13);
     public static RoleOptionsGroup NeutralEvil { get; } = new("TouRoleGroupNeutralEvil", Color.gray, -12);
-    public static RoleOptionsGroup NeutralOutlier { get; } = new("TouRoleGroupNeutralOutlier", Color.gray, -11);
-    public static RoleOptionsGroup NeutralKiller { get; } = new("TouRoleGroupNeutralKilling", Color.gray, -10);
+    public static RoleOptionsGroup NeutralKiller { get; } = new("TouRoleGroupNeutralKilling", Color.gray, -11);
+    public static RoleOptionsGroup NeutralOutlier { get; } = new("TouRoleGroupNeutralOutlier", Color.gray, -10);
 
     public static RoleOptionsGroup ImpGhost { get; } = new("TouRoleGroupImpGhost", TownOfUsColors.ImpSoft, -25);
     public static RoleOptionsGroup ImpAfterlife { get; } = new("TouRoleGroupImpAfterlife", TownOfUsColors.ImpSoft, -24);
