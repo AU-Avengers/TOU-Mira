@@ -140,6 +140,7 @@ public enum TownOfUsRpc : uint
     OfficerSyncBullets,
     SetUpCrewpostor,
     MisguessSummary,
+    SendAssassinInfo,
     ReapPlayers,
     CollectSoul,
     // Frenzy Killers

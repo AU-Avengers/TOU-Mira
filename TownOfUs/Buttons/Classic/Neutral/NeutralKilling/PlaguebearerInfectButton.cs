@@ -29,6 +29,6 @@ public sealed class PlaguebearerInfectButton : TownOfUsRoleButton<PlaguebearerRo
             return;
         }
 
-        PlaguebearerRole.RpcCheckInfected(PlayerControl.LocalPlayer, Target);
+        PlaguebearerRole.RpcCheckInfected(PlayerControl.LocalPlayer, Target, true);
     }
 }
