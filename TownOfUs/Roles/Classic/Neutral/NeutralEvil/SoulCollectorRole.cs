@@ -1,9 +1,11 @@
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
 using TownOfUs.Modifiers.Neutral;
+using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Crewmate;
 using UnityEngine;
 
@@ -56,6 +58,7 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
     public Color RoleColor => TownOfUsColors.SoulCollector;
     public ModdedRoleTeams Team => ModdedRoleTeams.Custom;
     public RoleAlignment RoleAlignment => RoleAlignment.NeutralEvil;
+    public bool HasImpostorVision => OptionGroupSingleton<SoulCollectorOptions>.Instance.ImpostorVision;
 
     public CustomRoleConfiguration Configuration => new(this)
     {
@@ -64,6 +67,7 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
         Icon = TouRoleIcons.SoulCollector,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
         MaxRoleCount = 1,
+        CanUseVent = OptionGroupSingleton<SoulCollectorOptions>.Instance.CanVent,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
     public bool WinConditionMet()
