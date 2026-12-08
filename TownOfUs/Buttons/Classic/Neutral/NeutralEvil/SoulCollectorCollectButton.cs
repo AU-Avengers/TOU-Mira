@@ -19,6 +19,12 @@ public sealed class SoulCollectorCollectButton : TownOfUsRoleButton<SoulCollecto
     public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyNeutAssets.ReapSprite : TouNeutAssets.CollectSprite;
     public override bool UsableInDeath => true;
 
+    public override void CreateButton(Transform parent)
+    {
+        base.CreateButton(parent);
+        Button!.usesRemainingSprite.sprite = LegacyAssets.IsLegacy ? TouAssets.BlankSprite : TouAssets.AbilityCounterBodySprite;
+    }
+
     public override SoulCollectibleObject? GetTarget()
     {
         return GetNearestSoul(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer.MaxReportDistance / 4f);
