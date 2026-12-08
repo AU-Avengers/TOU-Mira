@@ -18,6 +18,10 @@ public sealed class SoulCollectorOptions : AbstractRoleOptionGroup<SoulCollector
     public ModdedNumberOption LivingReapsToGainPassiveSoul { get; } = new("TouOptionSoulCollectorLivingReapsToGainPassiveSoul", 3f, 0f, 10f, 1f, "#", "#", MiraNumberSuffixes.None, "0");
     public ModdedNumberOption SoulsNeededToWin { get; } = new("TouOptionSoulCollectorSoulsNeededToWin", 6f, 3f, 10f, 1f, "#", "#", MiraNumberSuffixes.None, "0");
 
+    [ModdedNumberOption("TouOptionSoulCollectorCollectCooldown", 5f, 120f, 2.5f, MiraNumberSuffixes.Seconds)]
+    public float CollectCooldown { get; set; } = 5f;
+    public ModdedNumberOption CollectUses { get; } = new("TouOptionSoulCollectorCollectUses", 5f, 0f, 30f, 1f, "∞", "#", MiraNumberSuffixes.None, "0");
+
     [ModdedEnumOption<ScWinOptions>("TouOptionSoulCollectorAfterWin", ["TouOptionSoulCollectorWinEnumEndsGame", "TouOptionSoulCollectorWinEnumDrains", "TouOptionSoulCollectorWinEnumNothing"])]
     public ScWinOptions DeathWin { get; set; } = ScWinOptions.EndsGame;
 

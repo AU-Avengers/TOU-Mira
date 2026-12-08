@@ -1,5 +1,7 @@
 ﻿using HarmonyLib;
+using Reactor.Networking.Attributes;
 using Reactor.Utilities.Attributes;
+using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Modules.Components;
@@ -51,6 +53,20 @@ public abstract class SoulCollectibleObject(nint cppPtr) : MonoBehaviour(cppPtr)
         _collectableSouls.Add(this);
     }
 
+    [MethodRpc((uint)TownOfUsRpc.CollectSoul)]
+    public static void RpcCollectSoul(PlayerControl collector, int id)
+    {
+        if (collector.Data.Role is SoulCollectorRole scRole)
+        {
+            scRole.NumberOfSouls++;
+        }
+        var collectible = _collectableSouls.FirstOrDefault(x => x.Player && x.Player.PlayerId == id);
+        if (collectible == null)
+        {
+            return;
+        }
+        collectible.Collect();
+    }
     public virtual void Collect()
     {
         WasCollected = true;

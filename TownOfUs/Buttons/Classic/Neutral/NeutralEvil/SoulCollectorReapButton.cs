@@ -16,10 +16,10 @@ public sealed class SoulCollectorReapButton : TownOfUsRoleButton<SoulCollectorRo
     public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.SoulCollectorReap", "Reap");
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.SoulCollector;
-    public override float Cooldown => Math.Clamp(MapCooldown, 25f, 120f);
+    public override float Cooldown => Math.Clamp(OptionGroupSingleton<SoulCollectorOptions>.Instance.ReapCooldown + MapCooldown, 25f, 120f);
     public override float EffectDuration => 1f;
     public override bool ZeroIsInfinite { get; set; } = true;
-    public override int MaxUses => 3;
+    public override int MaxUses => (int)OptionGroupSingleton<SoulCollectorOptions>.Instance.ReapUses.Value;
 
     public override ButtonUsesMode UsesMode => ButtonUsesMode.PerRound;
     public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyNeutAssets.ReapSprite : TouNeutAssets.ReapSprite;

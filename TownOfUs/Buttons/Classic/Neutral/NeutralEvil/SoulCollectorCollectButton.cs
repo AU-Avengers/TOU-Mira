@@ -1,6 +1,8 @@
+using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Utilities;
 using TownOfUs.Modules.Components;
+using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
@@ -11,9 +13,9 @@ public sealed class SoulCollectorCollectButton : TownOfUsRoleButton<SoulCollecto
     public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.SoulCollectorCollect", "Collect");
     public override BaseKeybind Keybind => Keybinds.SecondaryAction;
     public override Color TextOutlineColor => TownOfUsColors.SoulCollector;
-    public override float Cooldown => Math.Clamp(MapCooldown, 25f, 120f);
+    public override float Cooldown => Math.Clamp(OptionGroupSingleton<SoulCollectorOptions>.Instance.CollectCooldown + MapCooldown, 5f, 120f);
     public override bool ZeroIsInfinite { get; set; } = true;
-    public override int MaxUses => 3;
+    public override int MaxUses => (int)OptionGroupSingleton<SoulCollectorOptions>.Instance.CollectUses.Value;
 
     public override ButtonUsesMode UsesMode => ButtonUsesMode.PerRound;
     public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyNeutAssets.ReapSprite : TouNeutAssets.CollectSprite;
@@ -37,7 +39,7 @@ public sealed class SoulCollectorCollectButton : TownOfUsRoleButton<SoulCollecto
             return;
         }
 
-        Target.Collect();
+        SoulCollectibleObject.RpcCollectSoul(PlayerControl.LocalPlayer, Target.Player.PlayerId);
     }
 
     public static SoulCollectibleObject? GetNearestSoul(PlayerControl playerControl, float radius)

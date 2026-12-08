@@ -47,18 +47,17 @@ public static class SoulCollectorEvents
     [RegisterEvent]
     public static void StartMeetingEventHandler(StartMeetingEvent @event)
     {
-        var soulCollector = CustomRoleUtils.GetActiveRolesOfType<SoulCollectorRole>().FirstOrDefault();
-        if (soulCollector == null)
-        {
-            return;
-        }
-
-        var opts = OptionGroupSingleton<SoulCollectorOptions>.Instance;
-
         var reaped = ModifierUtils.GetActiveModifiers<ReapedModifier>(x => !x.Player.HasDied()).ToList();
-        if (reaped.Count >= opts.LivingReapsToGainPassiveSoul.Value)
+        var soulCollector = CustomRoleUtils.GetActiveRolesOfType<SoulCollectorRole>().FirstOrDefault();
+        if (soulCollector != null)
         {
-            // TODO: ADD PASSIVE SOUL ADDITION HERE.
+            var opts = OptionGroupSingleton<SoulCollectorOptions>.Instance;
+
+            if (reaped.Count >= opts.LivingReapsToGainPassiveSoul.Value)
+            {
+                soulCollector.NumberOfSouls++;
+            }
         }
+        
     }
 }
