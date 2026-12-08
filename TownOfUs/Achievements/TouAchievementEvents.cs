@@ -755,7 +755,7 @@ public static class TouAchievementEvents
 
                 break;
 
-            case AbilityType.PlaguebearerInfect when @event.Player.AmOwner:
+            case AbilityType.PlaguebearerInfect when @event.Player.AmOwner && @event.Result == "Direct":
                 TouAchievements.PatientZero.Increment(1);
                 break;
 

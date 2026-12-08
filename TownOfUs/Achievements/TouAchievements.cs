@@ -732,7 +732,7 @@ public static class TouAchievements
         subIconTooltip: "TownOfUsMira.Role.Arsonist", rarity: 2, tags: [ "Arsonist", "Kill", "Multi", "Ignite" ]);
 
     public static readonly AchievementSpec Ballistic = Define("Ballistic",
-        "Get a zero-second cooldown.", TouNeutAssets.JuggKillSprite, TouRoleIcons.Juggernaut,
+        "Get a zero-second cooldown.", TouNeutAssets.JuggKillSprite4, TouRoleIcons.Juggernaut,
         subIconTooltip: "TownOfUsMira.Role.Juggernaut", rarity: 2, tags: [ "Juggernaut", "Cooldown", "Kill" ]);
 
     public static readonly AchievementSpec SpanishInquisition = Define("Spanish Inquisition",
@@ -770,7 +770,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec Anomaly = Define("Anomaly",
         "Get hacked as the Glitch.", TouNeutAssets.HackSprite, TouRoleIcons.Glitch,
-        subIconTooltip: "TownOfUsMira.Role.Glitch", rarity: 1, tags: [ "Glitch", "Hack", "Horseman" ]);
+        subIconTooltip: "TownOfUsMira.Role.Glitch", rarity: 1, tags: [ "Glitch", "Hack" ]);
 
     public static readonly AchievementSpec FullCourseMeal = Define("Full Course Meal",
         "Feed a Mini body and a Giant body in the same game.", TouAchAssets.FullCourseMeal, TouRoleIcons.Chef,
