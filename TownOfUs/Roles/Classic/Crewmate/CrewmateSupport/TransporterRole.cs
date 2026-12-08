@@ -192,11 +192,12 @@ public sealed class TransporterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
             return;
         }
 
+        // TODO: Should improve these checks in general to be like an ITransportTriggerable or smth - Atony
         if (play1.HasModifier<VeteranAlertModifier>() || play1.HasModifier<MedusaGazingModifier>())
         {
             if (transporter.AmOwner)
             {
-                play1.RpcCustomMurder(transporter, MeetingCheck.OutsideMeeting);
+                play1.RpcCustomMurder(transporter, MeetingCheck.OutsideMeeting, createDeadBody: !play1.HasModifier<MedusaGazingModifier>());
             }
 
             return;
@@ -206,7 +207,7 @@ public sealed class TransporterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
         {
             if (transporter.AmOwner)
             {
-                play2.RpcCustomMurder(transporter, MeetingCheck.OutsideMeeting);
+                play2.RpcCustomMurder(transporter, MeetingCheck.OutsideMeeting, createDeadBody: !play2.HasModifier<MedusaGazingModifier>());
             }
 
             return;
