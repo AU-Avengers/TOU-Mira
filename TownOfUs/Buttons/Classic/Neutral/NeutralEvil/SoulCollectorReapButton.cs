@@ -8,6 +8,7 @@ using TownOfUs.Modules;
 using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Neutral;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace TownOfUs.Buttons.Neutral;
 
@@ -25,26 +26,10 @@ public sealed class SoulCollectorReapButton : TownOfUsRoleButton<SoulCollectorRo
     public override LoadableAsset<Sprite> Sprite => LegacyAssets.IsLegacy ? LegacyNeutAssets.ReapSprite : TouNeutAssets.ReapSprite;
     public override bool UsableInDeath => true;
 
-    public static Ignite CreateIgnite(Vector3 location)
-    {
-        var igniteRadius = OptionGroupSingleton<SoulCollectorOptions>.Instance.ReapRadius.Value;
-
-        var gameObject = MiscUtils.CreateSpherePrimitive(location, igniteRadius);
-        var material = new Material(AuAvengersAnims.IgniteMaterial);
-        var color = TownOfUsColors.SoulCollector;
-        material.SetColor("_ForegroundColor", color.SetAlpha(0.13333334f));
-        material.SetColor("_BackgroundColor", color.DarkenRelative(0.35f).SetAlpha(0.13725491f));
-        material.SetColor("_OutlineColor", color.LightenRelative(0.15f).SetAlpha(0.1254902f));
-        gameObject.GetComponent<MeshRenderer>().material = material;
-
-        var ignite = new Ignite
-        {
-            Transform = gameObject.transform
-        };
-
-        return ignite;
-    }
-    [HideFromIl2Cpp] public Ignite? Ignite { get; set; }
+    public GameObject RadiusObject;
+    public SpriteRenderer FadedRadius;
+    public SpriteRenderer InnerRadius;
+    public SpriteRenderer OuterRadius;
 
     public override bool CanUse()
     {
@@ -55,19 +40,44 @@ public sealed class SoulCollectorReapButton : TownOfUsRoleButton<SoulCollectorRo
             var pos = PlayerControl.LocalPlayer.transform.position;
             pos.z += 0.001f;
 
-            if (Ignite == null)
+            if (!RadiusObject)
             {
-                Ignite = CreateIgnite(pos);
+                var radius = OptionGroupSingleton<SoulCollectorOptions>.Instance.ReapRadius.Value;
+                RadiusObject = Object.Instantiate(TouAssets.ScReapRadius.LoadAsset());
+                RadiusObject.transform.GetChild(0).transform.localScale = new Vector3(
+                    radius * ShipStatus.Instance.MaxLightRadius / 4f,
+                    radius * ShipStatus.Instance.MaxLightRadius / 4f,
+                    radius * ShipStatus.Instance.MaxLightRadius / 4f);
+                FadedRadius = RadiusObject.transform.GetChild(0).GetChild(0).GetComponent<SpriteRenderer>();
+                InnerRadius = RadiusObject.transform.GetChild(0).GetChild(1).GetComponent<SpriteRenderer>();
+                OuterRadius = RadiusObject.transform.GetChild(0).GetChild(2).GetComponent<SpriteRenderer>();
             }
-            else
-            {
-                Ignite.Transform.localPosition = pos;
-            }
+
+            RadiusObject.transform.position = pos;
+            RadiusObject.SetActive(true);
+            float t = Mathf.PingPong(Time.time, 1f);
+        
+            var fadedAlpha = Mathf.Lerp(0.05f, 1f, t);
+            var fadedColor = FadedRadius.color;
+            fadedColor.a = fadedAlpha;
+            FadedRadius.color = fadedColor;
+        
+            var innerAlpha = Mathf.Lerp(0, 0.25f, t);
+            var innerColor = InnerRadius.color;
+            innerColor.a = innerAlpha;
+            InnerRadius.color = innerColor;
+        
+            var outerAlpha = Mathf.Lerp(0.1f, 0.375f, t);
+            var outerColor = OuterRadius.color;
+            outerColor.a = outerAlpha;
+            OuterRadius.color = outerColor;
         }
         else
         {
-            Ignite?.Clear();
-            Ignite = null;
+            if (RadiusObject)
+            {
+                RadiusObject.SetActive(false);
+            }
         }
 
         return base.CanUse();

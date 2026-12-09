@@ -181,6 +181,9 @@ public static class TouAssets
     public static LoadableAsset<AnimationClip> WraithHandsAnim { get; } =
         new LoadableBundleAsset<AnimationClip>("WraithHandsAnim", MainBundle);
 
+    public static LoadableAsset<GameObject> ScReapRadius { get; } =
+        new LoadableBundleAsset<GameObject>("ScReapRadius", MainBundle);
+
     public static LoadableAsset<GameObject> SoulCollectorReap { get; } =
         new LoadableBundleAsset<GameObject>("SoulCollectorReap", MainBundle);
 
