@@ -188,8 +188,17 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
             PlayerScytheAnimator.SetTrigger("PlayAnimation");
         }
     }
+    public void PlayCollectAnimation()
+    {
+        if (PlayerLantern && PlayerLanternAnimator)
+        {
+            PlayerLanternAnimator.SetTrigger("PlayAnimation");
+        }
+    }
     public GameObject PlayerScythe { get; set; }
     public Animator PlayerScytheAnimator { get; set; }
+    public GameObject PlayerLantern { get; set; }
+    public Animator PlayerLanternAnimator { get; set; }
     public bool ShowOutfit { get; set; }
 
     public void FixedUpdate()
@@ -199,9 +208,14 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
             return;
         }
 
+        var toShow = !Player.IsConcealed() && ShowOutfit || Player.AmOwner;
         if (PlayerScythe)
         {
-            PlayerScythe.SetActive(!Player.IsConcealed() && ShowOutfit || Player.AmOwner);
+            PlayerScythe.SetActive(toShow);
+        }
+        if (PlayerLantern)
+        {
+            PlayerLantern.SetActive(toShow);
         }
     }
 
@@ -227,6 +241,9 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
 
         PlayerScythe = AnimStore.SpawnAnimBody(Player, TouAssets.SoulCollectorReap.LoadAsset(), false, 0f, -0.3f, 0.1f)!;
         PlayerScytheAnimator = PlayerScythe.GetComponent<Animator>();
+
+        PlayerLantern = AnimStore.SpawnAnimBody(Player, TouAssets.SoulCollectorCollect.LoadAsset(), false, 0f, -0.3f, -1.5f)!;
+        PlayerLanternAnimator = PlayerLantern.GetComponent<Animator>();
     }
 
     public override void Deinitialize(PlayerControl targetPlayer)
@@ -242,6 +259,11 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
         {
             PlayerScythe.Destroy();
             PlayerScytheAnimator = null!;
+        }
+        if (PlayerLantern)
+        {
+            PlayerLantern.Destroy();
+            PlayerLanternAnimator = null!;
         }
     }
 }

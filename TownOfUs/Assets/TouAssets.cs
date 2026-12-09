@@ -187,6 +187,9 @@ public static class TouAssets
     public static LoadableAsset<GameObject> SoulCollectorReap { get; } =
         new LoadableBundleAsset<GameObject>("SoulCollectorReap", MainBundle);
 
+    public static LoadableAsset<GameObject> SoulCollectorCollect { get; } =
+        new LoadableBundleAsset<GameObject>("SoulCollectorCollect", MainBundle);
+
     public static LoadableAsset<GameObject> LooseSoul1 { get; } =
         new LoadableBundleAsset<GameObject>("LooseSoul1", MainBundle);
 

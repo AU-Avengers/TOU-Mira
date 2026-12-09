@@ -89,6 +89,10 @@ public abstract class SoulCollectibleObject(nint cppPtr) : MonoBehaviour(cppPtr)
         if (collector.Data.Role is SoulCollectorRole scRole)
         {
             scRole.NumberOfSouls++;
+            if (scRole.ShowOutfit)
+            {
+                scRole.PlayCollectAnimation();
+            }
         }
         var collectible = _collectableSouls.FirstOrDefault(x => x.Player && x.Player.PlayerId == id);
         if (collectible == null)
