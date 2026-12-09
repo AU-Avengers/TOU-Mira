@@ -1,11 +1,17 @@
+using System.Collections;
 using AmongUs.GameOptions;
+using CorsacCosmetics.Tools;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
+using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
 using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Neutral;
+using TownOfUs.Modules;
+using TownOfUs.Modules.Anims;
+using TownOfUs.Options;
 using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Crewmate;
 using UnityEngine;
@@ -166,7 +172,64 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
         var victims = PlayerControl.AllPlayerControls.Where(x => targets.ContainsKey(x.PlayerId));
         foreach (var victim in victims)
         {
-            victim.AddModifier<ReapedModifier>();
+            victim.AddModifier<ReapedModifier>(player.PlayerId);
+        }
+
+        if (player.Data.Role is SoulCollectorRole { ShowOutfit: true } scRole)
+        {
+            scRole.PlayReapAnimation();
+        }
+    }
+
+    public void PlayReapAnimation()
+    {
+        if (PlayerScythe && PlayerScytheAnimator)
+        {
+            PlayerScytheAnimator.SetTrigger("PlayAnimation");
+        }
+    }
+    public GameObject PlayerScythe { get; set; }
+    public Animator PlayerScytheAnimator { get; set; }
+    public bool ShowOutfit { get; set; }
+
+    public void FixedUpdate()
+    {
+        if (!Player || Player.Data.Role is not SoulCollectorRole || MeetingHud.Instance)
+        {
+            return;
+        }
+
+        if (PlayerScythe)
+        {
+            PlayerScythe.SetActive(!Player.IsConcealed() && ShowOutfit || Player.AmOwner);
+        }
+    }
+
+    public override void Initialize(PlayerControl player)
+    {
+        RoleBehaviourStubs.Initialize(this, player);
+
+        var genOpt = OptionGroupSingleton<GeneralOptions>.Instance;
+
+        var body = FindObjectsOfType<DeadBody>().FirstOrDefault(x =>
+            x.ParentId == PlayerControl.LocalPlayer.PlayerId && !TutorialManager.InstanceExists);
+        var fakePlayer = FakePlayer.FakePlayers.FirstOrDefault(x =>
+            x.PlayerId == PlayerControl.LocalPlayer.PlayerId && !TutorialManager.InstanceExists);
+
+        ShowOutfit = Player.AmOwner ||
+                     (PlayerControl.LocalPlayer.HasDied() && genOpt.TheDeadKnow && !body && !fakePlayer?.body);
+
+        PlayerScythe = AnimStore.SpawnAnimBody(Player, TouAssets.SoulCollectorReap.LoadAsset(), false, 0f, -0.3f, 0.1f)!;
+        PlayerScytheAnimator = PlayerScythe.GetComponent<Animator>();
+    }
+
+    public override void Deinitialize(PlayerControl targetPlayer)
+    {
+        RoleBehaviourStubs.Deinitialize(this, targetPlayer);
+        if (PlayerScythe)
+        {
+            PlayerScythe.Destroy();
+            PlayerScytheAnimator = null!;
         }
     }
 }

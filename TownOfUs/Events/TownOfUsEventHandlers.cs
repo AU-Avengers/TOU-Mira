@@ -667,7 +667,7 @@ public static class TownOfUsEventHandlers
         FakePlayer.ClearAll();
         StonedPlayer.ClearAll();
         VitalsBodyPatches.ClearMissingPlayers();
-        SoulCollectibleObject.ClearAll();
+        // SoulCollectibleObject.ClearAll();
     }
 
     [RegisterEvent(500)]

@@ -1,4 +1,5 @@
-﻿using MiraAPI.Events;
+﻿using HarmonyLib;
+using MiraAPI.Events;
 using MiraAPI.Events.Vanilla.Gameplay;
 using MiraAPI.Events.Vanilla.Meeting;
 using MiraAPI.GameOptions;
@@ -58,6 +59,6 @@ public static class SoulCollectorEvents
                 soulCollector.NumberOfSouls++;
             }
         }
-        
+        reaped.Do(x => x.RemoveSelf());
     }
 }

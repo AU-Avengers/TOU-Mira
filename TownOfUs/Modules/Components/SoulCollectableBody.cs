@@ -1,6 +1,8 @@
 ﻿using HarmonyLib;
+using MiraAPI.Modifiers;
 using Reactor.Networking.Attributes;
 using Reactor.Utilities.Attributes;
+using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
@@ -16,41 +18,69 @@ public sealed class SoulCollectibleBody(nint cppPtr) : SoulCollectibleObject(cpp
         Body = gameObject.GetComponent<DeadBody>();
         MainObject = gameObject;
     }
+    public override void SetUpSoul(PlayerControl victim)
+    {
+        base.SetUpSoul(victim);
+        SoulObject = Instantiate(GetSoulPrefab(victim.PlayerId), transform);
+        SoulObject.transform.localPosition = new Vector3(-0.4f, 0.5f);
+        SoulObject.transform.localScale = new Vector3(0.4f / transform.localScale.x, 0.4f / transform.localScale.y, 1);
+    }
+    public override void PostClear(bool fullClear)
+    {
+        if (WasCollected && !fullClear)
+        {
+            SoulCollectibleLoose.CreateLooseSoul(transform.position + new Vector3(0, 0.2f), Player);
+        }
+        base.PostClear(fullClear);
+    }
 }
 
 [RegisterInIl2Cpp]
 public sealed class SoulCollectibleLoose(nint cppPtr) : SoulCollectibleObject(cppPtr)
 {
+    public static void CreateLooseSoul(Vector3 position, PlayerControl victim)
+    {
+        Warning($"Created loose soul for {victim.Data.PlayerName}");
+        var soul = Instantiate(GetSoulPrefab(victim.PlayerId));
+        var comp = soul.AddComponent<SoulCollectibleLoose>();
+        comp.SoulObject = soul;
+        comp.SetUpSoul(victim);
+        soul.transform.position = position;
+    }
     public void Awake()
     {
         base.Awake();
         MainObject = gameObject;
-        gameObject.tag = "LooseSoul";
-    }
-    public override void Clear(bool fullClear)
-    {
-        if (!fullClear)
-        {
-            _collectableSouls.Remove(this);
-        }
-
-        if (MainObject)
-        {
-            Destroy(MainObject);
-        }
     }
 }
 
 public abstract class SoulCollectibleObject(nint cppPtr) : MonoBehaviour(cppPtr)
 {
     public static readonly List<SoulCollectibleObject> _collectableSouls = [];
-    public PlayerControl Player { get; private set; }
+    public static readonly List<SoulCollectibleObject> _soulsToRemove = [];
+    public PlayerControl Player { get; set; }
     public bool WasCollected { get; set; }
     public GameObject MainObject;
+    public GameObject SoulObject;
 
+    public static GameObject GetSoulPrefab(int playerId)
+    {
+        switch (playerId % 2)
+        {
+            case 1:
+                return TouAssets.LooseSoul2;
+            default:
+                return TouAssets.LooseSoul1;
+        }
+    }
     public void Awake()
     {
         _collectableSouls.Add(this);
+    }
+
+    public void OnDestroy()
+    {
+        _collectableSouls.Remove(this);
     }
 
     [MethodRpc((uint)TownOfUsRpc.CollectSoul)]
@@ -70,19 +100,29 @@ public abstract class SoulCollectibleObject(nint cppPtr) : MonoBehaviour(cppPtr)
     public virtual void Collect()
     {
         WasCollected = true;
+        if (Player.TryGetModifier<ReapedModifier>(out var mod))
+        {
+            mod.WasCollected = true;
+        }
     }
 
     public virtual void SetUpSoul(PlayerControl victim)
     {
         Player = victim;
+        if (victim.TryGetModifier<ReapedModifier>(out var mod))
+        {
+            WasCollected = mod.WasCollected;
+        }
     }
     public virtual void Clear(bool fullClear)
     {
         if (!fullClear)
         {
-            _collectableSouls.Remove(this);
+            _soulsToRemove.Add(this);
         }
-
+    }
+    public virtual void PostClear(bool fullClear)
+    {
         if (MainObject)
         {
             Destroy(MainObject);
@@ -95,6 +135,11 @@ public abstract class SoulCollectibleObject(nint cppPtr) : MonoBehaviour(cppPtr)
         {
             x.Clear(fullClear);
         });
+        _soulsToRemove.Do(x =>
+        {
+            x.PostClear(fullClear);
+        });
+        _soulsToRemove.Clear();
         if (fullClear)
         {
             _collectableSouls.Clear();
