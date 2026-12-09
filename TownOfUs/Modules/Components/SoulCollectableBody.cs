@@ -1,6 +1,7 @@
 ﻿using HarmonyLib;
 using MiraAPI.Modifiers;
 using Reactor.Networking.Attributes;
+using Reactor.Utilities;
 using Reactor.Utilities.Attributes;
 using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Roles.Neutral;
@@ -24,7 +25,23 @@ public sealed class SoulCollectibleBody(nint cppPtr) : SoulCollectibleObject(cpp
         SoulObject = Instantiate(GetSoulPrefab(victim.PlayerId), transform);
         SoulObject.transform.localPosition = new Vector3(-0.4f, 0.5f);
         SoulObject.transform.localScale = new Vector3(0.4f / transform.localScale.x, 0.4f / transform.localScale.y, 1);
+        SoulSprite = SoulObject.transform.GetChild(0).GetComponent<SpriteRenderer>();
+        SoulSprite.color = SoulSprite.color.SetAlpha(0);
+        if (PlayerControl.LocalPlayer.Data.Role is SoulCollectorRole)
+        {
+            Coroutines.Start(MiscUtils.FadeInToTarget(SoulSprite, 0.65f));
+        }
     }
+
+    public override void Collect()
+    {
+        base.Collect();
+        if (PlayerControl.LocalPlayer.Data.Role is SoulCollectorRole)
+        {
+            Coroutines.Start(MiscUtils.FadeOutToTarget(SoulSprite, 0.35f));
+        }
+    }
+
     public override void PostClear(bool fullClear)
     {
         if (WasCollected && !fullClear)
@@ -51,6 +68,7 @@ public sealed class SoulCollectibleLoose(nint cppPtr) : SoulCollectibleObject(cp
     {
         base.Awake();
         MainObject = gameObject;
+        SoulSprite = transform.GetChild(0).GetComponent<SpriteRenderer>();
     }
 }
 
@@ -62,6 +80,7 @@ public abstract class SoulCollectibleObject(nint cppPtr) : MonoBehaviour(cppPtr)
     public bool WasCollected { get; set; }
     public GameObject MainObject;
     public GameObject SoulObject;
+    public SpriteRenderer SoulSprite;
 
     public static GameObject GetSoulPrefab(int playerId)
     {
