@@ -56,7 +56,7 @@ public static class SoulCollectorEvents
 
             if (reaped.Count >= opts.LivingReapsToGainPassiveSoul.Value)
             {
-                soulCollector.NumberOfSouls++;
+                soulCollector.AddSoul();
             }
         }
         reaped.Do(x => x.RemoveSelf());

@@ -1,12 +1,15 @@
 using System.Collections;
 using AmongUs.GameOptions;
 using CorsacCosmetics.Tools;
+using HarmonyLib;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using Reactor.Networking.Attributes;
+using Reactor.Networking.Rpc;
+using Reactor.Utilities;
 using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Modules;
@@ -77,6 +80,49 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
         string.Empty;
 
     public int NumberOfSouls { get; set; }
+
+    public void AddSoul()
+    {
+        NumberOfSouls++;
+        if (NumberOfSouls >= (int)OptionGroupSingleton<SoulCollectorOptions>.Instance.SoulsNeededToWin.Value)
+        {
+            Coroutines.Start(CoTransform());
+        }
+    }
+
+    public IEnumerator CoTransform()
+    {
+        if (!MeetingHud.Instance)
+        {
+            yield return new WaitForSeconds(2.4f);
+        }
+        if (Player.AmOwner)
+        {
+            RpcTriggerDeath(Player);
+        }
+    }
+    [MethodRpc((uint)TownOfUsRpc.TriggerDeath, LocalHandling = RpcLocalHandling.Before)]
+    public static void RpcTriggerDeath(PlayerControl player)
+    {
+        if (LobbyBehaviour.Instance)
+        {
+            MiscUtils.RunAnticheatWarning(player);
+            return;
+        }
+        if (player.HasDied() || (player.Data.Role is not DeathRole && player.Data.Role is not SoulCollectorRole))
+        {
+            return;
+        }
+        var modifiers =
+            ModifierUtils.GetActiveModifiers<ReapedModifier>();
+
+        modifiers.Do(x =>
+            x.RemoveSelf());
+        if (player.Data.Role is not DeathRole)
+        {
+            player.ChangeRole(RoleId.Get<DeathRole>());
+        }
+    }
     public override void SpawnTaskHeader(PlayerControl playerControl)
     {
         if (!playerControl.AmOwner)
