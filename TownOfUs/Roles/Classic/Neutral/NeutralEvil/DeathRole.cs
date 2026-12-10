@@ -1,12 +1,14 @@
 using System.Text;
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Utilities.Extensions;
 using TownOfUs.Modifiers;
+using TownOfUs.Options.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Roles.Neutral;
@@ -134,6 +136,29 @@ public sealed class DeathRole(IntPtr cppPtr)
 
         notif1.AdjustNotification();
 
+        var opts = OptionGroupSingleton<SoulCollectorOptions>.Instance;
+        var extraText = (int)opts.RoundsNeededForArmageddon.Value switch
+        {
+            0 =>
+                "InstaWin",
+            1 =>
+                "OneRoundWin",
+            _ =>
+                "MultiRoundWin",
+        };
+        if (opts.DeathWin is ScWinOptions.Nothing)
+        {
+            extraText = "Nothing";
+        }
+        else if (opts.DeathWin is ScWinOptions.Drains)
+        {
+            extraText = "DrainSoul";
+        }
+
+        extraText = MiraLocaleManager.Get($"TownOfUsMira.Role.DeathAnnounceMessage.{extraText}").Replace("<amount>",
+            opts.RoundsNeededForArmageddon.Value.ToString(TownOfUsPlugin.Culture));
+
+        msg += "\n\n" + extraText;
         MiscUtils.CreateFakedChatWithSprite(TouAssets.PlaguebearerPlayerSprite, PlayerControl.LocalPlayer.Data,
             title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true, true, -0.4f);
     }

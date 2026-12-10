@@ -2565,9 +2565,11 @@ then bribe the winners!</string>
     <string name="TownOfUsMira.Role.DeathMessageTitle">Death Warning</string>
     <string name="TownOfUsMira.Role.DeathAnnounceMessage">The dead have been strained of their souls.
 [role], Horseman of the Apocalypse, has transformed!</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.Nothing">If they survive this meeting, they will simply leave in victory.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.DrainSoul">If they survive this meeting, they will leave in victory and drain a player of their soul.</string>
     <string name="TownOfUsMira.Role.DeathAnnounceMessage.InstaWin">If they survive this meeting, everyone will suffer the consequences and perish.</string>
-    <string name="TownOfUsMira.Role.DeathAnnounceMessage.OneRoundWin">If they survive this meeting, they will leave and win solo after the next meeting.</string>
-    <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">If they survive this meeting, they will leave and win solo after the next [amount] meetings.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.OneRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next meeting.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next [amount] meetings.</string>
   <!-- Medusa -->
     <!-- Medusa Wiki / Abilities -->
   <string name="TownOfUsMira.Role.Medusa">Medusa</string>
