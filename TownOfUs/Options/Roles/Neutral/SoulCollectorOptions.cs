@@ -25,6 +25,12 @@ public sealed class SoulCollectorOptions : AbstractRoleOptionGroup<SoulCollector
     [ModdedEnumOption<ScWinOptions>("TouOptionSoulCollectorAfterWin", ["TouOptionSoulCollectorWinEnumEndsGame", "TouOptionSoulCollectorWinEnumDrains", "TouOptionSoulCollectorWinEnumNothing"])]
     public ScWinOptions DeathWin { get; set; } = ScWinOptions.EndsGame;
 
+    public ModdedToggleOption DeathAnonymizeWin { get; set; } =
+        new("TouOptionNeutAnonymousVictoryWin", false)
+        {
+            Visible = () => OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin is not ScWinOptions.EndsGame
+        };
+
     public ModdedNumberOption RoundsNeededForArmageddon { get; } = new(
         "TouOptionSoulCollectorRoundsNeededForArmageddon", 1f, 0f, 5f, 1f, "#", "#", MiraNumberSuffixes.None, "0")
     {

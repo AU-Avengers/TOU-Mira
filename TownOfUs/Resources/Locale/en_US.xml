@@ -2571,6 +2571,10 @@ then bribe the winners!</string>
     <string name="TownOfUsMira.Role.DeathAnnounceMessage.InstaWin">If they survive this meeting, everyone will suffer the consequences and perish.</string>
     <string name="TownOfUsMira.Role.DeathAnnounceMessage.OneRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next meeting.</string>
     <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next [amount] meetings.</string>
+    <string name="TownOfUsMira.Role.DeathVictoryMessage">As [role], [player], has successfully won, as they've collected enough souls!</string>
+    <string name="TownOfUsMira.Role.DeathVictoryMessageSelf">You have successfully won as [role], as you've collected enough souls!</string>
+    <string name="TownOfUsMira.Role.DeathDrainFeedback">You have one round to drain a player of your choice to death, choose wisely.</string>
+    <string name="TownOfUsMira.Role.DeathDrainNotif">Death has drained [victim]'s soul!</string>
   <!-- Medusa -->
     <!-- Medusa Wiki / Abilities -->
   <string name="TownOfUsMira.Role.Medusa">Medusa</string>
