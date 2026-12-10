@@ -519,6 +519,7 @@ You may disable this message through your option menu.</string>
   <string name="DiedToJuggernaut">Destroyed</string>
   <string name="DiedToPestilence">Obliterated</string>
   <string name="DiedToSoulCollector">Reaped</string>
+  <string name="DiedToDeath">Soul Drained</string>
   <string name="DiedToMedusa">Stoned</string>
   <string name="DiedToVampire">Bit</string>
   <string name="DiedToWerewolf">Rampaged</string>
