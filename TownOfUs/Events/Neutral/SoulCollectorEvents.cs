@@ -104,7 +104,7 @@ public static class SoulCollectorEvents
             if (death.Player.AmOwner)
             {
                 var notif1 = Helpers.CreateAndShowNotification(
-                    $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.DeathWonSelf").Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{death.GetRoleName()}</color>")}</b>",
+                    $"<b>{MiraLocaleManager.Get("TownOfUsMira.Role.DeathVictoryMessageSelf").Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{death.GetRoleName()}</color>")}</b>",
                     Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Death);
 
                 notif1.AdjustNotification();
