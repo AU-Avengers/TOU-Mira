@@ -64,17 +64,19 @@ public sealed class DeathRole(IntPtr cppPtr)
         Icon = TouRoleIcons.Death,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
+    public bool TriggerEndGame { get; set; }
+    public bool AboutToWin { get; set; }
+
+    public bool MetWinCon => TriggerEndGame;
 
     public bool WinConditionMet()
     {
-        if (Player.HasDied() || MiscUtils.KillersAliveCount == 0)
+        if (Player.HasDied())
         {
             return false;
         }
 
-        var result = MiscUtils.GetImpactfulLivingPlayers().Count <= 2 && MiscUtils.KillersAliveCount == 1;
-
-        return result;
+        return TriggerEndGame && OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin is ScWinOptions.EndsGame && !MeetingHud.Instance && !ExileController.Instance;
     }
 
     [HideFromIl2Cpp]
@@ -112,6 +114,11 @@ public sealed class DeathRole(IntPtr cppPtr)
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
         Player.TryRemoveModifier<InvulnerabilityModifier>();
+
+        if (!Player.HasModifier<BasicGhostModifier>() && TriggerEndGame)
+        {
+            Player.AddModifier<BasicGhostModifier>();
+        }
     }
 
     public override void OnMeetingStart()
@@ -172,10 +179,5 @@ public sealed class DeathRole(IntPtr cppPtr)
 
         var console = usable.TryCast<Console>()!;
         return console == null || console.AllowImpostor;
-    }
-
-    public override bool DidWin(GameOverReason gameOverReason)
-    {
-        return WinConditionMet();
     }
 }

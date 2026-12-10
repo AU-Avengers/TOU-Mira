@@ -74,47 +74,17 @@ public static class SoulCollectorEvents
         var death = CustomRoleUtils.GetActiveRolesOfType<DeathRole>().FirstOrDefault();
         if (death != null && !death.Player.HasDied())
         {
-            if (death.Player.AmOwner)
+            death.AboutToWin = true;
+            if (!PlayerControl.LocalPlayer.IsHost())
             {
-                var notif1 = Helpers.CreateAndShowNotification(
-                    MiraLocaleManager.Get("TownOfUsMira.Role.DeathVictoryMessageSelf").Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{death.GetRoleName()}</color>"),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Death);
-
-                notif1.AdjustNotification();
+                death.TriggerEndGame = true;
             }
-            else
+
+            var winOption = OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin;
+            if (death.Player.AmOwner && winOption is ScWinOptions.Drains)
             {
-                string message;
-                LoadableAsset<Sprite> icon;
-
-                if (OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathAnonymizeWin)
-                {
-                    message = MiraLocaleManager.Get("TouNeutAnonymousVictoryMessage");
-                    icon = TouRoleIcons.Neutral;
-                }
-                else
-                {
-                    message = MiraLocaleManager.Get("TownOfUsMira.Role.DeathVictoryMessage")
-                        .Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{death.GetRoleName()}</color>");
-                    icon = TouRoleIcons.Death;
-                }
-
-                var notif1 = Helpers.CreateAndShowNotification(
-                    message.Replace("<player>", death.Player.Data.PlayerName),
-                    Color.white, new Vector3(0f, 1f, -20f), spr: icon);
-
-                notif1.AdjustNotification();
+                CustomButtonSingleton<ExeTormentButton>.Instance.Show = true;
             }
-            var stats = GameHistory.PlayerStats[death.Player.PlayerId];
-            stats.DeathString = MiraLocaleManager.Get("DiedToWinning");
-            stats.RoundOfDeath = HudManagerHelper.Instance.CurrentRound;
-            stats.DiedThisRound = false;
-            stats.PlayerState = StoredPlayerState.Dead;
-            stats.LockDeathInfo = true;
-
-            new TouAbilityEvent(AbilityType.DeathWin, death.Player).InvokeEvent();
-
-            death.Player.Exiled();
         }
     }
 
@@ -128,8 +98,9 @@ public static class SoulCollectorEvents
 
         var death = CustomRoleUtils.GetActiveRolesOfType<DeathRole>().FirstOrDefault();
         var opts = OptionGroupSingleton<SoulCollectorOptions>.Instance;
-        if (death != null && !death.Player.HasDied())
+        if (death != null && !death.Player.HasDied() && death.AboutToWin)
         {
+            death.TriggerEndGame = true;
             if (death.Player.AmOwner)
             {
                 var notif1 = Helpers.CreateAndShowNotification(
