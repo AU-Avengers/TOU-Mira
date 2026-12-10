@@ -1,4 +1,5 @@
-﻿using MiraAPI.Events;
+﻿using System.Collections;
+using MiraAPI.Events;
 using MiraAPI.Events.Vanilla.Gameplay;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
@@ -6,7 +7,6 @@ using MiraAPI.Utilities;
 using Reactor.Utilities;
 using TownOfUs.Modifiers.Game.Assailant;
 using TownOfUs.Modifiers.Game.Impostor;
-using TownOfUs.Modules;
 using TownOfUs.Options.Modifiers.Impostor;
 using UnityEngine;
 
@@ -20,51 +20,76 @@ public static class TelepathEvents
     {
         var source = @event.Source;
         var victim = @event.Target;
+        Coroutines.Start(CoGetTelepathInfo(source, victim));
+    }
 
-        if (PlayerControl.LocalPlayer.HasModifier<TelepathModifier>() && !source.AmOwner && !victim.AmOwner)
+    private static IEnumerator CoGetTelepathInfo(PlayerControl source, PlayerControl victim)
+    {
+        yield return new WaitForSeconds(0.2f);
+        GetTelepathInfo(source, victim);
+    }
+    public static void GetTelepathInfo(PlayerControl source, PlayerControl victim)
+    {
+        if (PlayerControl.LocalPlayer.HasModifier<TelepathModifier>() && !source.AmOwner && !victim.AmOwner &&
+            source.IsImpostorAligned())
         {
+            var text = string.Empty;
+            var flashAlpha = 0f;
             var options = OptionGroupSingleton<TelepathOptions>.Instance;
-            if (victim.IsImpostorAligned() && source == victim && options.KnowFailedGuess && MeetingHud.Instance &&
-                victim.TryGetModifier<AssassinModifier>(out var assassin) && assassin.LastAttemptedVictim)
+            if (MeetingHud.Instance &&
+                source.TryGetModifier<AssassinModifier>(out var assassin) && assassin.LastAttemptedVictim)
             {
-                Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.ImpSoft, alpha: 0.4f));
-                var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.TelepathFailedGuess").Replace("<player>", victim.Data.PlayerName).Replace("<target>", assassin.LastAttemptedVictim!.Data.PlayerName).Replace("<guess>", assassin.LastGuessedItem);
-                var notif1 = Helpers.CreateAndShowNotification($"<b>{text}</b>", Color.white, new Vector3(0f, 1f, -20f),
-                spr: TouModifierIcons.Telepath);
-                notif1.AdjustNotification();
+                if (source == victim && options.KnowFailedGuess)
+                {
+                    flashAlpha = 0.4f;
+                    text = MiraLocaleManager.Get("TownOfUsMira.Modifier.TelepathFailedGuess")
+                        .Replace("<player>", victim.Data.PlayerName)
+                        .Replace("<target>", assassin.LastAttemptedVictim!.Data.PlayerName)
+                        .Replace("<guess>", assassin.LastGuessedItem);
+                    var notif1 = Helpers.CreateAndShowNotification($"<b>{text}</b>", Color.white,
+                        new Vector3(0f, 1f, -20f),
+                        spr: TouModifierIcons.Telepath);
+                    notif1.AdjustNotification();
+                }
+                else if (source != victim && options.KnowCorrectGuess)
+                {
+                    flashAlpha = 0.05f;
+                    text = MiraLocaleManager.Get("TownOfUsMira.Modifier.TelepathCorrectGuess")
+                        .Replace("<player>", source.Data.PlayerName).Replace("<target>", victim.Data.PlayerName)
+                        .Replace("<role>", assassin.LastGuessedItem);
+                }
             }
-            else if (source.IsImpostorAligned() && source != victim && options.KnowCorrectGuess && MeetingHud.Instance)
+            else if (!MeetingHud.Instance)
             {
-                Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.ImpSoft, alpha: 0.05f));
-                var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.TelepathCorrectGuess").Replace("<player>", source.Data.PlayerName).Replace("<target>", victim.Data.PlayerName).Replace("<role>", victim.GetRoleWhenAlive().GetRoleName());
+                if (source != victim)
+                {
+                    flashAlpha = 0.05f;
+                    text = MiraLocaleManager.Get("TownOfUsMira.Modifier.TelepathKill")
+                        .Replace("<player>", source.Data.PlayerName);
+                    if (options.KnowKillLocation)
+                    {
+                        victim.AddModifier<TelepathDeathNotifierModifier>(PlayerControl.LocalPlayer);
+                    }
+                }
+                else if (options.KnowDeath)
+                {
+                    flashAlpha = 0.4f;
+                    text = TownOfUsColors.ImpSoft.ToTextColor() +
+                           MiraLocaleManager.Get("TownOfUsMira.Modifier.TelepathDeath")
+                               .Replace("<player>", victim.Data.PlayerName) + "</color>";
+                    if (options.KnowDeathLocation)
+                    {
+                        victim.AddModifier<TelepathDeathNotifierModifier>(PlayerControl.LocalPlayer);
+                    }
+                }
+            }
 
-                var notif1 = Helpers.CreateAndShowNotification($"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{text}</color></b>",
-                Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Telepath);
-                notif1.AdjustNotification();
-            }
-            else if (source.IsImpostorAligned() && source != victim)
+            if (text != string.Empty)
             {
-                Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.ImpSoft, alpha: 0.05f));
-                var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.TelepathKill").Replace("<player>", source.Data.PlayerName);
-                var notif1 = Helpers.CreateAndShowNotification($"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{text}</color></b>",
-                Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Telepath);
+                Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.ImpSoft, alpha: flashAlpha));
+                var notif1 = Helpers.CreateAndShowNotification($"<b>{text}</b>", Color.white, new Vector3(0f, 1f, -20f),
+                    spr: TouModifierIcons.Telepath);
                 notif1.AdjustNotification();
-                if (options.KnowKillLocation)
-                {
-                    victim?.AddModifier<TelepathDeathNotifierModifier>(PlayerControl.LocalPlayer);
-                }
-            }
-            else if (victim.IsImpostorAligned() && options.KnowDeath)
-            {
-                Coroutines.Start(MiscUtils.CoFlash(TownOfUsColors.ImpSoft, alpha: 0.4f));
-                var text = MiraLocaleManager.Get("TownOfUsMira.Modifier.TelepathDeath").Replace("<player>", victim.Data.PlayerName);
-                var notif1 = Helpers.CreateAndShowNotification($"<b>{TownOfUsColors.ImpSoft.ToTextColor()}{text}</color></b>",
-                Color.white, new Vector3(0f, 1f, -20f), spr: TouModifierIcons.Telepath);
-                notif1.AdjustNotification();
-                if (options.KnowDeathLocation)
-                {
-                    victim?.AddModifier<TelepathDeathNotifierModifier>(PlayerControl.LocalPlayer);
-                }
             }
         }
     }

@@ -1,19 +1,34 @@
 using System.Text;
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
+using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Utilities.Extensions;
+using TownOfUs.Interfaces;
 using TownOfUs.Modifiers;
+using TownOfUs.Options.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Roles.Neutral;
 
 public sealed class DeathRole(IntPtr cppPtr)
-    : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, IUnguessable
+    : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, IUnguessable, IAnnounceableKill, IContinuesGame
 {
+    public void AnnounceKill(PlayerControl source, PlayerControl victim)
+    {
+        var anonWin = OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathAnonymizeWin.Value;
+        var text = anonWin
+            ? MiraLocaleManager.Get("TownOfUsMira.Role.AnonymousVictoryKillNotif").Replace("<source>", source.Data.PlayerName)
+            : MiraLocaleManager.Get("TownOfUsMira.Role.DeathDrainNotif");
+        var notif = Helpers.CreateAndShowNotification(
+            $"<b>{text.Replace("<victim>", victim.Data.PlayerName)}</b>",
+            Color.white, new Vector3(0f, 2f, -20f), spr: anonWin ? TouRoleIcons.Neutral : TouRoleIcons.Death);
+        notif.AdjustNotification();
+        notif.alphaTimer = 5f;
+    }
     public string GetAmountText(int amount, int chance, string source)
     {
         return $"Transforms from {AppearAs.GetRoleName()} ({source})";
@@ -49,6 +64,7 @@ public sealed class DeathRole(IntPtr cppPtr)
     public ModdedRoleTeams Team => ModdedRoleTeams.Custom;
     public RoleAlignment RoleAlignment => RoleAlignment.NeutralEvil;
     public bool HasImpostorVision => true;
+    public bool ContinuesGame => !Player.HasDied();
 
     public CustomRoleConfiguration Configuration => new(this)
     {
@@ -62,17 +78,19 @@ public sealed class DeathRole(IntPtr cppPtr)
         Icon = TouRoleIcons.Death,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
+    public bool TriggerEndGame { get; set; }
+    public bool AboutToWin { get; set; }
+
+    public bool MetWinCon => TriggerEndGame;
 
     public bool WinConditionMet()
     {
-        if (Player.HasDied() || MiscUtils.KillersAliveCount == 0)
+        if (Player.HasDied())
         {
             return false;
         }
 
-        var result = MiscUtils.GetImpactfulLivingPlayers().Count <= 2 && MiscUtils.KillersAliveCount == 1;
-
-        return result;
+        return TriggerEndGame && OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin is ScWinOptions.EndsGame && !MeetingHud.Instance && !ExileController.Instance;
     }
 
     [HideFromIl2Cpp]
@@ -96,7 +114,12 @@ public sealed class DeathRole(IntPtr cppPtr)
         RoleBehaviourStubs.Initialize(this, player);
         if (!Player.HasModifier<InvulnerabilityModifier>())
         {
-            Player.AddModifier<InvulnerabilityModifier>(true, true, false);
+            Player.AddModifier<InvulnerabilityModifier>(false, false, false);
+        }
+
+        if (MeetingHud.Instance)
+        {
+            SetUpNotif();
         }
     }
 
@@ -105,26 +128,60 @@ public sealed class DeathRole(IntPtr cppPtr)
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
         Player.TryRemoveModifier<InvulnerabilityModifier>();
+
+        if (!Player.HasModifier<BasicGhostModifier>() && TriggerEndGame)
+        {
+            Player.AddModifier<BasicGhostModifier>();
+        }
     }
 
     public override void OnMeetingStart()
     {
         RoleBehaviourStubs.OnMeetingStart(this);
 
+        SetUpNotif();
+    }
+
+    public void SetUpNotif()
+    {
         if (Announced)
         {
             return;
         }
         Announced = true;
-        var title = $"<color=#{TownOfUsColors.Plaguebearer.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.PestilenceMessageTitle")}</color>";
-        var msg = MiraLocaleManager.Get("TownOfUsMira.Role.PestilenceAnnounceMessage");
+        var title = $"<color=#{TownOfUsColors.SoulCollector.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.DeathMessageTitle")}</color>";
+        var msg = MiraLocaleManager.Get("TownOfUsMira.Role.DeathAnnounceMessage");
 
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{msg.Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{this.GetRoleName()}</color>")}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Pestilence);
+            $"<b>{msg.Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{this.GetRoleName()}</color>")}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Death);
 
         notif1.AdjustNotification();
 
-        MiscUtils.AddFakeChat(PlayerControl.LocalPlayer.Data, title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true);
+        var opts = OptionGroupSingleton<SoulCollectorOptions>.Instance;
+        var extraText = (int)opts.RoundsNeededForArmageddon.Value switch
+        {
+            0 =>
+                "InstaWin",
+            1 =>
+                "OneRoundWin",
+            _ =>
+                "MultiRoundWin",
+        };
+        if (opts.DeathWin is ScWinOptions.Nothing)
+        {
+            extraText = "Nothing";
+        }
+        else if (opts.DeathWin is ScWinOptions.Drains)
+        {
+            extraText = "DrainSoul";
+        }
+
+        extraText = MiraLocaleManager.Get($"TownOfUsMira.Role.DeathAnnounceMessage.{extraText}").Replace("<amount>",
+            opts.RoundsNeededForArmageddon.Value.ToString(TownOfUsPlugin.Culture));
+
+        msg += "\n\n" + extraText;
+        MiscUtils.CreateFakedChatWithSprite(TouAssets.PlaguebearerPlayerSprite, PlayerControl.LocalPlayer.Data,
+            title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true, true, -0.4f);
     }
 
     public override bool CanUse(IUsable usable)
@@ -136,10 +193,5 @@ public sealed class DeathRole(IntPtr cppPtr)
 
         var console = usable.TryCast<Console>()!;
         return console == null || console.AllowImpostor;
-    }
-
-    public override bool DidWin(GameOverReason gameOverReason)
-    {
-        return WinConditionMet();
     }
 }

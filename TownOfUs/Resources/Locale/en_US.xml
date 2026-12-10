@@ -519,6 +519,7 @@ You may disable this message through your option menu.</string>
   <string name="DiedToJuggernaut">Destroyed</string>
   <string name="DiedToPestilence">Obliterated</string>
   <string name="DiedToSoulCollector">Reaped</string>
+  <string name="DiedToDeath">Soul Drained</string>
   <string name="DiedToMedusa">Stoned</string>
   <string name="DiedToVampire">Bit</string>
   <string name="DiedToWerewolf">Rampaged</string>
@@ -2659,9 +2660,15 @@ then bribe the winners!</string>
     <string name="TownOfUsMira.Role.DeathMessageTitle">Death Warning</string>
     <string name="TownOfUsMira.Role.DeathAnnounceMessage">The dead have been strained of their souls.
 [role], Horseman of the Apocalypse, has transformed!</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.Nothing">If they survive this meeting, they will simply leave in victory.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.DrainSoul">If they survive this meeting, they will leave in victory and drain a player of their soul.</string>
     <string name="TownOfUsMira.Role.DeathAnnounceMessage.InstaWin">If they survive this meeting, everyone will suffer the consequences and perish.</string>
-    <string name="TownOfUsMira.Role.DeathAnnounceMessage.OneRoundWin">If they survive this meeting, they will leave and win solo after the next meeting.</string>
-    <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">If they survive this meeting, they will leave and win solo after the next [amount] meetings.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.OneRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next meeting.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next [amount] meetings.</string>
+    <string name="TownOfUsMira.Role.DeathVictoryMessage">As [role], [player], has successfully won, as they've collected enough souls!</string>
+    <string name="TownOfUsMira.Role.DeathVictoryMessageSelf">You have successfully won as [role], as you've collected enough souls!</string>
+    <string name="TownOfUsMira.Role.DeathDrainFeedback">You have one round to drain a player of your choice to death, choose wisely.</string>
+    <string name="TownOfUsMira.Role.DeathDrainNotif">Death has drained [victim]'s soul!</string>
   <!-- Medusa -->
     <!-- Medusa Wiki / Abilities -->
   <string name="TownOfUsMira.Role.Medusa">Medusa</string>
@@ -3196,6 +3203,15 @@ when the lights are sabotaged.</string>
   <string name="TouOptionImpsKnowRoles">Impostors Know Each Other's Roles</string>
   <string name="TouOptionImpostorChat">Impostors Get A Private Meeting Chat</string>
   <string name="TouOptionVampireChat">Vampires Get A Private Meeting Chat</string>
+  <string name="TouOptionDoomsayerNeutralAlignmentGuessing">Allow Neutral Alignment Guessing</string>
+  <string name="TouOptionDoomsayerImpostorAlignmentGuessing">Allow Impostor Alignment Guessing</string>
+  <string name="TouOptionDoomsayerAlignmentGuessOff">Off</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter1Round">After 1 Round</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter2Rounds">After 2 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter3Rounds">After 3 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter4Rounds">After 4 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter5Rounds">After 5 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAlways">Always</string>
   <string name="TouOptionAddedMeetingDeathTimer">Voting Time Added After Meeting Death</string>
   <!-- Host-Specific Options -->
       <string name="TownOfUsMira.Options.Groups.HostSpecific">Host-Specific Options</string>
@@ -3788,7 +3804,7 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.Hitman.Name">Hitman</string>
   <string name="TownOfUsMira.Achievement.Hitman.Description">Correctly guess 2 players in a single meeting as Assassin.</string>
   <string name="TownOfUsMira.Achievement.PatientZero.Name">Patient Zero</string>
-  <string name="TownOfUsMira.Achievement.PatientZero.Description">Infect 10 players across sessions as Plaguebearer.</string>
+  <string name="TownOfUsMira.Achievement.PatientZero.Description">Directly infect 10 players across sessions as Plaguebearer.</string>
   <string name="TownOfUsMira.Achievement.FullMoon.Name">Full Moon</string>
   <string name="TownOfUsMira.Achievement.FullMoon.Description">Kill 15 players across sessions as Werewolf.</string>
   <string name="TownOfUsMira.Achievement.Hangman.Name">Hangman</string>

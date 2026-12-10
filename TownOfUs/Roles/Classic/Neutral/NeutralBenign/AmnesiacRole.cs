@@ -166,7 +166,7 @@ public sealed class AmnesiacRole(IntPtr cppPtr)
         {
             ModifierUtils.GetActiveModifiers<PlaguebearerInfectedModifier>()
                 .Do(x => x.RemoveSelf());
-            player.AddModifier<PlaguebearerInfectedModifier>(player.PlayerId);
+            player.AddModifier<PlaguebearerInfectedModifier>(player.PlayerId, false);
         }
         else if (player.Data.Role is ArsonistRole)
         {

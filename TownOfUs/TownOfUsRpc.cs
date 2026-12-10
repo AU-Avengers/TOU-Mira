@@ -140,6 +140,7 @@ public enum TownOfUsRpc : uint
     OfficerSyncBullets,
     SetUpCrewpostor,
     MisguessSummary,
+    SendAssassinInfo,
     DemolitionistSabotageExpired,
     DemolitionistPlantSabotage,
     DemolitionistDefuseSabotage,
@@ -148,6 +149,7 @@ public enum TownOfUsRpc : uint
     DuelistStrike,
     ReapPlayers,
     CollectSoul,
+    TriggerDeath,
     // Frenzy Killers
     FrenzyRecall,
     FrenzyMarkLocation,
