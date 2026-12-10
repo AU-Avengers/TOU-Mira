@@ -15,7 +15,7 @@ using UnityEngine;
 namespace TownOfUs.Roles.Neutral;
 
 public sealed class DeathRole(IntPtr cppPtr)
-    : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, IUnguessable, IAnnounceableKill
+    : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, IUnguessable, IAnnounceableKill, IContinuesGame
 {
     public void AnnounceKill(PlayerControl source, PlayerControl victim)
     {
@@ -64,6 +64,7 @@ public sealed class DeathRole(IntPtr cppPtr)
     public ModdedRoleTeams Team => ModdedRoleTeams.Custom;
     public RoleAlignment RoleAlignment => RoleAlignment.NeutralEvil;
     public bool HasImpostorVision => true;
+    public bool ContinuesGame => !Player.HasDied();
 
     public CustomRoleConfiguration Configuration => new(this)
     {

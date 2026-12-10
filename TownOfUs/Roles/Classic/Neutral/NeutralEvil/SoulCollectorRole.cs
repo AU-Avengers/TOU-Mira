@@ -22,7 +22,7 @@ using UnityEngine;
 namespace TownOfUs.Roles.Neutral;
 
 public sealed class SoulCollectorRole(IntPtr cppPtr)
-    : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, ICrewVariant, IProgressTally
+    : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, ICrewVariant, IProgressTally, IContinuesGame
 {
     [HideFromIl2Cpp]
     public string GetSoulTally(SoulCollectorOptions opts)
@@ -137,6 +137,7 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
     public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<DeputyRole>());
     public DoomableType DoomHintType => DoomableType.Fearmonger;
     public string IdPart => "SoulCollector";
+    public bool ContinuesGame => (NumberOfSouls - 1) >= (int)OptionGroupSingleton<SoulCollectorOptions>.Instance.SoulsNeededToWin.Value;
 
     public string GetAdvancedDescription()
     {
