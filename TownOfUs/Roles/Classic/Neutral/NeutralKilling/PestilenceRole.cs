@@ -139,6 +139,11 @@ public sealed class PestilenceRole(IntPtr cppPtr)
         }
 
         Announced = !OptionGroupSingleton<PlaguebearerOptions>.Instance.AnnouncePest;
+
+        if (MeetingHud.Instance)
+        {
+            SetUpNotif();
+        }
     }
 
     public override void Deinitialize(PlayerControl targetPlayer)
@@ -158,6 +163,11 @@ public sealed class PestilenceRole(IntPtr cppPtr)
     {
         RoleBehaviourStubs.OnMeetingStart(this);
 
+        SetUpNotif();
+    }
+
+    public void SetUpNotif()
+    {
         if (Announced)
         {
             return;

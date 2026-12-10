@@ -96,7 +96,12 @@ public sealed class DeathRole(IntPtr cppPtr)
         RoleBehaviourStubs.Initialize(this, player);
         if (!Player.HasModifier<InvulnerabilityModifier>())
         {
-            Player.AddModifier<InvulnerabilityModifier>(true, true, false);
+            Player.AddModifier<InvulnerabilityModifier>(false, false, false);
+        }
+
+        if (MeetingHud.Instance)
+        {
+            SetUpNotif();
         }
     }
 
@@ -111,20 +116,26 @@ public sealed class DeathRole(IntPtr cppPtr)
     {
         RoleBehaviourStubs.OnMeetingStart(this);
 
+        SetUpNotif();
+    }
+
+    public void SetUpNotif()
+    {
         if (Announced)
         {
             return;
         }
         Announced = true;
-        var title = $"<color=#{TownOfUsColors.Plaguebearer.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.PestilenceMessageTitle")}</color>";
-        var msg = MiraLocaleManager.Get("TownOfUsMira.Role.PestilenceAnnounceMessage");
+        var title = $"<color=#{TownOfUsColors.SoulCollector.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.DeathMessageTitle")}</color>";
+        var msg = MiraLocaleManager.Get("TownOfUsMira.Role.DeathAnnounceMessage");
 
         var notif1 = Helpers.CreateAndShowNotification(
-            $"<b>{msg.Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{this.GetRoleName()}</color>")}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Pestilence);
+            $"<b>{msg.Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{this.GetRoleName()}</color>")}</b>", Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Death);
 
         notif1.AdjustNotification();
 
-        MiscUtils.AddFakeChat(PlayerControl.LocalPlayer.Data, title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true);
+        MiscUtils.CreateFakedChatWithSprite(TouAssets.PlaguebearerPlayerSprite, PlayerControl.LocalPlayer.Data,
+            title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true, true, -0.4f);
     }
 
     public override bool CanUse(IUsable usable)
