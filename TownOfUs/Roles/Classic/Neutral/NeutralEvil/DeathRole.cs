@@ -7,6 +7,7 @@ using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Utilities.Extensions;
+using TownOfUs.Interfaces;
 using TownOfUs.Modifiers;
 using TownOfUs.Options.Roles.Neutral;
 using UnityEngine;
@@ -14,8 +15,20 @@ using UnityEngine;
 namespace TownOfUs.Roles.Neutral;
 
 public sealed class DeathRole(IntPtr cppPtr)
-    : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, IUnguessable
+    : NeutralRole(cppPtr), ITownOfUsRole, IWikiDiscoverable, IDoomable, IUnguessable, IAnnounceableKill
 {
+    public void AnnounceKill(PlayerControl source, PlayerControl victim)
+    {
+        var anonWin = OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathAnonymizeWin.Value;
+        var text = anonWin
+            ? MiraLocaleManager.Get("TownOfUsMira.Role.AnonymousVictoryKillNotif").Replace("<source>", source.Data.PlayerName)
+            : MiraLocaleManager.Get("TownOfUsMira.Role.DeathDrainNotif");
+        var notif = Helpers.CreateAndShowNotification(
+            $"<b>{text.Replace("<victim>", victim.Data.PlayerName)}</b>",
+            Color.white, new Vector3(0f, 2f, -20f), spr: anonWin ? TouRoleIcons.Neutral : TouRoleIcons.Death);
+        notif.AdjustNotification();
+        notif.alphaTimer = 5f;
+    }
     public string GetAmountText(int amount, int chance, string source)
     {
         return $"Transforms from {AppearAs.GetRoleName()} ({source})";

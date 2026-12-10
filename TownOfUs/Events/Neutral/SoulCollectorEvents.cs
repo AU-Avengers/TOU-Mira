@@ -10,6 +10,7 @@ using MiraAPI.Utilities;
 using Reactor.Utilities;
 using TownOfUs.Buttons.Neutral;
 using TownOfUs.Events.TouEvents;
+using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Modules;
 using TownOfUs.Modules.Components;
@@ -83,7 +84,18 @@ public static class SoulCollectorEvents
             var winOption = OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin;
             if (death.Player.AmOwner && winOption is ScWinOptions.Drains)
             {
-                CustomButtonSingleton<ExeTormentButton>.Instance.Show = true;
+                var allVictims = PlayerControl.AllPlayerControls.Where(x => !x.HasDied() && !x.AmOwner);
+
+                if (!allVictims.Any())
+                {
+                    return;
+                }
+
+                foreach (var player in allVictims)
+                {
+                    player.AddModifier<MisfortuneTargetModifier>();
+                }
+                CustomButtonSingleton<DeathReapButton>.Instance.Show = true;
             }
         }
     }
@@ -113,7 +125,7 @@ public static class SoulCollectorEvents
 
                 if (opts.DeathWin is ScWinOptions.Drains)
                 {
-                    CustomButtonSingleton<ExeTormentButton>.Instance.SetActive(true, death);
+                    CustomButtonSingleton<DeathReapButton>.Instance.SetActive(true, death);
                     GameHistory.RpcUpdateLocalDeathHandler(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer,
                         "DiedToWinning", HudManagerHelper.Instance.CurrentRound, DeathHandlerOverride.SetTrue,
                         lockInfo: DeathHandlerOverride.SetTrue);

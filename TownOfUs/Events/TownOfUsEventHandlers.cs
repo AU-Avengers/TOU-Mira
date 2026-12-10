@@ -331,10 +331,12 @@ public static class TownOfUsEventHandlers
         var exeButton = CustomButtonSingleton<ExeTormentButton>.Instance;
         var jestButton = CustomButtonSingleton<JesterHauntButton>.Instance;
         var phantomButton = CustomButtonSingleton<SpectreSpookButton>.Instance;
+        var deathButton = CustomButtonSingleton<DeathReapButton>.Instance;
 
         exeButton.Show = false;
         jestButton.Show = false;
         phantomButton.Show = false;
+        deathButton.Show = false;
     }
 
     [RegisterEvent(-100)]
