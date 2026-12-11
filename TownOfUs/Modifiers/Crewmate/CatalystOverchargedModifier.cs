@@ -2,7 +2,6 @@
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
-using MiraAPI.Utilities.Assets;
 using TownOfUs.Options.Roles.Crewmate;
 using UnityEngine;
 
@@ -18,11 +17,6 @@ public sealed class CatalystOverchargedModifier(PlayerControl catalyst) : BaseMo
     public PlayerControl Catalyst { get; } = catalyst;
 
     public override void OnDeath(DeathReason reason)
-    {
-        Player.RemoveModifier(this);
-    }
-
-    public override void OnMeetingStart()
     {
         Player.RemoveModifier(this);
     }
