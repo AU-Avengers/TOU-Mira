@@ -12,6 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class MarshalEvents
 {
     // Voter and Target

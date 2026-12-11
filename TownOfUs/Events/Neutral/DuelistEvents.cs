@@ -18,8 +18,9 @@ using TownOfUs.Modifiers;
 using TownOfUs.Utilities;
 using UnityEngine;
 
-namespace TownOfUs.Events.Neutral.NeutralOutlier;
+namespace TownOfUs.Events.Neutral;
 
+[RegisterEventContainer]
 public static class DuelistEvents
 {
     [RegisterEvent]
