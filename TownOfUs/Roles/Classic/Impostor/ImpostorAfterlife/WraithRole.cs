@@ -1,4 +1,5 @@
-﻿using MiraAPI.Modifiers;
+﻿// TODO: Uncomment all Wraith code once ready.
+/*using MiraAPI.Modifiers;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using Reactor.Utilities;
@@ -20,8 +21,6 @@ using TownOfUs.Utilities.Appearances;
 using UnityEngine;
 using UnityEngine.UI;
 using Il2CppInterop.Runtime.Attributes;
-
-// using Reactor.Utilities.Extensions;
 
 namespace TownOfUs.Roles.Impostor;
 
@@ -382,4 +381,4 @@ public sealed class WraithRole(IntPtr cppPtr) : ImpostorGhostRole(cppPtr), ITown
 
         return GhostActive && validUsable;
     }
-}
+}*/

@@ -122,7 +122,7 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Doomsayer, "TouMira.Role.Neutral.Doomsayer", 1.45f),
         IntroSound = TouAudio.QuestionSound,
         Icon = TouRoleIcons.Doomsayer,
-        OptionsScreenshot = TouBanners.NeutralRoleBanner,
+        OptionsScreenshot = TouBanners.DoomsayerRoleBanner,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
 

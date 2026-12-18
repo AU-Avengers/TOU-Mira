@@ -165,7 +165,7 @@ public sealed class ExecutionerRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownO
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Executioner, "TouMira.Role.Neutral.Executioner", 1.45f),
         IntroSound = TouAudio.DiscoveredSound,
         Icon = TouRoleIcons.Executioner,
-        OptionsScreenshot = TouBanners.NeutralRoleBanner,
+        OptionsScreenshot = TouBanners.ExecutionerRoleBanner,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
 

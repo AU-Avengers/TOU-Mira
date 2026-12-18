@@ -4,7 +4,6 @@ using MiraAPI.GameOptions;
 using Reactor.Utilities;
 using TownOfUs.Options;
 using TownOfUs.Patches.DraftMode;
-using TownOfUs.Roles;
 using TownOfUs.Roles.Other;
 using UnityEngine;
 using Random = UnityEngine.Random;

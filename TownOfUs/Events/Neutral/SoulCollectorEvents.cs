@@ -10,7 +10,6 @@ using MiraAPI.Utilities;
 using Reactor.Utilities;
 using TownOfUs.Buttons.Neutral;
 using TownOfUs.Events.TouEvents;
-using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Modules;
 using TownOfUs.Modules.Components;
@@ -82,7 +81,7 @@ public static class SoulCollectorEvents
             }
 
             var winOption = OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin;
-            if (death.Player.AmOwner && winOption is ScWinOptions.Drains)
+            if (death.Player.AmOwner && winOption is ScWinOptions.Condemns)
             {
                 var allVictims = PlayerControl.AllPlayerControls.Where(x => !x.HasDied() && !x.AmOwner);
 
@@ -123,7 +122,7 @@ public static class SoulCollectorEvents
 
                 PlayerControl.LocalPlayer.DelayExile();
 
-                if (opts.DeathWin is ScWinOptions.Drains)
+                if (opts.DeathWin is ScWinOptions.Condemns)
                 {
                     CustomButtonSingleton<DeathReapButton>.Instance.SetActive(true, death);
                     GameHistory.RpcUpdateLocalDeathHandler(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer,
@@ -153,7 +152,7 @@ public static class SoulCollectorEvents
                 }
                 else
                 {
-                    message = MiraLocaleManager.Get("TownOfUsMira.Role.DeathVictoryMessage");
+                    message = MiraLocaleManager.Get("TownOfUsMira.Role.DeathVictoryMessage").Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{death.GetRoleName()}</color>");
                     icon = TouRoleIcons.Death;
                 }
 

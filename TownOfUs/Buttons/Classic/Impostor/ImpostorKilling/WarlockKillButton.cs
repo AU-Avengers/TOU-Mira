@@ -1,7 +1,6 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Networking;
-using PowerTools;
 using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Options;
 using TownOfUs.Options.Maps;

@@ -16,7 +16,7 @@ public static class TouAssets
     public static readonly AssetBundle MainBundle = AssetBundleManager.Load(TownOfUsPlugin.TouAssembly, "tou-assets");
     public static LoadableBundleSubAssetHolder MeetingAbilityHolder { get; } = new("MeetingAbilitySprites", MainBundle);
     public static LoadableBundleSubAssetHolder AbilityHolder { get; } = new("AbilitySprites", MainBundle);
-    public static LoadableBundleSubAssetHolder RoleBannerHolder { get; } = new("RoleBannerSprites", MainBundle);
+    public static LoadableBundleSubAssetHolder RoleBannerHolder { get; } = new(["RoleBannerSprites1", "RoleBannerSprites2"], MainBundle);
     public static LoadableBundleSubAssetHolder UiSpriteHolder { get; } = new("UiSprites", MainBundle);
 
     public static LoadableAsset<Sprite> Banner => TownOfUsPlugin.LegacyMode.Value is LegacyVisuals.Disabled ? new LoadableResourceAsset($"{ShortPath}.Banner{BetaIdentifier}.png", TownOfUsPlugin.TouAssembly) : LegacyAssets.Banner;
@@ -195,6 +195,9 @@ public static class TouAssets
 
     public static LoadableAsset<GameObject> LooseSoul2 { get; } =
         new LoadableBundleAsset<GameObject>("LooseSoul2", MainBundle);
+
+    public static LoadableAsset<Sprite> SoulCollectorPlayerSprite { get; } =
+        new LoadableBundleAsset<Sprite>("SoulCollectorPlayer", MainBundle);
 
     public static LoadableAsset<Sprite> JailorPlayerSprite { get; } =
         new LoadableBundleAsset<Sprite>("JailorPlayer", MainBundle);

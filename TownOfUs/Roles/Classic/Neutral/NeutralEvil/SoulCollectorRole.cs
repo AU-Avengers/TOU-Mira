@@ -27,9 +27,8 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
     [HideFromIl2Cpp]
     public string GetSoulTally(SoulCollectorOptions opts)
     {
-        var playersAlive = PlayerControl.AllPlayerControls.Count(x => !x.HasDied() && !x.IsJailed() && x != Player);
         var completed = NumberOfSouls;
-        var totalTasks = playersAlive < 3 ? 2 : (int)opts.SoulsNeededToWin;
+        var totalTasks = (int)opts.SoulsNeededToWin;
         var colorbase = Color.yellow;
         var color = Color.yellow;
         if (completed <= 0)
@@ -137,7 +136,6 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
     public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<DeputyRole>());
     public DoomableType DoomHintType => DoomableType.Fearmonger;
     public string IdPart => "SoulCollector";
-    public bool ContinuesGame => (NumberOfSouls - 1) >= (int)OptionGroupSingleton<SoulCollectorOptions>.Instance.SoulsNeededToWin.Value;
 
     public string GetAdvancedDescription()
     {
@@ -180,16 +178,10 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
         CanUseVent = OptionGroupSingleton<SoulCollectorOptions>.Instance.CanVent,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
+    public bool ContinuesGame => (NumberOfSouls + 1) >= (int)OptionGroupSingleton<SoulCollectorOptions>.Instance.SoulsNeededToWin.Value;
     public bool WinConditionMet()
     {
-        if (Player.HasDied() || MiscUtils.KillersAliveCount == 0)
-        {
-            return false;
-        }
-
-        var result = MiscUtils.GetImpactfulLivingPlayers().Count <= 2 && MiscUtils.KillersAliveCount == 1;
-
-        return result;
+        return false;
     }
 
     public override bool CanUse(IUsable usable)
@@ -205,7 +197,9 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
 
     public override bool DidWin(GameOverReason gameOverReason)
     {
-        return WinConditionMet();
+        var opts = OptionGroupSingleton<SoulCollectorOptions>.Instance;
+        var canGetExtraSoul = ModifierUtils.GetActiveModifiers<ReapedModifier>(x => !x.Player.HasDied()).ToList().Count >= (int)opts.LivingReapsToGainPassiveSoul.Value;
+        return NumberOfSouls + (canGetExtraSoul ? 1 : 0) >= (int)opts.SoulsNeededToWin.Value;
     }
 
     [MethodRpc((uint)TownOfUsRpc.ReapPlayers)]

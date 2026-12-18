@@ -1,4 +1,5 @@
-﻿using MiraAPI.GameOptions;
+﻿// TODO: Uncomment all Wraith code once ready.
+/*using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using TownOfUs.Options.Roles.Impostor;
 using TownOfUs.Roles.Impostor;
@@ -27,4 +28,4 @@ public sealed class WraithScareButton : TownOfUsRoleButton<WraithRole, PlayerCon
     {
         return PlayerControl.LocalPlayer.GetClosestLivingPlayer(false, Distance);
     }
-}
+}*/

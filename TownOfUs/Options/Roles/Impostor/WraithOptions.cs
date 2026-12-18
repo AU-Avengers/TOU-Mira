@@ -1,4 +1,5 @@
-﻿using MiraAPI.GameOptions;
+﻿// TODO: Uncomment all Wraith code once ready.
+/*using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
 using TownOfUs.Roles.Impostor;
@@ -41,4 +42,4 @@ public sealed class WraithOptions : AbstractOptionGroup<WraithRole>
             curOpt.SetValue(minAmount);
         }
     }
-}
+}*/

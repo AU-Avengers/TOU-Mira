@@ -85,12 +85,12 @@ public sealed class DeathRole(IntPtr cppPtr)
 
     public bool WinConditionMet()
     {
-        if (Player.HasDied())
-        {
-            return false;
-        }
+        return AboutToWin && OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin is ScWinOptions.EndsGame && (TriggerEndGame || !MeetingHud.Instance && !ExileController.Instance);
+    }
 
-        return TriggerEndGame && OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin is ScWinOptions.EndsGame && !MeetingHud.Instance && !ExileController.Instance;
+    public override bool DidWin(GameOverReason gameOverReason)
+    {
+        return TriggerEndGame || AboutToWin;
     }
 
     [HideFromIl2Cpp]
@@ -158,7 +158,7 @@ public sealed class DeathRole(IntPtr cppPtr)
         notif1.AdjustNotification();
 
         var opts = OptionGroupSingleton<SoulCollectorOptions>.Instance;
-        var extraText = (int)opts.RoundsNeededForArmageddon.Value switch
+        /*var extraText = (int)opts.RoundsNeededForArmageddon.Value switch
         {
             0 =>
                 "InstaWin",
@@ -166,21 +166,22 @@ public sealed class DeathRole(IntPtr cppPtr)
                 "OneRoundWin",
             _ =>
                 "MultiRoundWin",
-        };
+        };*/
+        var extraText = "InstaWin";
         if (opts.DeathWin is ScWinOptions.Nothing)
         {
             extraText = "Nothing";
         }
-        else if (opts.DeathWin is ScWinOptions.Drains)
+        else if (opts.DeathWin is ScWinOptions.Condemns)
         {
             extraText = "DrainSoul";
         }
 
-        extraText = MiraLocaleManager.Get($"TownOfUsMira.Role.DeathAnnounceMessage.{extraText}").Replace("<amount>",
-            opts.RoundsNeededForArmageddon.Value.ToString(TownOfUsPlugin.Culture));
+        extraText = MiraLocaleManager.Get($"TownOfUsMira.Role.DeathAnnounceMessage.{extraText}")/*.Replace("<amount>",
+            opts.RoundsNeededForArmageddon.Value.ToString(TownOfUsPlugin.Culture))*/;
 
         msg += "\n\n" + extraText;
-        MiscUtils.CreateFakedChatWithSprite(TouAssets.PlaguebearerPlayerSprite, PlayerControl.LocalPlayer.Data,
+        MiscUtils.CreateFakedChatWithSprite(TouAssets.SoulCollectorPlayerSprite, PlayerControl.LocalPlayer.Data,
             title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true, true, -0.4f);
     }
 
