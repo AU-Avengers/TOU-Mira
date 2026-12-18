@@ -166,7 +166,7 @@ public sealed class ImitatorRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Imitator, "TouMira.Role.Crewmate.Imitator", 1.45f),
         Icon = TouRoleIcons.Imitator,
-        OptionsScreenshot = TouBanners.CrewmateRoleBanner,
+        OptionsScreenshot = TouBanners.ImitatorRoleBanner,
         IntroSound = TouAudio.SpyIntroSound
     };
 
