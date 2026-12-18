@@ -519,7 +519,7 @@ You may disable this message through your option menu.</string>
   <string name="DiedToJuggernaut">Destroyed</string>
   <string name="DiedToPestilence">Obliterated</string>
   <string name="DiedToSoulCollector">Reaped</string>
-  <string name="DiedToDeath">Soul Drained</string>
+  <string name="DiedToDeath">Condemned</string>
   <string name="DiedToMedusa">Stoned</string>
   <string name="DiedToVampire">Bit</string>
   <string name="DiedToWerewolf">Rampaged</string>
@@ -2556,6 +2556,21 @@ then bribe the winners!</string>
     <string name="TownOfUsMira.Role.SoulCollectorReap.WikiDescription">Reap multiple players close to you to retrieve their souls later. If a certain amount of reaped players are alive, a passive soul is granted.</string>
     <string name="TownOfUsMira.Role.SoulCollectorCollect">Collect</string>
     <string name="TownOfUsMira.Role.SoulCollectorCollect.WikiDescription">Collect the soul out of a dead body if they were previously reaped.</string>
+    <string name="TownOfUsMira.Role.Death.Condemn">Condemn</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.ReapCooldown">Reap Cooldown</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.ReapUses">Reap Uses per Round</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.ReapRadius">Reap Radius</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.LivingReapsToGainPassiveSoul">Living Reaps to Gain Passive Soul</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.SoulsNeededToWin">Souls Needed to Win</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.CollectCooldown">Collect Cooldown</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.CollectUses">Collect Uses per Round</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.AfterWin">After Win</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumEndsGame">Ends Game</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumCondemns">Condemns Player</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumNothing">Nothing</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.RoundsNeededForArmageddon">Extra Rounds Needed for End Game</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.CanVent">Can Vent</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.ImpVision">Has Impostor Vision</string>
     <!-- Death -->
     <!-- Death Wiki / Description -->
     <string name="TownOfUsMira.Role.Death">Death</string>
@@ -2573,8 +2588,8 @@ then bribe the winners!</string>
     <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next [amount] meetings.</string>
     <string name="TownOfUsMira.Role.DeathVictoryMessage">As [role], [player], has successfully won, as they've collected enough souls!</string>
     <string name="TownOfUsMira.Role.DeathVictoryMessageSelf">You have successfully won as [role], as you've collected enough souls!</string>
-    <string name="TownOfUsMira.Role.DeathDrainFeedback">You have one round to drain a player of your choice to death, choose wisely.</string>
-    <string name="TownOfUsMira.Role.DeathDrainNotif">Death has drained [victim]'s soul!</string>
+    <string name="TownOfUsMira.Role.DeathDrainFeedback">You have one round to condemn a player of your choice to death, choose wisely.</string>
+    <string name="TownOfUsMira.Role.DeathDrainNotif">[victim] was condemned by Death!</string>
   <!-- Medusa -->
     <!-- Medusa Wiki / Abilities -->
   <string name="TownOfUsMira.Role.Medusa">Medusa</string>

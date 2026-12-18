@@ -82,7 +82,7 @@ public static class SoulCollectorEvents
             }
 
             var winOption = OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin;
-            if (death.Player.AmOwner && winOption is ScWinOptions.Drains)
+            if (death.Player.AmOwner && winOption is ScWinOptions.Condemns)
             {
                 var allVictims = PlayerControl.AllPlayerControls.Where(x => !x.HasDied() && !x.AmOwner);
 
@@ -123,7 +123,7 @@ public static class SoulCollectorEvents
 
                 PlayerControl.LocalPlayer.DelayExile();
 
-                if (opts.DeathWin is ScWinOptions.Drains)
+                if (opts.DeathWin is ScWinOptions.Condemns)
                 {
                     CustomButtonSingleton<DeathReapButton>.Instance.SetActive(true, death);
                     GameHistory.RpcUpdateLocalDeathHandler(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer,

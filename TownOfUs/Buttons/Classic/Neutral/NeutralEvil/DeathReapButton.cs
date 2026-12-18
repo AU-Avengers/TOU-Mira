@@ -9,7 +9,7 @@ namespace TownOfUs.Buttons.Neutral;
 
 public sealed class DeathReapButton : TownOfUsButton, ILegacyCapable
 {
-    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.SoulCollectorReap", "Reap");
+    public override string Name => MiraLocaleManager.Get("TownOfUsMira.Role.Death.Condemn", "Condemn");
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.SoulCollector;
     public override float Cooldown => 0.01f;

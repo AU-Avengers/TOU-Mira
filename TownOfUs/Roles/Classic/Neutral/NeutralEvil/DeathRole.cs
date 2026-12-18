@@ -171,7 +171,7 @@ public sealed class DeathRole(IntPtr cppPtr)
         {
             extraText = "Nothing";
         }
-        else if (opts.DeathWin is ScWinOptions.Drains)
+        else if (opts.DeathWin is ScWinOptions.Condemns)
         {
             extraText = "DrainSoul";
         }
