@@ -22,7 +22,7 @@ public sealed class SoulCollectorOptions : AbstractRoleOptionGroup<SoulCollector
     public float CollectCooldown { get; set; } = 5f;
     public ModdedNumberOption CollectUses { get; } = new("TownOfUsMira.Role.SoulCollector.Options.CollectUses", 5f, 0f, 30f, 1f, "∞", "#", MiraNumberSuffixes.None, "0");
 
-    [ModdedEnumOption<ScWinOptions>("TownOfUsMira.Role.SoulCollector.Options.AfterWin", ["TownOfUsMira.Role.SoulCollector.Options.WinEnumEndsGame", "TownOfUsMira.Role.SoulCollector.Options.WinEnumCondemns", "TownOfUsMira.Role.SoulCollector.Options.WinEnumNothing"])]
+    [ModdedEnumOption<ScWinOptions>("TownOfUsMira.Role.SoulCollector.Options.AfterWin", "", null, ["TownOfUsMira.Role.SoulCollector.Options.WinEnumEndsGame", "TownOfUsMira.Role.SoulCollector.Options.WinEnumCondemns", "TownOfUsMira.Role.SoulCollector.Options.WinEnumNothing"])]
     public ScWinOptions DeathWin { get; set; } = ScWinOptions.EndsGame;
 
     public ModdedToggleOption DeathAnonymizeWin { get; set; } =

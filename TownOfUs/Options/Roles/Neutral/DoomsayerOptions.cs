@@ -54,7 +54,7 @@ public sealed class DoomsayerOptions : AbstractRoleOptionGroup<DoomsayerRole>
     [ModdedToggleOption("TouOptionDoomsayerCantObserve")]
     public bool CantObserve { get; set; } = false;
 
-    [ModdedEnumOption<DoomWinOptions>("TouOptionDoomsayerWin", ["TouOptionDoomsayerWinEnumEndsGame", "TouOptionDoomsayerWinEnumLeaves", "TouOptionDoomsayerWinEnumNothing"])]
+    [ModdedEnumOption<DoomWinOptions>("TouOptionDoomsayerWin", "", null, ["TouOptionDoomsayerWinEnumEndsGame", "TouOptionDoomsayerWinEnumLeaves", "TouOptionDoomsayerWinEnumNothing"])]
     public DoomWinOptions DoomWin { get; set; } = DoomWinOptions.Leaves;
 
     public ModdedToggleOption DoomAnonymizeWin { get; set; } =

@@ -14,7 +14,7 @@ public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiOp
     [ModdedNumberOption("TouOptionSentryPlacementCooldown", 5f, 120f, 2.5f, MiraNumberSuffixes.Seconds, "0.0")]
     public float PlacementCooldown { get; set; } = 30f;
 
-    [ModdedEnumOption<SentryDeployedCamerasVisibility>("TouOptionSentryDeployedCamerasVisibility",
+    [ModdedEnumOption<SentryDeployedCamerasVisibility>("TouOptionSentryDeployedCamerasVisibility", "", null,
         ["TouOptionSentryDeployedVisibilityEnumImmediately", "TouOptionSentryDeployedVisibilityEnumAfterMeeting"])]
     public SentryDeployedCamerasVisibility DeployedCamerasVisibility { get; set; } = SentryDeployedCamerasVisibility.Immediately;
 
@@ -32,7 +32,7 @@ public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiOp
                 OptionGroupSingleton<SentryOptions>.Instance.DeployedCamerasVisibility is SentryDeployedCamerasVisibility.AfterMeeting
         };
 
-    [ModdedEnumOption<SentryPortableCamerasMode>("TouOptionSentryPortableCamerasMode",
+    [ModdedEnumOption<SentryPortableCamerasMode>("TouOptionSentryPortableCamerasMode", "", null,
         ["TouOptionSentryPortableModeEnumAlways", "TouOptionSentryPortableModeEnumAfterTasks", "TouOptionSentryPortableModeEnumCamlessMaps"])]
     public SentryPortableCamerasMode PortableCamerasMode { get; set; } = SentryPortableCamerasMode.OnMapsWithoutCameras;
 
