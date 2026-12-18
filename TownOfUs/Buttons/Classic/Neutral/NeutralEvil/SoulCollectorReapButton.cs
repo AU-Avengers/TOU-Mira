@@ -1,10 +1,8 @@
-using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
 using TownOfUs.Modifiers.Neutral;
-using TownOfUs.Modules;
 using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Neutral;
 using UnityEngine;
@@ -18,7 +16,7 @@ public sealed class SoulCollectorReapButton : TownOfUsRoleButton<SoulCollectorRo
     public override BaseKeybind Keybind => Keybinds.PrimaryAction;
     public override Color TextOutlineColor => TownOfUsColors.SoulCollector;
     public override float Cooldown => Math.Clamp(OptionGroupSingleton<SoulCollectorOptions>.Instance.ReapCooldown + MapCooldown, 5f, 120f);
-    public override float EffectDuration => 1f;
+    public override float EffectDuration => 0.5f;
     public override bool ZeroIsInfinite { get; set; } = true;
     public override int MaxUses => (int)OptionGroupSingleton<SoulCollectorOptions>.Instance.ReapUses.Value;
 
