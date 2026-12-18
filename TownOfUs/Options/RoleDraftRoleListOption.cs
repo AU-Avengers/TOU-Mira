@@ -27,7 +27,7 @@ public sealed class RoleDraftRoleListOptions : AbstractOptionGroup
 
     public ModdedOptionList<ModdedEnumOption<RoleListOption>> Slots { get; } =
         new(15, i => new($"TouOptionRoleDraftRoleListSlot{i + 1}",
-            (i + 2) % 5 == 0 ? RoleListOption.ImpCommon : RoleListOption.CrewCommon,
+            (i + 2) % 5 == 0 ? RoleListOption.ImpCommon : RoleListOption.CrewCommon, string.Empty, null,
                          RoleOptions.OptionStrings))
         {
             ConfigName = i => $"Slot{i + 1}"

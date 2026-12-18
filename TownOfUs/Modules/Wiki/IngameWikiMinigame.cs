@@ -2,7 +2,6 @@
 using Il2CppInterop.Runtime.Attributes;
 using Il2CppInterop.Runtime.InteropTypes.Fields;
 using MiraAPI.GameOptions;
-using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Modifiers;
 using MiraAPI.Modifiers.Types;
 using MiraAPI.Patches.Stubs;
@@ -463,13 +462,7 @@ public sealed class IngameWikiMinigame(nint cppPtr) : Minigame(cppPtr)
                 {
                     if (!insertedSummary && summaryProvider != null && hiddenKeys != null)
                     {
-                        StringNames? key = option switch
-                        {
-                            ModdedToggleOption t => t.StringName,
-                            ModdedEnumOption e => e.StringName,
-                            ModdedNumberOption n => n.StringName,
-                            _ => null
-                        };
+                        StringNames? key = option?.StringName;
                         if (key.HasValue && hiddenKeys.Contains(key.Value))
                         {
                             foreach (var line in summaryProvider.GetWikiOptionSummaryLines())
@@ -484,87 +477,12 @@ public sealed class IngameWikiMinigame(nint cppPtr) : Minigame(cppPtr)
                         }
                     }
 
-                    switch (option)
-                    {
-                        case ModdedToggleOption toggleOption:
-                            if (!toggleOption.Visible())
-                            {
-                                continue;
-                            }
+                    if (option == null || !option.Visible())
+                        continue;
 
-                            if (hiddenKeys != null && hiddenKeys.Contains(toggleOption.StringName))
-                            {
-                                continue;
-                            }
-
-                            sBuilder.AppendLine(TranslationController.Instance.GetString(toggleOption.StringName) +
-                                                ": " +
-                                                toggleOption.Value);
-                            break;
-                        /*case ModdedMultiSelectOption<Enum> enumOption:
-                            if (!enumOption.Visible())
-                            {
-                                continue;
-                            }
-
-                            builder.AppendLine(enumOption.Title + ": " + enumOption.Values[enumOption.Value]);
-                            break;*/
-                        case ModdedEnumOption enumOption:
-                            if (!enumOption.Visible())
-                            {
-                                continue;
-                            }
-
-                            if (hiddenKeys != null && hiddenKeys.Contains(enumOption.StringName))
-                            {
-                                continue;
-                            }
-
-                            sBuilder.AppendLine(TranslationController.Instance.GetString(enumOption.StringName) + ": " +
-                                                MiraLocaleManager.Get(enumOption.Values[enumOption.Value],
-                                                    enumOption.Values[enumOption.Value]));
-                            break;
-                        case ModdedNumberOption numberOption:
-                            if (!numberOption.Visible())
-                            {
-                                continue;
-                            }
-
-                            if (hiddenKeys != null && hiddenKeys.Contains(numberOption.StringName))
-                            {
-                                continue;
-                            }
-
-                            var optionStr = numberOption.Data.GetValueString(numberOption.Value);
-                            if (optionStr.Contains(".000"))
-                            {
-                                optionStr = optionStr.Replace(".000", "");
-                            }
-                            else if (optionStr.Contains(".00"))
-                            {
-                                optionStr = optionStr.Replace(".00", "");
-                            }
-                            else if (optionStr.Contains(".0"))
-                            {
-                                optionStr = optionStr.Replace(".0", "");
-                            }
-
-                            var title = TranslationController.Instance.GetString(numberOption.StringName);
-                            if (numberOption is { NegativeWordValue: not "#", Value: -1 })
-                            {
-                                sBuilder.AppendLine(title + $": {numberOption.NegativeWordValue}");
-                            }
-                            else if (numberOption is { ZeroWordValue: not "#", Value: 0 })
-                            {
-                                sBuilder.AppendLine(title + $": {numberOption.ZeroWordValue}");
-                            }
-                            else
-                            {
-                                sBuilder.AppendLine(title + ": " + optionStr);
-                            }
-
-                            break;
-                    }
+                    sBuilder.Append(TranslationController.Instance.GetString(option.StringName))
+                        .Append(": ")
+                        .AppendLine(option.GetDisplayValue());
                 }
             }
         }

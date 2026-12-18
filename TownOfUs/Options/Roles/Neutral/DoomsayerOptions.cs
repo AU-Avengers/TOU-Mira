@@ -20,7 +20,7 @@ public sealed class DoomsayerOptions : AbstractRoleOptionGroup<DoomsayerRole>
     public bool DoomGuessInvest { get; set; } = false;
 
     public ModdedEnumOption<AlignmentGuessMode> NeutralAlignmentGuessing { get; } =
-        new("TouOptionDoomsayerNeutralAlignmentGuessing", AlignmentGuessMode.Off,
+        new("TouOptionDoomsayerNeutralAlignmentGuessing", AlignmentGuessMode.Off, string.Empty, null,
             [
                 "TouOptionDoomsayerAlignmentGuessOff",
                 "TouOptionDoomsayerAlignmentGuessAfter1Round",
@@ -32,7 +32,7 @@ public sealed class DoomsayerOptions : AbstractRoleOptionGroup<DoomsayerRole>
             ]);
 
     public ModdedEnumOption<AlignmentGuessMode> ImpostorAlignmentGuessing { get; } =
-        new("TouOptionDoomsayerImpostorAlignmentGuessing", AlignmentGuessMode.Off,
+        new("TouOptionDoomsayerImpostorAlignmentGuessing", AlignmentGuessMode.Off, string.Empty, null,
             [
                 "TouOptionDoomsayerAlignmentGuessOff",
                 "TouOptionDoomsayerAlignmentGuessAfter1Round",

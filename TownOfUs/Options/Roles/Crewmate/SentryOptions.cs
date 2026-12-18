@@ -73,7 +73,7 @@ public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiOp
         new("TouOptionSentryBlindspots", 0f, 0f, 10f, 1f, "Off", "#", MiraNumberSuffixes.None, "0");
 
     public ModdedOptionList<ModdedEnumOption<SystemTypes>> BlindspotsRooms { get; } =
-        new(10, i => new($"TouOptionSentryBlindspot{i + 1}Room", BlindspotDefaults[i], SystemTypeIdParts)
+        new(10, i => new($"TouOptionSentryBlindspot{i + 1}Room", BlindspotDefaults[i], string.Empty, null, SystemTypeIdParts)
         {
             Visible = () => OptionGroupSingleton<SentryOptions>.Instance.BlindspotsCount.Value >= (i + 1)
         }
