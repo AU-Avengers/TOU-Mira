@@ -1,5 +1,6 @@
 using System.Collections;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
+using Il2CppInterop.Runtime.Attributes;
 using PowerTools;
 using UnityEngine;
 
@@ -50,6 +51,7 @@ public class CustomKillAnimation(IntPtr cppPtr) : OverlayKillAnimation(cppPtr)
         overlay.ShowKillAnimation(this, killer, victim);
     }
 
+    [HideFromIl2Cpp]
     public virtual IEnumerator CoWaitForFinish()
     {
         SpriteAnim[] anims = GetComponentsInChildren<SpriteAnim>();
@@ -59,7 +61,7 @@ public class CustomKillAnimation(IntPtr cppPtr) : OverlayKillAnimation(cppPtr)
         }
         else
         {
-            for (;;)
+            while (true)
             {
                 bool flag = false;
                 for (int i = 0; i < anims.Length; i++)

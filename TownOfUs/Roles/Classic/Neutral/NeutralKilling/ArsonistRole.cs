@@ -90,7 +90,7 @@ public sealed class ArsonistRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUs
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Arsonist, "TouMira.Role.Neutral.Arsonist", 1.45f),
         CanUseVent = OptionGroupSingleton<ArsonistOptions>.Instance.CanVent,
         IntroSound = TouAudio.ArsoIgniteSound,
-        OptionsScreenshot = TouBanners.NeutralRoleBanner,
+        OptionsScreenshot = TouBanners.ArsonistRoleBanner,
         MaxRoleCount = 1,
         Icon = TouRoleIcons.Arsonist,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>(),

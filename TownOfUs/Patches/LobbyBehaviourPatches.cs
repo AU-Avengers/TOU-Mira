@@ -24,6 +24,7 @@ public static class LobbyBehaviourPatches
     [SuppressMessage("Critical Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Used to prevent lag.")]
     public static void LobbyStartPatch()
     {
+        ProsecutorRole.HasProsecutedBefore = false;
         PuppeteerEvents.CanPuppeteerMove = true;
         ParasiteEvents.NextKillFromParasite = false;
         LoverEvents.NextKillFromLovers = false;
@@ -63,6 +64,7 @@ public static class LobbyBehaviourPatches
         MiraAPI.Utilities.Extensions.ClearGarbageCollector();
         FakePlayer.ClearAll();
         StonedPlayer.ClearAll(true);
+        SoulCollectibleObject.ClearAll(true);
         if (TutorialManager.InstanceExists)
         {
             foreach (var mod in MiscUtils.AllBaseGameModifiers)

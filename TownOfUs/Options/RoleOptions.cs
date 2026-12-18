@@ -17,6 +17,7 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
     public override Func<bool> GroupVisible => () => IsClassicRoleAssignment;
     internal static string[] OptionStrings =
     [
+        "CrewBasic.Colored",
         "CrewInvestigative.Colored",
         "CrewKilling.Colored",
         "CrewProtective.Colored",
@@ -37,6 +38,7 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
         "WildcardNeutral.Colored",
         "RandomNeutral.Colored",
 
+        "ImpBasic.Colored",
         "ImpConcealing.Colored",
         "ImpKilling.Colored",
         "ImpPower.Colored",
@@ -377,6 +379,7 @@ public enum DraftRecapMode
 
 public enum RoleListOption
 {
+    CrewBasic,
     CrewInvest,
     CrewKilling,
     CrewProtective,
@@ -397,6 +400,7 @@ public enum RoleListOption
     NeutWildcard,
     NeutRandom,
 
+    ImpBasic,
     ImpConceal,
     ImpKilling,
     ImpPower,

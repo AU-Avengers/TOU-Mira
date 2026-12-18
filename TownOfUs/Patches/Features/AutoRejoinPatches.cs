@@ -1,6 +1,7 @@
 using HarmonyLib;
 using InnerNet;
 using TownOfUs.Modules.AutoRejoin;
+using TownOfUs.Roles.Other;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -69,5 +70,8 @@ public static class AutoRejoinPatches
             Info("[AutoRejoin] Manual exit — cancelling.");
             RejoinBehaviour.CancelRejoin();
         }
+
+        SpectatorRole.TrackedSpectators.Clear();
+        SpectatorRole.TrackedPlayers.Clear();
     }
 }

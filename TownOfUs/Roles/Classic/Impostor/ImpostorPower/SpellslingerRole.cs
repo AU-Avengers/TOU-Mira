@@ -108,7 +108,8 @@ public sealed class SpellslingerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITow
         {
             var title =
                 $"<color=#{TownOfUsColors.ImpSoft.ToHtmlStringRGBA()}>{MiraLocaleManager.Get("TownOfUsMira.Role.SpellslingerMessageTitle")}</color>";
-            MiscUtils.AddFakeChat(PlayerControl.LocalPlayer.Data, title, report, false, true);
+            MiscUtils.CreateFakedChatWithSprite(TouAssets.SpellslingerPlayerSprite, PlayerControl.LocalPlayer.Data,
+                title, report, false, true, true, -0.05f);
         }
     }
 

@@ -384,8 +384,20 @@ public static class TouRoleManagerPatches
     /// </summary>
     private static void AssignRoleToPlayer(PlayerControl player, ushort roleId, bool viaUpCommand)
     {
+        var actualRole = RoleManager.Instance.GetRole((RoleTypes)roleId);
+        if (actualRole.IsDead)
+        {
+            if (actualRole.IsNeutral())
+            {
+                player.RpcSetRole(RoleId.GetType<AmnesiacRole>());
+            }
+            else
+            {
+                player.RpcSetRole(actualRole.TeamType is RoleTeamTypes.Crewmate ? RoleTypes.Crewmate : RoleTypes.Impostor);
+            }
+        }
         player.RpcSetRole((RoleTypes)roleId);
-        var roleName = RoleManager.Instance.GetRole((RoleTypes)roleId).GetRoleName();
+        var roleName = actualRole.GetRoleName();
         var source = viaUpCommand ? " (via /up)" : string.Empty;
         var roleText = $"SelectRoles - player: '{player.Data.PlayerName}', role: '{roleName}'{source}";
         MiscUtils.LogInfo(TownOfUsEventHandlers.LogLevel.Warning, roleText);
@@ -629,13 +641,14 @@ public static class TouRoleManagerPatches
         [
             RoleListOption.CrewInvest, RoleListOption.CrewKilling, RoleListOption.CrewPower,
             RoleListOption.CrewProtective, RoleListOption.CrewSupport, RoleListOption.CrewCommon,
-            RoleListOption.CrewSpecial, RoleListOption.CrewRandom, RoleListOption.NeutKilling
+            RoleListOption.CrewSpecial, RoleListOption.CrewRandom, RoleListOption.NeutKilling,
+            RoleListOption.CrewBasic
         ];
         List<RoleListOption> impBuckets =
         [
             RoleListOption.ImpConceal, RoleListOption.ImpKilling, RoleListOption.ImpPower,
             RoleListOption.ImpSupport, RoleListOption.ImpCommon, RoleListOption.ImpSpecial,
-            RoleListOption.ImpRandom
+            RoleListOption.ImpRandom, RoleListOption.ImpBasic
         ];
 
         // Build and adjust role list buckets
@@ -1015,7 +1028,6 @@ public static class TouRoleManagerPatches
                 .Select(state => state.PlayerId)
                 .ToHashSet();
             Modules.DraftMode.DraftApplier.ApplyDraftResults(Modules.DraftMode.DraftApplier.PendingDraftStates);
-            Modules.DraftMode.DraftApplier.PendingDraftStates.Clear();
 
             foreach (var p in PlayerControl.AllPlayerControls)
             {
@@ -1040,6 +1052,23 @@ public static class TouRoleManagerPatches
     }
 
     [HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
+    [HarmonyPostfix]
+    [HarmonyPriority(Priority.Last)]
+    public static void VerifyDraftRoles()
+    {
+        if (Modules.DraftMode.DraftApplier.PendingDraftStates.Count == 0) return;
+
+        if (OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.Draft)
+        {
+            Modules.DraftMode.DraftApplier.VerifyAppliedDraftResults();
+        }
+        else
+        {
+            Modules.DraftMode.DraftApplier.Clear();
+        }
+    }
+
+    [HarmonyPatch(typeof(RoleManager), nameof(RoleManager.SelectRoles))]
     [HarmonyFinalizer]
     public static void ClearVanillaExclusions()
     {
@@ -1054,6 +1083,7 @@ public static class TouRoleManagerPatches
         var spectators = GameData.Instance.AllPlayers.ToArray()
             .Where(x => SpectatorRole.TrackedSpectators.Contains(x.GetBestPlayerDenomination())).ToList();
         var specId = (RoleTypes)RoleId.Get<SpectatorRole>();
+        var spectatorRole = RoleManager.Instance.GetRole(specId);
 
         foreach (var player in spectators)
         {
@@ -1063,6 +1093,10 @@ public static class TouRoleManagerPatches
         foreach (var player in spectators)
         {
             player.Object.RpcSetRole(specId);
+            if (player.Object.Data != null)
+            {
+                player.Object.Data.Role = spectatorRole;
+            }
         }
 
         if (OptionGroupSingleton<InitialRoundOptions>.Instance.RoundOneVictims)

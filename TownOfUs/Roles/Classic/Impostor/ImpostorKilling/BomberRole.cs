@@ -50,7 +50,7 @@ public sealed class BomberRole(IntPtr cppPtr)
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Bomber, "TouMira.Role.Impostor.Bomber", 1.45f),
         Icon = TouRoleIcons.Bomber,
         IntroSound = TouAudio.ExplodeIntro,
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
+        OptionsScreenshot = TouBanners.BomberRoleBanner,
         CanUseVent = OptionGroupSingleton<BomberOptions>.Instance.CanVent
     };
 

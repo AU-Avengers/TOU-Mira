@@ -32,8 +32,8 @@ public sealed class BootleggerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Bootlegger, "TouMira.Role.Impostor.Bootlegger", 1.45f),
         Icon = TouRoleIcons.Bootlegger,
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
-        IntroSound = TouAudio.PotionIntro
+        OptionsScreenshot = TouBanners.BootleggerRoleBanner,
+        IntroSound = TouAudio.BarkeeperIntroSound
     };
 
     [HideFromIl2Cpp]
