@@ -31,11 +31,12 @@ public sealed class SoulCollectorOptions : AbstractRoleOptionGroup<SoulCollector
             Visible = () => OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin is not ScWinOptions.EndsGame
         };
 
-    public ModdedNumberOption RoundsNeededForArmageddon { get; } = new(
+    // TODO: UNCOMMENT AFTERWARDS
+    /*public ModdedNumberOption RoundsNeededForArmageddon { get; } = new(
         "TownOfUsMira.Role.SoulCollector.Options.RoundsNeededForArmageddon", 1f, 0f, 5f, 1f, "#", "#", MiraNumberSuffixes.None, "0")
     {
         Visible = () => OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin is ScWinOptions.EndsGame
-    };
+    };*/
 
     [ModdedToggleOption("TownOfUsMira.Role.SoulCollector.Options.CanVent")]
     public bool CanVent { get; set; }
