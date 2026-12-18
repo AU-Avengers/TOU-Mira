@@ -1711,6 +1711,26 @@ public static class MiscUtils
         }
     }
 
+    public static IEnumerator FadeOutToTarget(SpriteRenderer? rend, float finalAlpha, float delay = 0.01f, float decrease = 0.01f)
+    {
+        if (rend == null)
+        {
+            yield break;
+        }
+
+        var alphaVal = rend.color.a;
+        var tmp = rend.color;
+
+        while (alphaVal > finalAlpha)
+        {
+            alphaVal -= decrease;
+            tmp.a = alphaVal;
+            rend.color = tmp;
+
+            yield return new WaitForSeconds(delay);
+        }
+    }
+
     public static IEnumerator FadeIn(SpriteRenderer? rend, float delay = 0.01f, float increase = 0.01f)
     {
         if (rend == null)
@@ -1725,6 +1745,26 @@ public static class MiscUtils
         while (rend.color.a < 1)
         {
             tmp.a = Mathf.Min(rend.color.a + increase, 1f); // Ensure it doesn't go above 1
+            rend.color = tmp;
+
+            yield return new WaitForSeconds(delay);
+        }
+    }
+
+    public static IEnumerator FadeInToTarget(SpriteRenderer? rend, float finalAlpha, float delay = 0.01f, float increase = 0.01f)
+    {
+        if (rend == null)
+        {
+            yield break;
+        }
+
+        var tmp = rend.color;
+        tmp.a = 0;
+        rend.color = tmp;
+
+        while (rend.color.a < finalAlpha)
+        {
+            tmp.a = Mathf.Min(rend.color.a + increase, finalAlpha); // Ensure it doesn't go above 1
             rend.color = tmp;
 
             yield return new WaitForSeconds(delay);

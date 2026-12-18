@@ -173,6 +173,11 @@ public static class TownOfUsPlayerColors
         new Color32(241, 68, 166, byte.MaxValue),
         CustomColorBrightness.Lighter);
 
+    public static CustomColor DryRed { get; } = new("DryRed",
+        new Color32(60, 0, 10, byte.MaxValue),
+        new Color32(31, 0, 15, byte.MaxValue),
+        CustomColorBrightness.Darker);
+
     public static VariableColor Rainbow { get; } = new("Rainbow",
         t => new HsbColor(MathUtilities.PingPong(t, 1f, 0.2f), 1f, 1f),
         null, CustomColorBrightness.Lighter,

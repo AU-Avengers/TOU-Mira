@@ -266,18 +266,13 @@ public static class HudManagerPatches
 
         if (CancelCountdownStart.SafeGameStartManager is { } gameStartManager)
         {
-            var postDraftCountdown = GameStartPatch.PostDraftCountdownActive;
-            if (gameStartManager.StartButton)
-            {
-                gameStartManager.StartButton.gameObject.SetActive(!postDraftCountdown);
-            }
-
             if (CancelCountdownStart.CancelStartButton && AmongUsClient.Instance.AmHost)
             {
+                var postDraftCountdown = GameStartPatch.PostDraftCountdownActive;
                 CancelCountdownStart.CancelStartButton.gameObject.SetActive(
                     gameStartManager.startState is GameStartManager.StartingStates.Countdown &&
                     !postDraftCountdown);
-                if (GameStartManager.Instance.StartButton)
+                if (GameStartManager.Instance.StartButton && !postDraftCountdown)
                 {
                     GameStartManager.Instance.StartButton.gameObject.SetActive(!CancelCountdownStart.CancelStartButton.gameObject.activeSelf);
                 }

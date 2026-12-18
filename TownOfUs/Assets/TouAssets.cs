@@ -16,7 +16,7 @@ public static class TouAssets
     public static readonly AssetBundle MainBundle = AssetBundleManager.Load(TownOfUsPlugin.TouAssembly, "tou-assets");
     public static LoadableBundleSubAssetHolder MeetingAbilityHolder { get; } = new("MeetingAbilitySprites", MainBundle);
     public static LoadableBundleSubAssetHolder AbilityHolder { get; } = new("AbilitySprites", MainBundle);
-    public static LoadableBundleSubAssetHolder RoleBannerHolder { get; } = new("RoleBannerSprites", MainBundle);
+    public static LoadableBundleSubAssetHolder RoleBannerHolder { get; } = new(["RoleBannerSprites1", "RoleBannerSprites2"], MainBundle);
     public static LoadableBundleSubAssetHolder UiSpriteHolder { get; } = new("UiSprites", MainBundle);
 
     public static LoadableAsset<Sprite> Banner => TownOfUsPlugin.LegacyMode.Value is LegacyVisuals.Disabled ? new LoadableResourceAsset($"{ShortPath}.Banner{BetaIdentifier}.png", TownOfUsPlugin.TouAssembly) : LegacyAssets.Banner;
@@ -171,6 +171,33 @@ public static class TouAssets
 
     public static LoadableAsset<GameObject> WraithRobe { get; } =
         new LoadableBundleAsset<GameObject>("WraithCosmetic", MainBundle);
+
+    public static LoadableAsset<AnimationClip> WraithScareRobeAnim { get; } =
+        new LoadableBundleAsset<AnimationClip>("WraithScareRobeAnim", MainBundle);
+
+    public static LoadableAsset<AnimationClip> WraithScareHandsAnim { get; } =
+        new LoadableBundleAsset<AnimationClip>("WraithScareHandsAnim", MainBundle);
+
+    public static LoadableAsset<AnimationClip> WraithHandsAnim { get; } =
+        new LoadableBundleAsset<AnimationClip>("WraithHandsAnim", MainBundle);
+
+    public static LoadableAsset<GameObject> ScReapRadius { get; } =
+        new LoadableBundleAsset<GameObject>("ScReapRadius", MainBundle);
+
+    public static LoadableAsset<GameObject> SoulCollectorReap { get; } =
+        new LoadableBundleAsset<GameObject>("SoulCollectorReap", MainBundle);
+
+    public static LoadableAsset<GameObject> SoulCollectorCollect { get; } =
+        new LoadableBundleAsset<GameObject>("SoulCollectorCollect", MainBundle);
+
+    public static LoadableAsset<GameObject> LooseSoul1 { get; } =
+        new LoadableBundleAsset<GameObject>("LooseSoul1", MainBundle);
+
+    public static LoadableAsset<GameObject> LooseSoul2 { get; } =
+        new LoadableBundleAsset<GameObject>("LooseSoul2", MainBundle);
+
+    public static LoadableAsset<Sprite> SoulCollectorPlayerSprite { get; } =
+        new LoadableBundleAsset<Sprite>("SoulCollectorPlayer", MainBundle);
 
     public static LoadableAsset<Sprite> JailorPlayerSprite { get; } =
         new LoadableBundleAsset<Sprite>("JailorPlayer", MainBundle);
