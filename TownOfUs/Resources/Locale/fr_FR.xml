@@ -1299,7 +1299,7 @@ déchaînez l'attaque sur un autre joueur !</string>
   <string name="TownOfUsMira.Role.MonarchKnightDescription">Adoubez un joueur, ce qui lui donne [amount] voix</string>
   <string name="TownOfUsMira.Role.MonarchKnightTargetDied">[player] est mort(e) avant que vous ne puissiez l'adouber.</string>
   <string name="TownOfUsMira.Role.MonarchKnightSuccess">[player] a été adoubé(e) !</string>
-  <string name="TownOfUsMira.Role.MonarchKnightedFeedback">Vous avez été adoubé(e) par un rôle [role]. Vous avez gagné [votes] voix !</string>
+  <string name="TownOfUsMira.Role.MonarchKnightedFeedback">Vous avez été adoubé(e) par un(e) [role]. Vous avez gagné [votes] voix !</string>
   <string name="TownOfUsMira.Role.MonarchMessageTitle">Feedback du Roi</string>
   <string name="TownOfUsMira.Role.MonarchKnightFallenFeedback">Votre chevalier, [player], est tombé(e)...</string>
   <string name="TownOfUsMira.Role.Mystic">Mystique</string>
@@ -1527,8 +1527,8 @@ déchaînez l'attaque sur un autre joueur !</string>
   <string name="TouSystemType_HeliSabotage">Sabotage de l'hélicoptère</string>
   <string name="TownOfUsMira.Role.Officer">Agent</string>
   <string name="TownOfUsMira.Role.Officer.IntroBlurb">Rechargez et tirez sur les [color=#FF0000FF]Tueurs[/color]</string>
-  <string name="TownOfUsMira.Role.Officer.MedDescription">Rechargez la chambre de votre arme.
-	Abattez ceux qui menacent les Coéquipiers.</string>
+  <string name="TownOfUsMira.Role.Officer.MedDescription">Rechargez votre arme.
+Abattez ceux qui menacent les Coéquipiers.</string>
   <string name="TownOfUsMira.Role.OfficerTabAdditionCount">Tours restants avant de pouvoir tirer à nouveau : [count]</string>
   <string name="TownOfUsMira.Role.OfficerTabAdditionNext">Au prochain tour, vous pourrez tirer à nouveau.</string>
   <string name="TownOfUsMira.Role.OfficerTabAdditionMajorityInno">Ne tirez que sur les Imposteurs et les Neutres Tueurs.</string>
@@ -3400,7 +3400,7 @@ Il reste [time] secondes !</string>
   <string name="TouQuickJoinPressTab">Appuyez sur Tab pour</string>
   <string name="TouQuickJoinAttemptJoining">tenter de rejoindre</string>
   <string name="TownOfUsMira.Role.MercenaryBribeSuccess">Si [player] gagne, vous gagnerez aussi.</string>
-  <string name="TownOfUsMira.Role.VenererAbilityUnlocked">Vous avez débloqué la capacité [ability] en obtenant un meurtre.</string>
+  <string name="TownOfUsMira.Role.VenererAbilityUnlocked">Vous avez débloqué la capacité [ability] en effectuant un meurtre.</string>
   <string name="TownOfUsMira.Role.VenererAbilityUnlockedWait">Vous avez débloqué la capacité [ability] en obtenant un meurtre. Vous devez attendre la fin de votre capacité actuelle.</string>
   <string name="TownOfUsMira.Role.TraitorNoRolesAvailable">Aucun rôle n'est disponible.</string>
   <string name="TownOfUsMira.Role.PuppeteerTargetInAnimation">[player] se trouve actuellement dans une animation (échelle/tyrolienne/plateforme/conduit), veuillez patienter.</string>
