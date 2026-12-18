@@ -93,6 +93,11 @@ public sealed class DeathRole(IntPtr cppPtr)
         return TriggerEndGame && OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin is ScWinOptions.EndsGame && !MeetingHud.Instance && !ExileController.Instance;
     }
 
+    public override bool DidWin(GameOverReason gameOverReason)
+    {
+        return TriggerEndGame || AboutToWin;
+    }
+
     [HideFromIl2Cpp]
     public StringBuilder SetTabText()
     {
@@ -180,7 +185,7 @@ public sealed class DeathRole(IntPtr cppPtr)
             opts.RoundsNeededForArmageddon.Value.ToString(TownOfUsPlugin.Culture));
 
         msg += "\n\n" + extraText;
-        MiscUtils.CreateFakedChatWithSprite(TouAssets.PlaguebearerPlayerSprite, PlayerControl.LocalPlayer.Data,
+        MiscUtils.CreateFakedChatWithSprite(TouAssets.SoulCollectorPlayerSprite, PlayerControl.LocalPlayer.Data,
             title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true, true, -0.4f);
     }
 

@@ -153,7 +153,7 @@ public static class SoulCollectorEvents
                 }
                 else
                 {
-                    message = MiraLocaleManager.Get("TownOfUsMira.Role.DeathVictoryMessage");
+                    message = MiraLocaleManager.Get("TownOfUsMira.Role.DeathVictoryMessage").Replace("<role>", $"{TownOfUsColors.Death.ToTextColor()}{death.GetRoleName()}</color>");
                     icon = TouRoleIcons.Death;
                 }
 
