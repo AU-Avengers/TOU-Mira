@@ -451,10 +451,10 @@ Puedes desactivar este mensaje desde el menú de opciones.</string>
   <string name="DiedToDeputy">Tiroteado</string>
   <string name="DiedToSwapper">Cambiado</string>
   <string name="DiedToMarshal">Tribunal</string>
-  <string name="DiedToVeteran">Atacado</string>
+  <string name="DiedToVeteran">Contratacado</string>
   <string name="DiedToJailor">Ejecutado</string>
   <string name="DiedToProsecutor">Procesado</string>
-  <string name="DiedToArsonist">Incendiado</string>
+  <string name="DiedToArsonist">Incinerado</string>
   <string name="DiedToGlitch">Bugeado</string>
   <string name="DiedToJuggernaut">Destruido</string>
   <string name="DiedToPestilence">Contagiado</string>
@@ -462,7 +462,7 @@ Puedes desactivar este mensaje desde el menú de opciones.</string>
   <string name="DiedToSoulCollector">Cosechado</string>
   <string name="DiedToVampire">Mordido</string>
   <string name="DiedToWerewolf">Sucumbido</string>
-  <string name="DiedToDoomsayer">Condenado</string>
+  <string name="DiedToDoomsayer">Rematado</string>
   <string name="DiedToJester">Acechado</string>
   <string name="DiedToExecutioner">Atormentado</string>
   <string name="DiedToSpectre">Asustado</string>
@@ -2904,7 +2904,7 @@ No podrás vencer más jugadores.</string>
   <string name="Denim">Mezclilla</string>
   <string name="TouOptionProsecutorMaxProsecutions">Máx de acusaciones</string>
   <string name="TownOfUsMira.Role.PuppeteerControlNotifSelf">Estás controlando a [player]!</string>
-  <string name="TownOfUsMira.Role.SoulCollector">Medusa</string>
+  <string name="TownOfUsMira.Role.SoulCollector">Recolector de Almas</string>
   <string name="Revived">Resucitado</string>
   <string name="TouOptionTimeLordRewindDuration">Duración de Retroceso</string>
   <string name="TownOfUsMira.Modifier.LoverInfoDisconnected">Estabas enamorado de [player], y se desconectó.</string>
@@ -3812,7 +3812,7 @@ Nadie puede interactuar contigo.</string>
   <string name="TownOfUsMira.Achievement.Hitman.Name">Sicario</string>
   <string name="TownOfUsMira.Achievement.Hitman.Description">Adivina correctamente a jugadores en la misma reunión como Adivinador.</string>
   <string name="TownOfUsMira.Achievement.PatientZero.Name">Paciente Cero</string>
-  <string name="TownOfUsMira.Achievement.PatientZero.Description">Infecta a 5 jugadores en una sola ronda como Propagador.</string>
+  <string name="TownOfUsMira.Achievement.PatientZero.Description">Infecta a 10 jugadores en varias sesiones como Propagador.</string>
   <string name="TownOfUsMira.Achievement.FullMoon.Name">Luna Llena</string>
   <string name="TownOfUsMira.Achievement.FullMoon.Description">Mata a 15 jugadores como Hombre Lobo.</string>
   <string name="TownOfUsMira.Achievement.Hangman.Name">Ahorcado</string>
@@ -3822,7 +3822,7 @@ Nadie puede interactuar contigo.</string>
   <string name="TownOfUsMira.Achievement.FinalAct.Name">El Acto Final</string>
   <string name="TownOfUsMira.Achievement.FinalAct.Description">Haz que te expulsen cuando queden 3 o menos jugadores.</string>
   <string name="TownOfUsMira.Achievement.Nosferatu.Name">Nosferatu</string>
-  <string name="TownOfUsMira.Achievement.Nosferatu.Description">Muerde a 3 jugadores en una sola partida.</string>
+  <string name="TownOfUsMira.Achievement.Nosferatu.Description">Muerde a 15 jugadores en varias sesiones como Vampiro.</string>
   <string name="TownOfUsMira.Achievement.ButItRefused.Name">Se niega a morir.</string>
   <string name="TownOfUsMira.Achievement.ButItRefused.Description">Revive junto a tu enamorado.</string>
   <string name="TownOfUsMira.Achievement.YoureSafeWithMe.Name">Tu Lugar Seguro</string>
@@ -3987,4 +3987,96 @@ Nadie puede interactuar contigo.</string>
   <string name="TownOfUsMira.Achievement.Lazybones.Description">Gana como Inquisidor sin usar ninguna habilidad.</string>
   <string name="TownOfUsMira.Achievement.DeadlyDelusion.Name">No debiste confiar en mí</string>
   <string name="TownOfUsMira.Achievement.Lazybones.Name">Holgazán</string>
+  <string name="DiedToHunter">Cazado</string>
+  <string name="DiedToWraith">Aterrorizado</string>
+  <string name="TouOptionMorphlingCanVentEnumNever">Nunca</string>
+  <string name="TouOptionMorphlingCanVentEnumUnlessMorphed">Sin Transformar</string>
+  <string name="TouOptionMorphlingCanVentEnumAlways">Siempre</string>
+  <string name="TownOfUsMira.Modifier.Lover.MedDescription">¡Habla en privado con tu enamorado y ganen juntos!</string>
+  <string name="TouOptionPlayerNameHiding">Ocultar Nombres de Jugador</string>
+  <string name="TouOptionPlayerNameHidingEnumBasic">Básico</string>
+  <string name="TouOptionPlayerNameHidingEnumRoomBased">Según la Habitación</string>
+  <string name="TouOptionPlayerNameHidingEnumHarsh">Por Sombras</string>
+  <string name="TouOptionPlayerNameHidingEnumAlways">Oculto si vive</string>
+  <string name="TouOptionHidePlayerNamesValid">Ocultar Nombres Aplica a</string>
+  <string name="TouOptionHidePlayerNamesValidEnumJustPlayerNames">Nombres Puros</string>
+  <string name="TouOptionHidePlayerNamesValidEnumToNonRevealed">Sin Revelar</string>
+  <string name="TouOptionHidePlayerNamesValidEnumToNonEveryone">Todos</string>
+  <string name="TouOptionShowInfoSensitiveKillAnimations">Mostrar Animaciones de Muerte con Información Sensible</string>
+  <string name="TouOptionShyAlwaysVisibleInCamoComms">Siempre Visible en Camuflaje</string>
+  <string name="TownOfUsMira.Achievement.PartyOfTwo.Name">Dos son Fiesta</string>
+  <string name="TownOfUsMira.Achievement.PartyOfTwo.Description">Sírvele una bebida al jugador que te sirvió una en la misma ronda.</string>
+  <string name="TownOfUsMira.Achievement.Heavyweight.Name">Sí que pesa</string>
+  <string name="TownOfUsMira.Achievement.Heavyweight.Description">Intenta transportar a un jugador petrificado o inamovible.</string>
+  <string name="TouOptionSentryInitialPortableCameraCharge">Cargas Iniciales de Cámaras Portátiles</string>
+  <string name="TouOptionSentryPortableCamsRechargePerTask">Cargas de Cámara Portátil por Tarea</string>
+  <string name="TouStartDraftButton">Iniciar Selección</string>
+  <string name="TouDraftNotEnoughRoles">No hay suficientes roles activos para el Modo Selección. Necesitas al menos {0} roles, y tienes {1}.</string>
+  <string name="DryRed">Tinto</string>
+  <string name="CrewBasic">Trip Básico</string>
+  <string name="ImpBasic">Imp Básico</string>
+  <string name="CrewBasic.Colored">[color=#66FFFFFF]Trip[/color] Básico</string>
+  <string name="ImpBasic.Colored">[color=#FF0000FF]Imp[/color] Básico</string>
+  <string name="DiedToDeath">Condenado</string>
+  <string name="TownOfUsMira.Role.Wraith">Escalofrío</string>
+  <string name="TownOfUsMira.Role.Wraith.MedDescription">Asusta a los Tripulantes hasta la muerte desde el más allá.</string>
+  <string name="TownOfUsMira.Role.Wraith.IntroBlurb">¡Asusta a los tripulantes hasta la muerte!</string>
+  <string name="TownOfUsMira.Role.Wraith.TabDescription">Asusta a un grupo de Tripulantes [amount] veces para matarlos lentamente.
+Si todos los impostores mueren, te haces clickeable.</string>
+  <string name="TownOfUsMira.Role.Wraith.TabDetails">Rondas restantes: [roundCount]
+Sustos exitosos: [scareCount]/[scareTotal]</string>
+  <string name="TownOfUsMira.Role.Wraith.WikiDescription">El Escalofrío es un Fantasma Impostor que puede ayudar a sus compañeros después de morir, siempre que no lo hayan eliminado por votación. Solo permanecerá durante un número determinado de rondas o hasta que haya asustado a suficientes jugadores. Cuando un jugador ha sido asustado suficientes veces, el miedo lo consumirá y morirá al final de alguna reunión.</string>
+  <string name="TownOfUsMira.Role.Wraith.Scare">Asustar</string>
+  <string name="TownOfUsMira.Role.Wraith.Scare.Description">Asusta a un grupo de jugadores para infundirles miedo y marcarlos para morir.</string>
+  <string name="TownOfUsMira.Role.SoulCollector.IntroBlurb">Junta almas para convertirte en La [color=#4C4C54FF]Muerte[/color]</string>
+  <string name="TownOfUsMira.Role.SoulCollector.MedDescription">Cosecha y reúne almas para convertirte en la Muerte misma.</string>
+  <string name="TownOfUsMira.Role.SoulCollector.TabDescription">Cosecha y reúne almas de Tripulantes para convertirte en La [color=#4C4C54FF]Muerte[/color]</string>
+  <string name="TownOfUsMira.Role.SoulCollectorTabSoulCounter">Almas Cosechadas: [count]/[total]</string>
+  <string name="TownOfUsMira.Role.SoulCollectorTabReapInfo">Jugadores Cosechados esta ronda:</string>
+  <string name="TownOfUsMira.Role.SoulCollector.WikiDescription">El Recolector de Almas es un Neutral Malvado que cosecha jugadores para luego reunir sus almas y convertirse en la Muerte.</string>
+  <string name="TownOfUsMira.Role.SoulCollectorReap">Cosechar</string>
+  <string name="TownOfUsMira.Role.SoulCollectorReap.WikiDescription">Cosecha a varios jugadores cercanos para obtener sus almas más tarde. Si cierta cantidad de jugadores cosechados sigue con vida, obtienes un alma pasiva.</string>
+  <string name="TownOfUsMira.Role.SoulCollectorCollect">Recolectar</string>
+  <string name="TownOfUsMira.Role.SoulCollectorCollect.WikiDescription">Recolecta el alma de un cadáver si ese jugador fue cosechado previamente.</string>
+  <string name="TownOfUsMira.Role.Death.Condemn">Condenar</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.ReapCooldown">Recarga de Cosechar</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.ReapUses">Usos de Cosechar por ronda</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.ReapRadius">Radio de Cosechar</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.LivingReapsToGainPassiveSoul">Cosechas vivas para obtener alma pasiva</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.SoulsNeededToWin">Almas requeridas para ganar</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.CollectCooldown">Recarga de Recolectar</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.CollectUses">Usos de Recolectar por ronda</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.AfterWin">Si gana</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumEndsGame">Termina la partida</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumCondemns">Condena Jugadores</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumNothing">Nada</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.RoundsNeededForArmageddon">Rondas extra requeridas para Finalizar Partida</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.CanVent">Puede usar Ductos</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.ImpVision">Tiene Visión de Impostor</string>
+  <string name="TownOfUsMira.Role.Death">Muerte</string>
+  <string name="TownOfUsMira.Role.Death.IntroBlurb">¡Jinete del Apocalipsis!</string>
+  <string name="TownOfUsMira.Role.Death.TabDescription">Sobrevive suficiente para recolectar las almas de los vivos.</string>
+  <string name="TownOfUsMira.Role.DeathYouAreText">Eres La</string>
+  <string name="TownOfUsMira.Role.Death.WikiDescription">La Muerte es un Neutral Malvado que debe sobrevivir una sola reunión después de transformarse para ganar.</string>
+  <string name="TownOfUsMira.Role.DeathMessageTitle">Aviso de Muerte</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage">Los muertos han sido despojados de sus almas.
+¡[role], Jinete del Apocalipsis, se ha transformado!</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.Nothing">Si sobrevive esta reunión, se irán en victoria.</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.DrainSoul">Si sobrevive esta reunión, se irá en victoria y condenará un jugador de su elección.</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.InstaWin">Si sobrevive esta reunión, todos sufrirán las consecuencias y morirán.</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.OneRoundWin">Si sobrevive esta reunión, se irá en victoria y la partida terminará en la siguiente reunión.</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">Si sobreviven esta reunión, se irán en victoria y la partida terminará en [amount] reuniones.</string>
+  <string name="TownOfUsMira.Role.DeathVictoryMessage">¡Como [role], [player], ha ganado, al recolectar suficientes almas!</string>
+  <string name="TownOfUsMira.Role.DeathVictoryMessageSelf">¡Ganaste con éxito siendo [role], ya que juntaste suficientes almas!</string>
+  <string name="TownOfUsMira.Role.DeathDrainFeedback">Tienes una ronda para condenar a muerte a un jugador de tu elección, elige sabiamente.</string>
+  <string name="TownOfUsMira.Role.DeathDrainNotif">¡[victim] fue condenado por La Muerte!</string>
+  <string name="TouOptionDoomsayerNeutralAlignmentGuessing">Permitir Adivinar Alineación Neutral</string>
+  <string name="TouOptionDoomsayerImpostorAlignmentGuessing">Permitir Adivinar Alineación de Impostor</string>
+  <string name="TouOptionDoomsayerAlignmentGuessOff">No</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter1Round">Después de 1 ronda</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter2Rounds">Después de 2 rondas</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter3Rounds">Después de 3 rondas</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter4Rounds">Después de 4 rondas</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter5Rounds">Después de 5 rondas</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAlways">Siempre</string>
 </resources>
