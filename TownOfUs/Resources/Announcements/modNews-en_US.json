@@ -1466,7 +1466,7 @@
         "\n- Overclocker no longer decreases timers in vents if they're paused.",
         "\n- Lover hearts appear in the End Game Summary again.",
 
-        #"\n\n\r<size=105%>Postmortem Bugfixes:</size>",
+        "\n\n\r<size=105%>Postmortem Bugfixes:</size>",
         "\n- Spectre no longer applies immediately, fixing neutral win conditions.",
         "\n- Haunter gets arrows towards living impostors again.",
         "\n- Ghostwalkers can interact with ziplines and ladders again.",
