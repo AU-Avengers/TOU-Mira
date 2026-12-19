@@ -8,7 +8,7 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/AU-Avengers/TOU-Mira/main/Images/Logo.png" alt="Town of Us Mira"/>
   <p>Town Of Us Mira</p>
-  <a href="https://store.steampowered.com/app/945360/Among_Us"> <img alt="Latest AU Version" src="https://badgen.net/static/AmongUs/2026.9.29/yellow"></a>
+  <a href="https://store.steampowered.com/app/945360/Among_Us"> <img alt="Latest AU Version" src="https://badgen.net/static/AmongUs/2026.12.2/yellow"></a>
   <a href="https://github.com/AU-Avengers/TOU-Mira/releases/"> <img alt="Latest Release" src="https://badgen.net/github/release/AU-Avengers/TOU-Mira?icon=github"></a>
   <a href="https://github.com/AU-Avengers/TOU-Mira/releases"> <img alt="GitHub Downloads" src="https://img.shields.io/github/downloads/AU-Avengers/TOU-Mira/total"></a>
   <a href="https://discord.gg/ugyc4EVUYZ"> <img alt="Mod Discord" src="https://img.shields.io/discord/890249154402586734.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2"></a>
@@ -206,6 +206,7 @@ An [Among Us](https://store.steampowered.com/app/945360/Among_Us) mod based on T
 
 | Among Us          | Mod Version | Download Link                                                                |
 |-------------------|-------------|------------------------------------------------------------------------------|
+| 19.1.x            | 1.7.8       | [Download](https://github.com/AU-Avengers/TOU-Mira/releases/tag/1.7.8)       |
 | 19.0.x            | 1.7.9-beta2 | [Download](https://github.com/AU-Avengers/TOU-Mira/releases/tag/1.7.9-beta2) |
 | 19.0.x            | 1.7.9-beta1 | [Download](https://github.com/AU-Avengers/TOU-Mira/releases/tag/1.7.9-beta1) |
 | 18.0.x            | 1.7.3       | [Download](https://github.com/AU-Avengers/TOU-Mira/releases/tag/1.7.3)       |

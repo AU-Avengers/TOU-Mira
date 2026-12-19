@@ -196,6 +196,7 @@ jobs:
       - name: Drop in BepInEx Assets folder
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
+          mkdir BepInEx/BepInEx/assets/
           cp -r BepInExPackData/assets/* BepInEx/BepInEx/assets/
 
       - name: Drop in BepInEx Assets config
