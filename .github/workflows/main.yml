@@ -193,6 +193,16 @@ jobs:
         run: |
           cp -r BepInExPackData/patchers/* BepInEx/BepInEx/patchers/
 
+      - name: Drop in BepInEx Assets folder
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cp -r BepInExPackData/assets/* BepInEx/BepInEx/assets/
+
+      - name: Drop in BepInEx Assets config
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cp BepInExPackData/splash.cfg BepInEx/BepInEx/
+
       - name: Download and copy Cosmetics Bundles
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
