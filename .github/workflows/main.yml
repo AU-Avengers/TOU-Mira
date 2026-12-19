@@ -201,7 +201,7 @@ jobs:
       - name: Drop in BepInEx Assets config
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          cp BepInExPackData/splash.cfg BepInEx/BepInEx/
+          cp BepInExPackData/splash.cfg BepInEx/BepInEx/splash.cfg
 
       - name: Download and copy Cosmetics Bundles
         if: steps.cache.outputs.cache-hit != 'true'
