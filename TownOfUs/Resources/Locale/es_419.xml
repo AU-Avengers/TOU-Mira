@@ -3812,7 +3812,7 @@ Nadie puede interactuar contigo.</string>
   <string name="TownOfUsMira.Achievement.Hitman.Name">Sicario</string>
   <string name="TownOfUsMira.Achievement.Hitman.Description">Adivina correctamente a jugadores en la misma reunión como Adivinador.</string>
   <string name="TownOfUsMira.Achievement.PatientZero.Name">Paciente Cero</string>
-  <string name="TownOfUsMira.Achievement.PatientZero.Description">Infecta a 10 jugadores en varias sesiones como Propagador.</string>
+  <string name="TownOfUsMira.Achievement.PatientZero.Description">Infecta de forma directa a 10 jugadores en varias sesiones como Propagador.</string>
   <string name="TownOfUsMira.Achievement.FullMoon.Name">Luna Llena</string>
   <string name="TownOfUsMira.Achievement.FullMoon.Description">Mata a 15 jugadores como Hombre Lobo.</string>
   <string name="TownOfUsMira.Achievement.Hangman.Name">Ahorcado</string>
@@ -4028,9 +4028,9 @@ Sustos exitosos: [scareCount]/[scareTotal]</string>
   <string name="TownOfUsMira.Role.Wraith.WikiDescription">El Escalofrío es un Fantasma Impostor que puede ayudar a sus compañeros después de morir, siempre que no lo hayan eliminado por votación. Solo permanecerá durante un número determinado de rondas o hasta que haya asustado a suficientes jugadores. Cuando un jugador ha sido asustado suficientes veces, el miedo lo consumirá y morirá al final de alguna reunión.</string>
   <string name="TownOfUsMira.Role.Wraith.Scare">Asustar</string>
   <string name="TownOfUsMira.Role.Wraith.Scare.Description">Asusta a un grupo de jugadores para infundirles miedo y marcarlos para morir.</string>
-  <string name="TownOfUsMira.Role.SoulCollector.IntroBlurb">Junta almas para convertirte en La [color=#4C4C54FF]Muerte[/color]</string>
+  <string name="TownOfUsMira.Role.SoulCollector.IntroBlurb">Junta almas para convertirte en [color=#4C4C54FF]La Muerte[/color]</string>
   <string name="TownOfUsMira.Role.SoulCollector.MedDescription">Cosecha y reúne almas para convertirte en la Muerte misma.</string>
-  <string name="TownOfUsMira.Role.SoulCollector.TabDescription">Cosecha y reúne almas de Tripulantes para convertirte en La [color=#4C4C54FF]Muerte[/color]</string>
+  <string name="TownOfUsMira.Role.SoulCollector.TabDescription">Cosecha y reúne almas de Tripulantes para convertirte en [color=#4C4C54FF]La Muerte[/color]</string>
   <string name="TownOfUsMira.Role.SoulCollectorTabSoulCounter">Almas Cosechadas: [count]/[total]</string>
   <string name="TownOfUsMira.Role.SoulCollectorTabReapInfo">Jugadores Cosechados esta ronda:</string>
   <string name="TownOfUsMira.Role.SoulCollector.WikiDescription">El Recolector de Almas es un Neutral Malvado que cosecha jugadores para luego reunir sus almas y convertirse en la Muerte.</string>
@@ -4048,7 +4048,7 @@ Sustos exitosos: [scareCount]/[scareTotal]</string>
   <string name="TownOfUsMira.Role.SoulCollector.Options.CollectUses">Usos de Recolectar por ronda</string>
   <string name="TownOfUsMira.Role.SoulCollector.Options.AfterWin">Si gana</string>
   <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumEndsGame">Termina la partida</string>
-  <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumCondemns">Condena Jugadores</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumCondemns">Condena Jugador</string>
   <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumNothing">Nada</string>
   <string name="TownOfUsMira.Role.SoulCollector.Options.RoundsNeededForArmageddon">Rondas extra requeridas para Finalizar Partida</string>
   <string name="TownOfUsMira.Role.SoulCollector.Options.CanVent">Puede usar Ductos</string>
