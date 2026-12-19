@@ -1996,7 +1996,7 @@ Abattez ceux qui menacent les Coéquipiers.</string>
   <string name="TouOptionPuppeteerControlCooldown">Temps de recharge de contrôle</string>
   <string name="TouOptionPuppeteerControlDuration">Durée du contrôle</string>
   <string name="TownOfUsMira.Role.Spellslinger">Maléficieur</string>
-  <string name="TownOfUsMira.Role.Spellslinger.IntroBlurb">Ensorcelez l'équipage pour déclencher un sortilège d'explosion</string>
+  <string name="TownOfUsMira.Role.Spellslinger.IntroBlurb">Ensorcellez l'équipage pour déclencher une Bombe de Sort</string>
   <string name="TownOfUsMira.Role.Spellslinger.MedDescription">Ensorcellez les Coéquipiers pour libérer la Bombe de Sort.
 	En cas de succès, tout le monde est obliteré.</string>
   <string name="TownOfUsMira.Role.Spellslinger.TabDescription">Ensorcelez tous les non-Imposteurs pour activer une Bombe de Sort</string>
