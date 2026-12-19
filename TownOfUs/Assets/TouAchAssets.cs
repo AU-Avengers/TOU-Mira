@@ -38,6 +38,12 @@ public static class TouAchAssets
     // Neutrals
     public static LoadableAsset<Sprite> FairlyBadParent { get; } =
         new LoadableResourceAsset($"{ShortPath}.FairlyBadParent.png", TownOfUsPlugin.TouAssembly);
+    public static LoadableAsset<Sprite> DeathWish { get; } =
+        new LoadableResourceAsset($"{ShortPath}.DeathWish.png", TownOfUsPlugin.TouAssembly);
+    public static LoadableAsset<Sprite> Gravedigger { get; } =
+        new LoadableResourceAsset($"{ShortPath}.Gravedigger.png", TownOfUsPlugin.TouAssembly);
+    public static LoadableAsset<Sprite> TheFinalCountdown { get; } =
+        new LoadableResourceAsset($"{ShortPath}.TheFinalCountdown.png", TownOfUsPlugin.TouAssembly);
     public static LoadableAsset<Sprite> HeatOfTheBattle { get; } =
         new LoadableResourceAsset($"{ShortPath}.HeatOfTheBattle.png", TownOfUsPlugin.TouAssembly);
     public static LoadableAsset<Sprite> CommonCold { get; } =

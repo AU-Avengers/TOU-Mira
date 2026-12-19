@@ -8,6 +8,8 @@ using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
 using Reactor.Utilities;
+using Rewired;
+using TownOfUs.Achievements;
 using TownOfUs.Buttons.Neutral;
 using TownOfUs.Events.TouEvents;
 using TownOfUs.Modifiers.Neutral;
@@ -81,20 +83,24 @@ public static class SoulCollectorEvents
             }
 
             var winOption = OptionGroupSingleton<SoulCollectorOptions>.Instance.DeathWin;
-            if (death.Player.AmOwner && winOption is ScWinOptions.Condemns)
+            if (death.Player.AmOwner)
             {
-                var allVictims = PlayerControl.AllPlayerControls.Where(x => !x.HasDied() && !x.AmOwner);
-
-                if (!allVictims.Any())
+                TouAchievements.TheFinalCountdown.Unlock();
+                if (winOption is ScWinOptions.Condemns)
                 {
-                    return;
-                }
+                    var allVictims = PlayerControl.AllPlayerControls.Where(x => !x.HasDied() && !x.AmOwner);
 
-                foreach (var player in allVictims)
-                {
-                    player.AddModifier<MisfortuneTargetModifier>();
+                    if (!allVictims.Any())
+                    {
+                        return;
+                    }
+
+                    foreach (var player in allVictims)
+                    {
+                        player.AddModifier<MisfortuneTargetModifier>();
+                    }
+                    CustomButtonSingleton<DeathReapButton>.Instance.Show = true;
                 }
-                CustomButtonSingleton<DeathReapButton>.Instance.Show = true;
             }
         }
     }

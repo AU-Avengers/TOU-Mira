@@ -1,6 +1,7 @@
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Utilities;
+using TownOfUs.Achievements;
 using TownOfUs.Modules.Components;
 using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Neutral;
@@ -40,6 +41,7 @@ public sealed class SoulCollectorCollectButton : TownOfUsRoleButton<SoulCollecto
         }
 
         SoulCollectibleObject.RpcCollectSoul(PlayerControl.LocalPlayer, Target.Player.PlayerId);
+        TouAchievements.Gravedigger.Increment();
     }
 
     public static SoulCollectibleObject? GetNearestSoul(PlayerControl playerControl, float radius)
