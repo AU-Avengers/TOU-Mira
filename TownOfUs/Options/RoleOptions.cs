@@ -51,6 +51,40 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
         "NonImp.Colored",
         "Any"
     ];
+    internal static string[] AltOptionStrings =
+    [
+        "CrewInvestigative.Colored",
+        "CrewKilling.Colored",
+        "CrewProtective.Colored",
+        "CrewPower.Colored",
+        "CrewSupport.Colored",
+
+        "CommonCrew.Colored",
+        "SpecialCrew.Colored",
+        "RandomCrew.Colored",
+
+        "NeutralBenign.Colored",
+        "NeutralEvil.Colored",
+        "NeutralKilling.Colored",
+        "NeutralOutlier.Colored",
+
+        "CommonNeutral.Colored",
+        "SpecialNeutral.Colored",
+        "WildcardNeutral.Colored",
+        "RandomNeutral.Colored",
+
+        "ImpConcealing.Colored",
+        "ImpKilling.Colored",
+        "ImpPower.Colored",
+        "ImpSupport.Colored",
+
+        "CommonImp.Colored",
+        "SpecialImp.Colored",
+        "RandomImp.Colored",
+
+        "NonImp.Colored",
+        "Any"
+    ];
 
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.RoleSettings");
     public override string MatchInfoGuidePageKey => "TownOfUsMira.OptionGroups.RoleSettings";

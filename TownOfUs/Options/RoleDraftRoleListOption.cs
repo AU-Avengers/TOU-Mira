@@ -25,10 +25,12 @@ public sealed class RoleDraftRoleListOptions : AbstractOptionGroup
     public override string MatchInfoGuidePageKey => "TownOfUsMira.OptionGroups.RoleSettings";
     public override string MatchInfoGuidePageTitle => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.RoleSettings");
 
+    // TODO: REMOVE LATER
+    private static RoleListOption[] _validOptions = Enum.GetValues<RoleListOption>().Excluding(x => x is RoleListOption.CrewBasic or RoleListOption.ImpBasic).ToArray();
     public ModdedOptionList<ModdedEnumOption<RoleListOption>> Slots { get; } =
         new(15, i => new($"TouOptionRoleDraftRoleListSlot{i + 1}",
-            (i + 2) % 5 == 0 ? RoleListOption.ImpCommon : RoleListOption.CrewCommon, string.Empty, null,
-                         RoleOptions.OptionStrings))
+            (i + 2) % 5 == 0 ? RoleListOption.ImpCommon : RoleListOption.CrewCommon, string.Empty, _validOptions,
+                         RoleOptions.AltOptionStrings))
         {
             ConfigName = i => $"Slot{i + 1}"
         };
