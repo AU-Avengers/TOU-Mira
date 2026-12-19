@@ -851,12 +851,33 @@ public static class TouAchievements
         TouRoleIcons.Doomsayer, subIconTooltip: "TownOfUsMira.Role.Doomsayer", rarity: 1, hidden: true,
         tags: [ "Doomsayer", "Observe", "Guess", "Hidden" ]);
 
+    public static readonly AchievementSpec DeathWish = Define("Death Wish",
+        "Reap at least 3 players at once in the first round", TouAchAssets.DeathWish, TouRoleIcons.SoulCollector,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 1,
+        tags: [ "Soul Collector", "Death", "Multi", "Reap" ]);
+
+    public static readonly AchievementSpec EarlyHarvest = Define("Early Harvest",
+        "Reap all players at once before or on round 3", TouAchAssets.DeathWish, TouRoleIcons.SoulCollector,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 1,
+        tags: [ "Soul Collector", "Death", "Multi", "Reap" ]);
+
+    public static readonly AchievementSpec Gravedigger = Define("Gravedigger",
+        "Manually collect at least 2 souls in a single round", TouAchAssets.Gravedigger, TouRoleIcons.SoulCollector,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 2, progressGoal: 2,
+        persistence: AchievementPersistence.ResetOnMeetingStart,
+        tags: [ "Soul Collector", "Death", "Multi", "Reap" ]);
+
+    public static readonly AchievementSpec TheFinalCountdown = Define("The Final Countdown",
+        "Win as Death within 3 rounds", TouAchAssets.TheFinalCountdown, TouRoleIcons.Death,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 3, hidden: true,
+        tags: [ "Soul Collector", "Death", "Multi", "Meeting", "Horseman" ]);
+
     public static readonly AchievementSpec[] Neut =
     [
         AmnesiaSquared, FairlyBadParent, Hangman, TrickyClown, FinalAct, DontPokeTheBear, HeatOfTheBattle,
         Ballistic, SpanishInquisition, SnakeEyes, PatientZero, Nosferatu, CommonCold, Nostradamus, Hitman,
         Anomaly, FullCourseMeal, FullMoon, DivineProtector, DoABarrelroll, WinWinSituation,
         SurvivalOfTheFittest, ThirdWheel, RoleEater, Fireproof, BadStaringContest, ChangeOfHeart,
-        BloodMoon, HappyCustomers, Lazybones, AllBarkNoBite, BlindFaith
+        BloodMoon, HappyCustomers, Lazybones, AllBarkNoBite, BlindFaith, EarlyHarvest, Gravedigger, TheFinalCountdown, DeathWish
     ];
 }

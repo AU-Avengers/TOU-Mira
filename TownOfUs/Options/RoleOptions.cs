@@ -51,6 +51,40 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
         "NonImp.Colored",
         "Any"
     ];
+    internal static string[] AltOptionStrings =
+    [
+        "CrewInvestigative.Colored",
+        "CrewKilling.Colored",
+        "CrewProtective.Colored",
+        "CrewPower.Colored",
+        "CrewSupport.Colored",
+
+        "CommonCrew.Colored",
+        "SpecialCrew.Colored",
+        "RandomCrew.Colored",
+
+        "NeutralBenign.Colored",
+        "NeutralEvil.Colored",
+        "NeutralKilling.Colored",
+        "NeutralOutlier.Colored",
+
+        "CommonNeutral.Colored",
+        "SpecialNeutral.Colored",
+        "WildcardNeutral.Colored",
+        "RandomNeutral.Colored",
+
+        "ImpConcealing.Colored",
+        "ImpKilling.Colored",
+        "ImpPower.Colored",
+        "ImpSupport.Colored",
+
+        "CommonImp.Colored",
+        "SpecialImp.Colored",
+        "RandomImp.Colored",
+
+        "NonImp.Colored",
+        "Any"
+    ];
 
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.RoleSettings");
     public override string MatchInfoGuidePageKey => "TownOfUsMira.OptionGroups.RoleSettings";
@@ -97,7 +131,7 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
     }
 
     public ModdedEnumOption<RoleSelectionMode> RoleAssignmentType { get; } =
-        new("TouOptionRoleAssignmentType", RoleSelectionMode.RoleList,
+        new("TouOptionRoleAssignmentType", RoleSelectionMode.RoleList, string.Empty, null,
             [
                 "TouOptionRoleAssignmentTypeEnumVanilla",
                 "TouOptionRoleAssignmentTypeEnumRoleList",
@@ -147,7 +181,7 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
         };*/
 
     public ModdedEnumOption<DraftRecapMode> DraftRecap { get; } =
-        new("TouOptionDraftRecapDisplays", DraftRecapMode.Faction,
+        new("TouOptionDraftRecapDisplays", DraftRecapMode.Faction, string.Empty, null,
             [
                 "TouOptionDraftDisplayEnumNothing",
                 "TouOptionDraftDisplayEnumFaction",
@@ -159,7 +193,7 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
         };
 
     public ModdedEnumOption<DraftRecapMode> DraftSidebarDisplay { get; } =
-        new("TouOptionDraftSidebarDisplays", DraftRecapMode.Faction,
+        new("TouOptionDraftSidebarDisplays", DraftRecapMode.Faction, string.Empty, null,
             [
                 "TouOptionDraftDisplayEnumNothing",
                 "TouOptionDraftDisplayEnumFaction",
@@ -259,7 +293,7 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
 
     public ModdedOptionList<ModdedEnumOption<RoleListOption>> Slots { get; } =
         new(15, i => new($"TouOptionRoleListSlot{i + 1}",
-                         i + 2 % 5 == 0 ? RoleListOption.ImpCommon : RoleListOption.CrewCommon,
+                         i + 2 % 5 == 0 ? RoleListOption.ImpCommon : RoleListOption.CrewCommon, string.Empty, null,
                          OptionStrings)
         {
             Visible = () => OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution() is RoleDistribution.RoleList
@@ -272,7 +306,7 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
     public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
         new HashSet<StringNames>(Slots.Select(slot => slot.StringName))
         {
-            // These are hidden because rolelist text already handles this
+            // These are hidden because role list text already handles this
             MaxNeutralBenign.StringName,
             MinNeutralBenign.StringName,
             MaxNeutralEvil.StringName,

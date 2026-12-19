@@ -2551,7 +2551,7 @@ then bribe the winners!</string>
     <string name="TownOfUsMira.Role.SoulCollector.TabDescription">Reap and collect souls of Crewmates to become [color=#4C4C54FF]Death[/color]</string>
     <string name="TownOfUsMira.Role.SoulCollectorTabSoulCounter">Collected Souls: [count]/[total]</string>
     <string name="TownOfUsMira.Role.SoulCollectorTabReapInfo">Players Reaped This Round:</string>
-    <string name="TownOfUsMira.Role.SoulCollector.WikiDescription">The Soul Collector is a Neutral Evil role that reaps players to eventually collect their souls and become Death.</string>
+    <string name="TownOfUsMira.Role.SoulCollector.WikiDescription">The Soul Collector is a Neutral Evil role that reaps players to eventually collect their souls and become Death. Passive Souls (if enabled) are handed out with living players being reaped. Upon getting all the required souls, Death is announced and must survive the meeting to win.</string>
     <string name="TownOfUsMira.Role.SoulCollectorReap">Reap</string>
     <string name="TownOfUsMira.Role.SoulCollectorReap.WikiDescription">Reap multiple players close to you to retrieve their souls later. If a certain amount of reaped players are alive, a passive soul is granted.</string>
     <string name="TownOfUsMira.Role.SoulCollectorCollect">Collect</string>
@@ -3906,6 +3906,14 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.AllBarkNoBite.Description">End a Rampage without killing anyone.</string>
   <string name="TownOfUsMira.Achievement.BlindFaith.Name">Blind Faith</string>
   <string name="TownOfUsMira.Achievement.BlindFaith.Description">Observe a player, then guess them as a role that wasn't even listed.</string>
+    <string name="TownOfUsMira.Achievement.DeathWish.Name">Death Wish</string>
+    <string name="TownOfUsMira.Achievement.DeathWish.Description">Reap at least 3 players at once in the first round.</string>
+    <string name="TownOfUsMira.Achievement.EarlyHarvest.Name">Early Harvest</string>
+    <string name="TownOfUsMira.Achievement.EarlyHarvest.Description">Reap all players at once before or on round 3.</string>
+    <string name="TownOfUsMira.Achievement.Gravedigger.Name">Gravedigger</string>
+    <string name="TownOfUsMira.Achievement.Gravedigger.Description">Manually collect at least 2 souls in a single round.</string>
+    <string name="TownOfUsMira.Achievement.TheFinalCountdown.Name">The Final Countdown</string>
+    <string name="TownOfUsMira.Achievement.TheFinalCountdown.Description">Win as Death within 3 rounds.</string>
 <!-- Fault was here -->
 <!-- Chat strigns -->
   <string name="TouBlackmailedChatNotice">You have been blackmailed.</string>

@@ -107,7 +107,7 @@ internal static class AchievementsAPIBridge
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void Increment(AchievementSpec spec, int amount, bool showOnUI)
     {
-        if (Achievements.TryGetValue(spec, out var achievement) && achievement is CountAchievement count)
+        if (Achievements.TryGetValue(spec, out var achievement) && achievement is CountAchievement count && count.CurrentValue < count.RequiredValue)
         {
             count.Increment(amount, showOnUI);
         }

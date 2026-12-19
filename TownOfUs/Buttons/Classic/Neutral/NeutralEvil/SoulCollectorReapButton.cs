@@ -2,7 +2,9 @@ using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
+using TownOfUs.Achievements;
 using TownOfUs.Modifiers.Neutral;
+using TownOfUs.Modules.Components;
 using TownOfUs.Options.Roles.Neutral;
 using TownOfUs.Roles.Neutral;
 using UnityEngine;
@@ -94,8 +96,16 @@ public sealed class SoulCollectorReapButton : TownOfUsRoleButton<SoulCollectorRo
             return;
         }
         var newTargets = Helpers.GetClosestPlayers(PlayerControl.LocalPlayer,
-                OptionGroupSingleton<SoulCollectorOptions>.Instance.ReapRadius.Value * ShipStatus.Instance.MaxLightRadius).Select(x => new KeyValuePair<byte, string>(x.PlayerId, x.Data.PlayerName))
+                OptionGroupSingleton<SoulCollectorOptions>.Instance.ReapRadius.Value * ShipStatus.Instance.MaxLightRadius).Where(x => !x.HasDied()).Select(x => new KeyValuePair<byte, string>(x.PlayerId, x.Data.PlayerName))
             .ToDictionary(x => x.Key, x => x.Value);
+        if (newTargets.Count > 2 && HudManagerHelper.Instance.CurrentRound == 1)
+        {
+            TouAchievements.DeathWish.Unlock();
+        }
+        if (newTargets.Count == PlayerControl.AllPlayerControls.Where(x => !x.HasDied() && !x.AmOwner).Count() && HudManagerHelper.Instance.CurrentRound < 4)
+        {
+            TouAchievements.EarlyHarvest.Unlock();
+        }
 
         SoulCollectorRole.RpcReapPlayers(PlayerControl.LocalPlayer, newTargets);
     }

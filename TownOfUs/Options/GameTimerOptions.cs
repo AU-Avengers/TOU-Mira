@@ -24,7 +24,7 @@ public sealed class GameTimerOptions : AbstractOptionGroup<ClassicMode>
         };
 
     public ModdedEnumOption<GameTimerType> TimerEndOption { get; } =
-        new("TouOptionGameTimerEndOption", GameTimerType.GameDraw,
+        new("TouOptionGameTimerEndOption", GameTimerType.GameDraw, string.Empty, null,
         [
             "TouOptionGameTimerEndEnumImpostorWin",
             "TouOptionGameTimerEndEnumGameDraw"
