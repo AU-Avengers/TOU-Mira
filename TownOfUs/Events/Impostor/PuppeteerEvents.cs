@@ -3,14 +3,26 @@ using MiraAPI.Events;
 using MiraAPI.Events.Vanilla.Gameplay;
 using MiraAPI.Utilities;
 using Reactor.Utilities;
+using TownOfUs.AnimationSystem.Events;
 using TownOfUs.Modules.ControlSystem;
 using TownOfUs.Roles.Impostor;
 using UnityEngine;
 
 namespace TownOfUs.Events.Impostor;
 
+[RegisterEventContainer]
 public static class PuppeteerEvents
 {
+    [RegisterEvent]
+    public static void BeforeKillAnim(BeforeKillAnimationEvent @event)
+    {
+        var killer = @event.Killer.Object;
+        if (killer && killer.Data.Role is PuppeteerRole { Controlled: var controlled } && controlled != null)
+        {
+            Warning("Displaying puppet instead of real killer");
+            @event.DisplayedKiller = controlled.Data;
+        }
+    }
     public static bool CanPuppeteerMove = true;
     [RegisterEvent]
     public static void AfterMurderEventHandler(AfterMurderEvent @event)

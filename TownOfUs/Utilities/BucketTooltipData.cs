@@ -92,6 +92,10 @@ public static class BucketTooltipData
     private static RoleEntry[] GetActiveRoles(RoleListOption bucket)
     {
         // Resolve group bucket to specific buckets
+        if (bucket is RoleListOption.CrewBasic or RoleListOption.ImpBasic)
+        {
+            return [];
+        }
         RoleListOption[] buckets;
         if (_groupBuckets.TryGetValue(bucket, out var grouped))
         {

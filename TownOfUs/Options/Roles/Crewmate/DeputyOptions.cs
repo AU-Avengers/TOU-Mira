@@ -10,7 +10,8 @@ public sealed class DeputyOptions : AbstractRoleOptionGroup<DeputyRole>
 
     public ModdedToggleOption WarnKiller { get; set; } = new("TouOptionDeputyWarnKillerOnCampedKill", true);
 
-    public ModdedEnumOption<DeputyReveal> RevealDeputyUponShot { get; set; } = new("TouOptionDeputyRevealDeputyUponShot", DeputyReveal.RevealPlayer, ["TouOptionDeputyEnumNoReveal", "TouOptionDeputyEnumAnnounceRole", "TouOptionDeputyEnumRevealPlayer"]);
+    public ModdedEnumOption<DeputyReveal> RevealDeputyUponShot { get; set; } = new("TouOptionDeputyRevealDeputyUponShot", DeputyReveal.RevealPlayer, string.Empty, null,
+        ["TouOptionDeputyEnumNoReveal", "TouOptionDeputyEnumAnnounceRole", "TouOptionDeputyEnumRevealPlayer"]);
 }
 
 public enum DeputyReveal

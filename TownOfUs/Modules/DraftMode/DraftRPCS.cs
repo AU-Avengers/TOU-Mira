@@ -87,6 +87,9 @@ public static class DraftRpcs
     {
         if (!FromHost(sender)) return;
 
+        TownOfUs.Patches.DraftMode.GameStartPatch.PostDraftCountdownActive = true;
+        TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
+
         var mode = DraftRecapMode.Nothing;
         var entries = new List<(int slot, string label, string colorHex)>();
         var tokens = (recapData ?? string.Empty).Split('|');

@@ -47,7 +47,7 @@ public sealed class AmbusherRole(IntPtr cppPtr)
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Ambusher, "TouMira.Role.Impostor.Ambusher", 1.45f),
         Icon = TouRoleIcons.Ambusher,
         IntroSound = TouAudio.SneakyIntro,
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
+        OptionsScreenshot = TouBanners.AmbusherRoleBanner,
         CanUseVent = OptionGroupSingleton<AmbusherOptions>.Instance.CanVent
     };
 

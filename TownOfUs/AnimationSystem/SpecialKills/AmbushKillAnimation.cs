@@ -1,4 +1,5 @@
 using System.Collections;
+using Il2CppInterop.Runtime.Attributes;
 using PowerTools;
 using Reactor.Utilities.Attributes;
 using Reactor.Utilities.Extensions;
@@ -41,6 +42,7 @@ public class AmbushKillAnimation(IntPtr cppPtr) : CustomKillAnimation(cppPtr)
         base.InitAnimation(overlay, prefab, killer, victim);
     }
 
+    [HideFromIl2Cpp]
     public override IEnumerator CoWaitForFinish()
     {
         yield return new WaitForSeconds(0.1f);

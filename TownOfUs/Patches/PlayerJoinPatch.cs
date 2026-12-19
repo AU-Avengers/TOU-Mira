@@ -27,7 +27,6 @@ public static class PlayerJoinPatch
 
     internal static void Postfix()
     {
-        SpectatorRole.TrackedSpectators.Clear();
         SpectatorRole.TrackedPlayers.Clear();
         SpectatorRole.FixedCam = false;
 
@@ -70,7 +69,6 @@ public static class PlayerJoinPatch
         {
             yield return null;
         }
-
 
         while (!PlayerControl.LocalPlayer)
         {

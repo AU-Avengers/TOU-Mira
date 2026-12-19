@@ -150,10 +150,9 @@ public static class DraftManager
     public static void Reset(bool cancelledBeforeCompletion)
     {
         IsDraftActive = false;
-        DraftApplier.Clear();
         if (cancelledBeforeCompletion)
         {
-            DraftApplier.PendingDraftStates.Clear();
+            DraftApplier.Clear();
         }
 
         SlotStates.Clear();
@@ -166,7 +165,7 @@ public static class DraftManager
         DraftStatusOverlay.SetState(OverlayState.Hidden);
         DraftSidebarManager.InvalidateCache();
 
-        GameStartManager.Instance?.ResetStartState();
+        TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager?.ResetStartState();
     }
 
     public static bool IsDraftablePlayer(PlayerControl? player)

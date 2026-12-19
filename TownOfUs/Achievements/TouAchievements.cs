@@ -732,7 +732,7 @@ public static class TouAchievements
         subIconTooltip: "TownOfUsMira.Role.Arsonist", rarity: 2, tags: [ "Arsonist", "Kill", "Multi", "Ignite" ]);
 
     public static readonly AchievementSpec Ballistic = Define("Ballistic",
-        "Get a zero-second cooldown.", TouNeutAssets.JuggKillSprite, TouRoleIcons.Juggernaut,
+        "Get a zero-second cooldown.", TouNeutAssets.JuggKillSprite4, TouRoleIcons.Juggernaut,
         subIconTooltip: "TownOfUsMira.Role.Juggernaut", rarity: 2, tags: [ "Juggernaut", "Cooldown", "Kill" ]);
 
     public static readonly AchievementSpec SpanishInquisition = Define("Spanish Inquisition",
@@ -770,7 +770,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec Anomaly = Define("Anomaly",
         "Get hacked as the Glitch.", TouNeutAssets.HackSprite, TouRoleIcons.Glitch,
-        subIconTooltip: "TownOfUsMira.Role.Glitch", rarity: 1, tags: [ "Glitch", "Hack", "Horseman" ]);
+        subIconTooltip: "TownOfUsMira.Role.Glitch", rarity: 1, tags: [ "Glitch", "Hack" ]);
 
     public static readonly AchievementSpec FullCourseMeal = Define("Full Course Meal",
         "Feed a Mini body and a Giant body in the same game.", TouAchAssets.FullCourseMeal, TouRoleIcons.Chef,
@@ -851,12 +851,33 @@ public static class TouAchievements
         TouRoleIcons.Doomsayer, subIconTooltip: "TownOfUsMira.Role.Doomsayer", rarity: 1, hidden: true,
         tags: [ "Doomsayer", "Observe", "Guess", "Hidden" ]);
 
+    public static readonly AchievementSpec DeathWish = Define("Death Wish",
+        "Reap at least 3 players at once in the first round", TouAchAssets.DeathWish, TouRoleIcons.SoulCollector,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 1,
+        tags: [ "Soul Collector", "Death", "Multi", "Reap" ]);
+
+    public static readonly AchievementSpec EarlyHarvest = Define("Early Harvest",
+        "Reap all players at once before or on round 3", TouAchAssets.DeathWish, TouRoleIcons.SoulCollector,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 1,
+        tags: [ "Soul Collector", "Death", "Multi", "Reap" ]);
+
+    public static readonly AchievementSpec Gravedigger = Define("Gravedigger",
+        "Manually collect at least 2 souls in a single round", TouAchAssets.Gravedigger, TouRoleIcons.SoulCollector,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 2, progressGoal: 2,
+        persistence: AchievementPersistence.ResetOnMeetingStart,
+        tags: [ "Soul Collector", "Death", "Multi", "Reap" ]);
+
+    public static readonly AchievementSpec TheFinalCountdown = Define("The Final Countdown",
+        "Win as Death within 3 rounds", TouAchAssets.TheFinalCountdown, TouRoleIcons.Death,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 3, hidden: true,
+        tags: [ "Soul Collector", "Death", "Multi", "Meeting", "Horseman" ]);
+
     public static readonly AchievementSpec[] Neut =
     [
         AmnesiaSquared, FairlyBadParent, Hangman, TrickyClown, FinalAct, DontPokeTheBear, HeatOfTheBattle,
         Ballistic, SpanishInquisition, SnakeEyes, PatientZero, Nosferatu, CommonCold, Nostradamus, Hitman,
         Anomaly, FullCourseMeal, FullMoon, DivineProtector, DoABarrelroll, WinWinSituation,
         SurvivalOfTheFittest, ThirdWheel, RoleEater, Fireproof, BadStaringContest, ChangeOfHeart,
-        BloodMoon, HappyCustomers, Lazybones, AllBarkNoBite, BlindFaith
+        BloodMoon, HappyCustomers, Lazybones, AllBarkNoBite, BlindFaith, EarlyHarvest, Gravedigger, TheFinalCountdown, DeathWish
     ];
 }

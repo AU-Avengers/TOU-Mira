@@ -38,6 +38,7 @@ namespace TownOfUs.Achievements;
 /// <summary>
 /// Event handlers driving the bundle achievements defined in the role tabs.
 /// </summary>
+[RegisterEventContainer]
 public static class TouAchievementEvents
 {
     private static readonly HashSet<byte> KnightedIds = [];
@@ -754,7 +755,7 @@ public static class TouAchievementEvents
 
                 break;
 
-            case AbilityType.PlaguebearerInfect when @event.Player.AmOwner:
+            case AbilityType.PlaguebearerInfect when @event.Player.AmOwner && @event.Result == "Direct":
                 TouAchievements.PatientZero.Increment(1);
                 break;
 

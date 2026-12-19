@@ -8,17 +8,18 @@ using TownOfUs.Patches;
 
 namespace TownOfUs.Events;
 
+[RegisterEventContainer]
 public static class VanillaTweakEvents
 {
     public static void AdjustAllPetVisibility()
     {
-        PetVisiblity petMode = OptionGroupSingleton<VanillaTweakOptions>.Instance.ShowPetsMode;
-        if (MiscUtils.CurrentGamemode() is TouGamemode.HideAndSeek or TouGamemode.Other || petMode is PetVisiblity.AlwaysVisible)
+        PetVisibility petMode = OptionGroupSingleton<VanillaTweakOptions>.Instance.ShowPetsMode;
+        if (MiscUtils.CurrentGamemode() is TouGamemode.HideAndSeek or TouGamemode.Other || petMode is PetVisibility.AlwaysVisible)
         {
             return;
         }
 
-        if (petMode is PetVisiblity.ClientSide)
+        if (petMode is PetVisibility.ClientSide)
         {
             foreach (var player in PlayerControl.AllPlayerControls)
             {
@@ -35,7 +36,7 @@ public static class VanillaTweakEvents
                 player.cosmetics.TogglePet(false);
             }
         }
-        else if (petMode is PetVisiblity.WhenAlive)
+        else if (petMode is PetVisibility.WhenAlive)
         {
             foreach (var player in PlayerControl.AllPlayerControls)
             {
@@ -56,8 +57,8 @@ public static class VanillaTweakEvents
 
     public static void AdjustPetVisibility(PlayerControl player, bool? forced = null)
     {
-        PetVisiblity petMode = OptionGroupSingleton<VanillaTweakOptions>.Instance.ShowPetsMode;
-        if (MiscUtils.CurrentGamemode() is TouGamemode.HideAndSeek or TouGamemode.Other || petMode is PetVisiblity.AlwaysVisible || player.AmOwner)
+        PetVisibility petMode = OptionGroupSingleton<VanillaTweakOptions>.Instance.ShowPetsMode;
+        if (MiscUtils.CurrentGamemode() is TouGamemode.HideAndSeek or TouGamemode.Other || petMode is PetVisibility.AlwaysVisible || player.AmOwner)
         {
             return;
         }
@@ -67,11 +68,11 @@ public static class VanillaTweakEvents
             return;
         }
 
-        if (petMode is PetVisiblity.ClientSide)
+        if (petMode is PetVisibility.ClientSide)
         {
             player.cosmetics.TogglePet(false);
         }
-        else if (petMode is PetVisiblity.WhenAlive)
+        else if (petMode is PetVisibility.WhenAlive)
         {
             player.cosmetics.TogglePet(forced != null ? forced.GetValueOrDefault() : !player.HasDied());
         }

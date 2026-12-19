@@ -15,7 +15,7 @@ public sealed class ImitatorOptions : AbstractRoleOptionGroup<ImitatorRole>
     public ModdedToggleOption ImitateBasicCrewmate { get; set; } = new("TouOptionImitatorImitateBasicCrewmate", true);
 
     public ModdedEnumOption<CacheRoleGuess> ImitatorGuess { get; set; } = new("TouOptionImitatorGuessAs",
-        CacheRoleGuess.ActiveOrCachedRole,
+        CacheRoleGuess.ActiveOrCachedRole, string.Empty, null,
         [
             "TouOptionImitatorGuessEnumCached", "TouOptionImitatorGuessEnumActive",
             "TouOptionImitatorGuessEnumActiveOrCached"
