@@ -188,6 +188,11 @@ jobs:
         run: |
           cp -r BepInExPackData/config/* BepInEx/BepInEx/config/
 
+      - name: Drop in BepInEx Patcher Files
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          cp -r BepInExPackData/patchers/* BepInEx/BepInEx/patchers/
+
       - name: Download and copy Cosmetics Bundles
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
