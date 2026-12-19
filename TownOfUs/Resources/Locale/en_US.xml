@@ -2551,7 +2551,7 @@ then bribe the winners!</string>
     <string name="TownOfUsMira.Role.SoulCollector.TabDescription">Reap and collect souls of Crewmates to become [color=#4C4C54FF]Death[/color]</string>
     <string name="TownOfUsMira.Role.SoulCollectorTabSoulCounter">Collected Souls: [count]/[total]</string>
     <string name="TownOfUsMira.Role.SoulCollectorTabReapInfo">Players Reaped This Round:</string>
-    <string name="TownOfUsMira.Role.SoulCollector.WikiDescription">The Soul Collector is a Neutral Evil role that reaps players to eventually collect their souls and become Death.</string>
+    <string name="TownOfUsMira.Role.SoulCollector.WikiDescription">The Soul Collector is a Neutral Evil role that reaps players to eventually collect their souls and become Death. Passive Souls (if enabled) are handed out with living players being reaped. Upon getting all the required souls, Death is announced and must survive the meeting to win.</string>
     <string name="TownOfUsMira.Role.SoulCollectorReap">Reap</string>
     <string name="TownOfUsMira.Role.SoulCollectorReap.WikiDescription">Reap multiple players close to you to retrieve their souls later. If a certain amount of reaped players are alive, a passive soul is granted.</string>
     <string name="TownOfUsMira.Role.SoulCollectorCollect">Collect</string>
