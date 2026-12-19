@@ -196,12 +196,12 @@ namespace TownOfUs.Modules.DraftMode
 
         private static (string text, string colorHex) GetStatusLabelForRole(ushort roleId)
         {
-            if (roleId == 0)
+            if (OptionGroupSingleton<RoleOptions>.Instance.DraftSidebarDisplay == DraftRecapMode.Nothing)
             {
                 return (MiraLocaleManager.Get("TouDraftARoleLabel", "a role"), "#f7f7f7");
             }
 
-            var role = MiscUtils.GetRegisteredRole((AmongUs.GameOptions.RoleTypes)roleId);
+            var role = DraftRolePool.ResolveRole(roleId);
 
             if (role == null)
             {

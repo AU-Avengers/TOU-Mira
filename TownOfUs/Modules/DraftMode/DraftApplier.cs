@@ -36,7 +36,7 @@ public static class DraftApplier
         foreach (var state in PendingDraftStates)
         {
             var player = MiscUtils.PlayerById(state.PlayerId);
-            if (player?.Data?.Role == null || state.ChosenRoleId == 0 ||
+            if (player?.Data?.Role == null || !state.HasPicked ||
                 (ushort)player.Data.Role.Role == state.ChosenRoleId)
             {
                 continue;

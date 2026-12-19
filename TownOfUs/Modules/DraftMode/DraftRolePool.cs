@@ -54,13 +54,21 @@ public static class DraftRolePool
         return pool;
     }
 
+    internal static RoleBehaviour? ResolveRole(ushort id)
+    {
+        var type = (RoleTypes)id;
+        return type is RoleTypes.Crewmate or RoleTypes.Impostor
+            ? RoleManager.Instance.GetRole(type)
+            : MiscUtils.GetRegisteredRole(type);
+    }
+
     public static string GetRoleNameFromId(ushort id)
     {
-        var role = MiscUtils.GetRegisteredRole((RoleTypes)id);
+        var role = ResolveRole(id);
         return (role?.GetRoleName() ?? role?.NiceName)!;
     }
 
-    public static bool IsImpostorRoleId(ushort id) => MiscUtils.GetRegisteredRole((RoleTypes)id)?.IsImpostor() ?? false;
+    public static bool IsImpostorRoleId(ushort id) => ResolveRole(id)?.IsImpostor() ?? false;
 
-    public static bool IsNeutralRoleId(ushort id) => MiscUtils.GetRegisteredRole((RoleTypes)id)?.IsNeutral() ?? false;
+    public static bool IsNeutralRoleId(ushort id) => ResolveRole(id)?.IsNeutral() ?? false;
 }

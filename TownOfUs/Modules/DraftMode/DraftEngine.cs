@@ -28,6 +28,7 @@ public static class DraftEngine
     private static readonly Dictionary<int, DraftSpreadOffer> SpreadOffers = [];
     private static readonly Dictionary<ushort, RoleBehaviour?> Roles = [];
 
+    private static readonly Dictionary<(ushort, ushort), bool> Conflicts = [];
     private static List<DraftCopy> _basePool = [];
     private static List<DraftCopy> _pool = [];
     private static DraftPlan _plan = null!;
@@ -42,7 +43,7 @@ public static class DraftEngine
     {
         if (!Roles.TryGetValue(id, out var role))
         {
-            Roles[id] = role = MiscUtils.GetRegisteredRole((RoleTypes)id);
+            Roles[id] = role = DraftRolePool.ResolveRole(id);
         }
 
         return role;
@@ -50,9 +51,9 @@ public static class DraftEngine
 
     private static bool Active(int session) => _running && _session == session && DraftManager.IsDraftActive;
 
-    public static void Start(List<PlayerControl> players)
+    public static bool TryStart(List<PlayerControl> players)
     {
-        if (!AmongUsClient.Instance.AmHost) return;
+        if (!AmongUsClient.Instance.AmHost) return false;
 
         players = players
             .Where(p => p != null && p.Data != null && !p.Data.Disconnected &&
@@ -60,12 +61,13 @@ public static class DraftEngine
             .ToList();
 
         Stop();
+        Roles.Clear();
+        Conflicts.Clear();
         _basePool = DraftRolePool.Build();
-        if (_basePool.Count == 0)
+        _plan = DraftPlan.Create(players.Count, _basePool);
+        if (!_plan.CanComplete([], _basePool))
         {
-            MiscUtils.LogInfo(Events.TownOfUsEventHandlers.LogLevel.Error, "[DraftEngine] Role pool is empty, starting the game normally");
-            Coroutines.Start(StartGame(0f));
-            return;
+            return false;
         }
 
         var slots = Enumerable.Range(1, players.Count).ToArray();
@@ -76,8 +78,6 @@ public static class DraftEngine
             playerSlots[players[i].PlayerId] = slots[i];
         }
 
-        Roles.Clear();
-        _plan = DraftPlan.Create(players.Count, _basePool);
         _pool = [.. _basePool];
         _turn = 0;
         _doubleDraftCrewSlotsRemaining = 0;
@@ -86,6 +86,7 @@ public static class DraftEngine
         DraftManager.Begin(playerSlots);
         DraftNetworkHelper.BroadcastStart(playerSlots);
         Coroutines.Start(Run(_session));
+        return true;
     }
 
     public static void Cancel()
@@ -231,6 +232,7 @@ public static class DraftEngine
         while (Active(session) && batch.Any(IsOpen))
         {
             PruneGone();
+            if (!Active(session)) yield break;
             foreach (var slot in batch.Where(IsOpen).ToList())
             {
                 var state = DraftManager.GetStateForSlot(slot);
@@ -276,6 +278,7 @@ public static class DraftEngine
         foreach (var state in DraftManager.States.Where(s => DraftManager.IsPlayerGone(s.PlayerId)).ToList())
         {
             Drop(state.SlotNumber);
+            if (!_running) break;
         }
     }
 
@@ -284,15 +287,19 @@ public static class DraftEngine
         if (Picked.Remove(slot, out var pickedCopy) && pickedCopy.Weight > 1)
         {
             var extraSeats = pickedCopy.Weight - 1;
-            _plan.RemoveCrewSeats(extraSeats);
+            if (!_plan.UsesRoleList) _plan.RemoveCrewSeats(extraSeats);
             _doubleDraftCrewSlotsRemaining = Math.Max(0, _doubleDraftCrewSlotsRemaining - extraSeats);
         }
 
         Offers.Remove(slot);
         SpreadOffers.Remove(slot);
         DraftManager.Remove(slot);
-        _plan.DropSeat([.. Picked.Values]);
         RebuildPool();
+        if (!_plan.DropSeat([.. Picked.Values], _pool) && _plan.UsesRoleList)
+        {
+            Cancel();
+            return;
+        }
         Revalidate();
     }
 
@@ -316,9 +323,17 @@ public static class DraftEngine
         _pool.RemoveAll(x => Clashes(copy.RoleId, x.RoleId));
     }
 
-    private static bool Clashes(ushort a, ushort b)
+    internal static bool Clashes(ushort a, ushort b)
     {
-        return a != b && RoleOf(a) is { } roleA && RoleOf(b) is { } roleB && MiscUtils.AreRolesExclusive(roleA, roleB);
+        if (a == b) return false;
+        var key = a < b ? (a, b) : (b, a);
+        if (!Conflicts.TryGetValue(key, out var clashes))
+        {
+            Conflicts[key] = clashes = RoleOf(a) is { } roleA && RoleOf(b) is { } roleB &&
+                MiscUtils.AreRolesExclusive(roleA, roleB);
+        }
+
+        return clashes;
     }
 
     private static IEnumerable<DraftCopy> Without(params DraftCopy[] taken)
@@ -357,6 +372,11 @@ public static class DraftEngine
     private static List<DraftCopy> Offerable(int slot)
     {
         var legal = Legal(slot, true);
+        if (legal.Count == 0 && _plan.UsesRoleList)
+        {
+            // Concurrent offers are reservations only. Revalidate the other hand after a pick.
+            legal = Legal(slot, false);
+        }
         var picks = Picked.Values.ToList();
         var spreadOffer = SpreadOffers.GetValueOrDefault(slot);
         var factionChoices = spreadOffer == null
@@ -509,7 +529,7 @@ public static class DraftEngine
         foreach (var slot in Offers.Keys.ToList())
         {
             var legal = Legal(slot, false).Select(x => x.RoleId).ToHashSet();
-            if (IsOpen(slot) && Offers[slot].Any(id => !legal.Contains(id)))
+            if (IsOpen(slot) && (Offers[slot].Count == 0 || Offers[slot].Any(id => !legal.Contains(id))))
             {
                 Offer(slot);
             }
@@ -528,6 +548,22 @@ public static class DraftEngine
     {
         var state = DraftManager.GetStateForSlot(slot);
         if (state == null || state.HasPicked) return;
+
+        if (_plan.UsesRoleList && (copy == null || !IsLegal(copy, [.. Picked.Values])))
+        {
+            copy = Choose(Legal(slot, false), 1).FirstOrDefault();
+            if (copy == null)
+            {
+                Cancel();
+                return;
+            }
+
+            if (!timedOut)
+            {
+                Offer(slot);
+                return;
+            }
+        }
 
         var fulfillsCrewSeat = SpreadOffers.TryGetValue(slot, out var spreadOffer) &&
             spreadOffer.Faction == DraftFaction.Crewmate;
@@ -548,7 +584,7 @@ public static class DraftEngine
             if (copy.Weight > 1)
             {
                 var extraSeats = copy.Weight - 1;
-                _plan.AddCrewSeats(extraSeats, _basePool);
+                if (!_plan.UsesRoleList) _plan.AddCrewSeats(extraSeats, _basePool);
                 _doubleDraftCrewSlotsRemaining += extraSeats;
             }
         }
@@ -559,6 +595,12 @@ public static class DraftEngine
 
     private static void Finish()
     {
+        if (_plan.UsesRoleList && (Picked.Count != _plan.SeatCount || !_plan.CanComplete([.. Picked.Values], [])))
+        {
+            Cancel();
+            return;
+        }
+
         _running = false;
         GameStartPatch.PostDraftCountdownActive = true;
         TownOfUs.Patches.CancelCountdownStart.HideStartButtons();

@@ -1,4 +1,3 @@
-using AmongUs.GameOptions;
 using MiraAPI.GameOptions;
 using MiraAPI.Utilities;
 using TownOfUs.Options;
@@ -72,12 +71,9 @@ namespace TownOfUs.Modules.DraftMode
 
         public static RoleBehaviour ResolveRole(ushort roleId)
         {
-            if (roleId == (ushort)RoleTypes.Crewmate || roleId == (ushort)RoleTypes.Impostor)
-                return null!;
-
             try
             {
-                return MiscUtils.GetRegisteredRole((RoleTypes)roleId)!;
+                return DraftRolePool.ResolveRole(roleId)!;
             }
             catch
             {

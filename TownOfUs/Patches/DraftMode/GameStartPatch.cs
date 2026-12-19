@@ -63,38 +63,17 @@ namespace TownOfUs.Patches.DraftMode
                 return true;
             }
 
-            if (!HasEnoughRoles(players.Count, out var missing))
-            {
-                __instance.ResetStartState();
-                var msg = MiraLocaleManager.Get("TouDraftNotEnoughRoles", "Not enough roles enabled for Draft mode. Need at least {0} role slots, have {1}.")
-                    .Replace("{0}", players.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))
-                    .Replace("{1}", (players.Count - missing).ToString(System.Globalization.CultureInfo.InvariantCulture));
-
-                var notif = Helpers.CreateAndShowNotification($"<color=#FF5050><b>{msg}</b></color>", Color.red, new Vector3(0f, 1f, -20f));
-                notif.AdjustNotification();
-                __state = false;
-                return false;
-            }
-
             __state = false;
             __instance.ResetStartState();
-            DraftEngine.Start(players);
-            return false;
-        }
-
-        private static bool HasEnoughRoles(int playerCount, out int missing)
-        {
-            var pool = DraftRolePool.Build();
-            if (pool.Count == 0)
+            if (!DraftEngine.TryStart(players))
             {
-                missing = playerCount;
-                return false;
+                var msg = MiraLocaleManager.Get("TouDraftInvalidPool",
+                    "The enabled roles cannot fill all draft slots. Check the role list, role counts and exclusions.");
+                var notif = Helpers.CreateAndShowNotification($"<color=#FF5050><b>{msg}</b></color>", Color.red, new Vector3(0f, 1f, -20f));
+                notif.AdjustNotification();
             }
 
-            var plan = DraftPlan.Create(playerCount, pool);
-            var canComplete = plan.CanComplete([], pool);
-            missing = canComplete ? 0 : playerCount;
-            return canComplete;
+            return false;
         }
 
         [HarmonyPostfix]

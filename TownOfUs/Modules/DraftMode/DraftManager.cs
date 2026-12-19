@@ -8,6 +8,8 @@ namespace TownOfUs.Modules.DraftMode;
 
 public static class DraftManager
 {
+    // Zero is a real pick (vanilla Crewmate).
+    internal const ushort HiddenRoleId = ushort.MaxValue;
     private const float DisconnectConfirmSeconds = 1.5f;
     private static readonly List<DraftSlotState> SlotStates = [];
     private static readonly Dictionary<byte, float> DisconnectSuspectSince = [];
@@ -83,7 +85,7 @@ public static class DraftManager
         var state = GetStateForSlot(slot);
         if (state == null) return;
 
-        if (!AmongUsClient.Instance.AmHost && (roleId != 0 || !state.HasPicked))
+        if (!AmongUsClient.Instance.AmHost && roleId != HiddenRoleId)
         {
             state.ChosenRoleId = roleId;
         }
@@ -94,7 +96,7 @@ public static class DraftManager
         state.PendingPickRoleId = 0;
         state.PendingPickTurnNumber = -1;
 
-        if (PlayerControl.LocalPlayer != null && state.PlayerId == PlayerControl.LocalPlayer.PlayerId && roleId != 0)
+        if (PlayerControl.LocalPlayer != null && state.PlayerId == PlayerControl.LocalPlayer.PlayerId && roleId != HiddenRoleId)
             DraftStatusOverlay.NotifyLocalPlayerPicked(roleId);
 
         DraftSidebarManager.InvalidateCache();
