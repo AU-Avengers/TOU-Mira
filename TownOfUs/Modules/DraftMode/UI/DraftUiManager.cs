@@ -72,12 +72,14 @@ namespace TownOfUs.Modules.DraftMode
 
         public static RoleBehaviour ResolveRole(ushort roleId)
         {
-            if (roleId == (ushort)RoleTypes.Crewmate || roleId == (ushort)RoleTypes.Impostor)
                 return null!;
+            if (roleId == DraftRolePool.HiddenRoleId) return null!;
 
             try
             {
-                return MiscUtils.GetRegisteredRole((RoleTypes)roleId)!;
+                var roleType = (RoleTypes)roleId;
+                return MiscUtils.GetRegisteredRole(roleType) ??
+                    (DraftRolePool.IsVanillaRole(roleId) ? RoleManager.Instance.GetRole(roleType) : null)!;
             }
             catch
             {

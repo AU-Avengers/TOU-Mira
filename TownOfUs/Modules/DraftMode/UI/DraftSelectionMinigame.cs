@@ -887,7 +887,7 @@ namespace TownOfUs.Modules.DraftMode
             DraftNetworkHelper.SendPickToHost(index, roleId, TargetPickerId);
             _hasPicked = true;
 
-            if (roleId != 0)
+            if (!randomPick)
                 DraftStatusOverlay.NotifyLocalPlayerPicked(roleId);
         }
 
@@ -897,11 +897,9 @@ namespace TownOfUs.Modules.DraftMode
             if (string.IsNullOrEmpty(roleName))
                 roleName = MiraLocaleManager.Get("TouDraftUnknownRoleLabel", "Unknown Role");
 
-            var roleBehaviour = roleId != 0
-                ? MiscUtils.GetRegisteredRole((AmongUs.GameOptions.RoleTypes)roleId)
-                : null;
+            var roleBehaviour = DraftUiManager.ResolveRole(roleId);
 
-            var roleColor = roleBehaviour != null ? roleBehaviour.TeamColor : Color.white;
+            var roleColor = roleBehaviour ? roleBehaviour.TeamColor : Color.white;
             Coroutines.Start(CoShowPickNotification(roleName, roleColor));
         }
 

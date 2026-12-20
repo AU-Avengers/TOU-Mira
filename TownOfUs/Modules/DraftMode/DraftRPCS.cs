@@ -253,7 +253,7 @@ public sealed class DraftPickConfirmedRpc(TownOfUsPlugin plugin, uint id)
 
         DraftManager.ConfirmPick(data.Slot, data.RoleId);
 
-        if (data.Slot == DraftManager.GetSlotForPlayer(PlayerControl.LocalPlayer.PlayerId) && data.RoleId != 0)
+        if (data.Slot == DraftManager.GetSlotForPlayer(PlayerControl.LocalPlayer.PlayerId))
         {
             DraftScreenController.Hide();
             DraftScreenController.ShowFinalPickNotification(data.RoleId);

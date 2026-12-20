@@ -94,8 +94,12 @@ public static class DraftManager
         state.PendingPickRoleId = 0;
         state.PendingPickTurnNumber = -1;
 
-        if (PlayerControl.LocalPlayer != null && state.PlayerId == PlayerControl.LocalPlayer.PlayerId && roleId != 0)
+        if (PlayerControl.LocalPlayer != null &&
+            state.PlayerId == PlayerControl.LocalPlayer.PlayerId &&
+            !isHiddenPick)
+        {
             DraftStatusOverlay.NotifyLocalPlayerPicked(roleId);
+        }
 
         DraftSidebarManager.InvalidateCache();
         DraftStatusOverlay.Refresh();
