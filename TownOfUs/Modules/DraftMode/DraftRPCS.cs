@@ -256,7 +256,8 @@ public sealed class DraftPickConfirmedRpc(TownOfUsPlugin plugin, uint id)
         if (data.Slot == DraftManager.GetSlotForPlayer(PlayerControl.LocalPlayer.PlayerId))
         {
             DraftScreenController.Hide();
-            DraftScreenController.ShowFinalPickNotification(data.RoleId);
+            if (data.RoleId != DraftRolePool.HiddenRoleId)
+                DraftScreenController.ShowFinalPickNotification(data.RoleId);
         }
     }
 }
@@ -317,7 +318,7 @@ public static class DraftNetworkHelper
         {
             Rpc<DraftPickConfirmedRpc>.Instance.SendTo(PlayerControl.LocalPlayer, pickerClient.Id,
                 new DraftPickConfirmedData { Slot = slot, RoleId = roleId, TimedOut = timedOut });
-            publicRoleId = 0;
+            publicRoleId = DraftRolePool.HiddenRoleId;
         }
 
         Rpc<DraftPickConfirmedRpc>.Instance.Send(PlayerControl.LocalPlayer,

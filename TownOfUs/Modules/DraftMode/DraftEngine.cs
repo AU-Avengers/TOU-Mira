@@ -4,6 +4,7 @@ using MiraAPI.GameOptions;
 using Reactor.Utilities;
 using TownOfUs.Options;
 using TownOfUs.Patches.DraftMode;
+using TownOfUs.Roles;
 using TownOfUs.Roles.Other;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -347,11 +348,22 @@ public static class DraftEngine
     {
         var concurrent = Offers.Where(o => o.Key != slot).SelectMany(o => o.Value).ToList();
         var picks = Picked.Values.ToList();
-        return _pool.GroupBy(x => x.RoleId)
+        var legal = _pool.GroupBy(x => x.RoleId)
             .Where(g => !respectReserved || g.Count() > concurrent.Count(id => id == g.Key))
             .Select(g => g.First())
             .Where(c => IsLegal(c, picks))
             .ToList();
+        var targetCount = Math.Max(1, Opts.OfferedRolesCount);
+        var needCrewFallback = legal.Count(copy =>
+            !DraftRolePool.IsVanillaRole(copy.RoleId) &&
+            DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Crewmate)) < targetCount;
+        var needImpFallback = legal.Count(copy =>
+            !DraftRolePool.IsVanillaRole(copy.RoleId) &&
+            DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor)) < targetCount;
+
+        return legal.Where(copy =>
+            !DraftRolePool.IsVanillaRole(copy.RoleId) ||
+            (copy.RoleId == (ushort)RoleTypes.Impostor ? needImpFallback : needCrewFallback)).ToList();
     }
 
     private static List<DraftCopy> Offerable(int slot)
@@ -455,6 +467,11 @@ public static class DraftEngine
         return Legal(slot, respectReserved).Where(x => DraftRolePool.Crew.Contains(x.Alignment)).ToList();
     }
 
+    private static List<DraftCopy> RandomImpostorBucket(int slot, bool respectReserved)
+    {
+        return Legal(slot, respectReserved).Where(x => DraftRolePool.Impostor.Contains(x.Alignment)).ToList();
+    }
+
     private static void Offer(int slot, bool isShuffle = false)
     {
         var seen = Seen.TryGetValue(slot, out var known) ? known : Seen[slot] = [];
@@ -464,11 +481,23 @@ public static class DraftEngine
         var chosen = Choose(preferred.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
         if (chosen.Count < count)
         {
-            var fallback = RandomCrewBucket(slot, true);
-            TopUp(chosen, fallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+            var crewFallback = RandomCrewBucket(slot, true);
+            var impostorFallback = RandomImpostorBucket(slot, true);
+            var spreadOffer = SpreadOffers.GetValueOrDefault(slot);
+            var impostorFirst = spreadOffer?.Faction == RoleAlignment.Impostor;
+            var firstFallback = impostorFirst ? impostorFallback : crewFallback;
+            var secondFallback = impostorFirst ? crewFallback : impostorFallback;
+            TopUp(chosen, firstFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+            TopUp(chosen, secondFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
             TopUp(chosen, preferred, count);
-            TopUp(chosen, fallback, count);
-            TopUp(chosen, RandomCrewBucket(slot, false), count);
+            TopUp(chosen, firstFallback, count);
+            TopUp(chosen, secondFallback, count);
+            var crewUnreserved = RandomCrewBucket(slot, false);
+            var impostorUnreserved = RandomImpostorBucket(slot, false);
+            var firstUnreserved = impostorFirst ? impostorUnreserved : crewUnreserved;
+            var secondUnreserved = impostorFirst ? crewUnreserved : impostorUnreserved;
+            TopUp(chosen, firstUnreserved, count);
+            TopUp(chosen, secondUnreserved, count);
         }
 
         if (chosen.Count < count)
