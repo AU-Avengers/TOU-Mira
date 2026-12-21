@@ -71,10 +71,11 @@ public static class SoulCollectorEvents
     }
 
     [RegisterEvent]
-    public static void EjectionEventHandler(EjectionEvent _)
+    public static void EjectionEventHandler(EjectionEvent @event)
     {
+        var exiled = @event.ExileController?.initData?.networkedPlayer?.Object;
         var death = CustomRoleUtils.GetActiveRolesOfType<DeathRole>().FirstOrDefault();
-        if (death != null && !death.Player.HasDied())
+        if (death != null && !death.Player.HasDied() && death.Player != exiled)
         {
             death.AboutToWin = true;
             if (!PlayerControl.LocalPlayer.IsHost())
