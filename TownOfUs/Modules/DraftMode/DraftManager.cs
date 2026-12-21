@@ -83,7 +83,8 @@ public static class DraftManager
         var state = GetStateForSlot(slot);
         if (state == null) return;
 
-        if (!AmongUsClient.Instance.AmHost && (roleId != 0 || !state.HasPicked))
+        var isHiddenPick = roleId == DraftRolePool.HiddenRoleId;
+        if (!AmongUsClient.Instance.AmHost && (!isHiddenPick || !state.HasPicked))
         {
             state.ChosenRoleId = roleId;
         }

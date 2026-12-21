@@ -203,7 +203,7 @@ public static class DraftEngine
 
         foreach (var slot in forcedCrewSlots)
         {
-            SpreadOffers[slot] = new DraftSpreadOffer(DraftFaction.Crewmate, true);
+            SpreadOffers[slot] = new DraftSpreadOffer(RoleAlignment.Crewmate, true);
         }
 
         var assignableSlots = pending
@@ -391,15 +391,15 @@ public static class DraftEngine
         }
 
         var candidates = legal.Where(copy =>
-            !DraftPlan.IsFaction(copy.Alignment, DraftFaction.Impostor) &&
-            !DraftPlan.IsFaction(copy.Alignment, DraftFaction.Neutral)).ToList();
+            !DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor) &&
+            !DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Neutral)).ToList();
         if (Random.value < OptionalHostileOfferChance)
         {
             var optionalFactionChoices = legal.Where(copy =>
             {
-                var faction = DraftPlan.IsFaction(copy.Alignment, DraftFaction.Impostor)
-                    ? DraftFaction.Impostor
-                    : DraftFaction.Neutral;
+                var faction = DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor)
+                    ? RoleAlignment.Impostor
+                    : RoleAlignment.Neutral;
                 return DraftPlan.IsFaction(copy.Alignment, faction) &&
                        _plan.RemainingSpreadNeed(picks, faction) == 0;
             }).ToList();
@@ -420,7 +420,7 @@ public static class DraftEngine
             return legal;
         }
 
-        var neededFaction = new[] { DraftFaction.Impostor, DraftFaction.Neutral }
+        var neededFaction = new[] { RoleAlignment.Impostor, RoleAlignment.Neutral }
             .Where(faction => _plan.RemainingSpreadNeed(picks, faction) > 0)
             .OrderByDescending(faction => _plan.RemainingSpreadNeed(picks, faction))
             .FirstOrDefault();
@@ -559,8 +559,8 @@ public static class DraftEngine
         if (state == null || state.HasPicked) return;
 
         var fulfillsCrewSeat = SpreadOffers.TryGetValue(slot, out var spreadOffer) &&
-            spreadOffer.Faction == DraftFaction.Crewmate;
-        state.ChosenRoleId = copy?.RoleId ?? (ushort)RoleTypes.Crewmate;
+            spreadOffer.Faction == RoleAlignment.Crewmate;
+        state.ChosenRoleId = copy?.RoleId ?? _plan.FallbackRoleForSlot(slot);
         state.HasPicked = true;
         Offers.Remove(slot);
         SpreadOffers.Remove(slot);
@@ -609,11 +609,18 @@ public static class DraftEngine
             return new RecapEntry(state.SlotNumber, name, name.ToUpperInvariant(), "FFFFFF");
         }
 
+        var teamAlignment = RoleAlignment.GameOutlier;
+        if (role.IsNeutral())
+            teamAlignment = RoleAlignment.Neutral;
+        else if (role.IsImpostor())
+            teamAlignment = RoleAlignment.Impostor;
+        else if (role.IsCrewmate())
+            teamAlignment = RoleAlignment.Crewmate;
         var label = mode switch
         {
             DraftRecapMode.Role => name,
             DraftRecapMode.Alignment => MiscUtils.GetParsedRoleAlignment(role),
-            _ => DraftUiManager.GetTeamLabel(role)
+            _ => MiscUtils.GetParsedRoleAlignment(teamAlignment)
         };
         var color = mode == DraftRecapMode.Role ? role.TeamColor : MiscUtils.GetRoleFactionColor(role, true);
         return new RecapEntry(state.SlotNumber, name, label.ToUpperInvariant(), ColorUtility.ToHtmlStringRGB(color));

@@ -5,7 +5,7 @@ using TownOfUs.Roles;
 using Random = UnityEngine.Random;
 namespace TownOfUs.Modules.DraftMode;
 
-public sealed record DraftSpreadOffer(DraftFaction Faction, bool Forced);
+public sealed record DraftSpreadOffer(RoleAlignment Faction, bool Forced);
 
 public sealed class DraftPlan
 {
@@ -137,13 +137,13 @@ public sealed class DraftPlan
         IReadOnlyList<int> turnPositions,
         int totalPicks)
     {
-        var impostorDeficit = Math.Max(0, RequiredSeats(DraftFaction.Impostor) -
-            picks.Where(x => IsFaction(x.Alignment, DraftFaction.Impostor)).Sum(x => x.Weight));
-        var neutralDeficit = Math.Max(0, RequiredSeats(DraftFaction.Neutral) -
-            picks.Where(x => IsFaction(x.Alignment, DraftFaction.Neutral)).Sum(x => x.Weight));
-        var requiredHostileSeats = RequiredSeats(DraftFaction.Impostor) + RequiredSeats(DraftFaction.Neutral);
+        var impostorDeficit = Math.Max(0, RequiredSeats(RoleAlignment.Impostor) -
+            picks.Where(x => IsFaction(x.Alignment, RoleAlignment.Impostor)).Sum(x => x.Weight));
+        var neutralDeficit = Math.Max(0, RequiredSeats(RoleAlignment.Neutral) -
+            picks.Where(x => IsFaction(x.Alignment, RoleAlignment.Neutral)).Sum(x => x.Weight));
+        var requiredHostileSeats = RequiredSeats(RoleAlignment.Impostor) + RequiredSeats(RoleAlignment.Neutral);
         var pickedHostileSeats = picks
-            .Where(x => IsFaction(x.Alignment, DraftFaction.Impostor) || IsFaction(x.Alignment, DraftFaction.Neutral))
+            .Where(x => IsFaction(x.Alignment, RoleAlignment.Impostor) || IsFaction(x.Alignment, RoleAlignment.Neutral))
             .Sum(x => x.Weight);
         var scheduledHostileSeats = 0;
         var offers = Enumerable.Repeat<DraftSpreadOffer?>(null, turnPositions.Count).ToList();
@@ -170,10 +170,10 @@ public sealed class DraftPlan
 
             var roll = Random.RandomRangeInt(0, remainingDeficit);
             var factionToLock = roll < impostorDeficit
-                ? DraftFaction.Impostor
-                : DraftFaction.Neutral;
+                ? RoleAlignment.Impostor
+                : RoleAlignment.Neutral;
             offers[i] = new DraftSpreadOffer(factionToLock, true);
-            if (factionToLock == DraftFaction.Impostor)
+            if (factionToLock == RoleAlignment.Impostor)
             {
                 impostorDeficit--;
             }
@@ -188,15 +188,15 @@ public sealed class DraftPlan
         return offers;
     }
 
-    public static bool IsFaction(RoleAlignment alignment, DraftFaction faction) => faction switch
+    public static bool IsFaction(RoleAlignment alignment, RoleAlignment faction) => faction switch
     {
-        DraftFaction.Impostor => DraftRolePool.Impostor.Contains(alignment),
-        DraftFaction.Neutral => DraftRolePool.Neutral.Contains(alignment),
-        DraftFaction.Crewmate => DraftRolePool.Crew.Contains(alignment),
+        RoleAlignment.Impostor => DraftRolePool.Impostor.Contains(alignment),
+        RoleAlignment.Neutral => alignment == RoleAlignment.Neutral || DraftRolePool.Neutral.Contains(alignment),
+        RoleAlignment.Crewmate => DraftRolePool.Crew.Contains(alignment),
         _ => false
     };
 
-    public int RemainingSpreadNeed(IReadOnlyList<DraftCopy> picks, DraftFaction faction)
+    public int RemainingSpreadNeed(IReadOnlyList<DraftCopy> picks, RoleAlignment faction)
     {
         var pickedWeight = picks
             .Where(copy => IsFaction(copy.Alignment, faction))
@@ -204,7 +204,7 @@ public sealed class DraftPlan
         return Math.Max(0, RequiredSeats(faction) - pickedWeight);
     }
 
-    private int RequiredSeats(DraftFaction faction)
+    private int RequiredSeats(RoleAlignment faction)
     {
         return _seats.Count(seat =>
             seat.Length > 0 && seat.All(alignment => IsFaction(alignment, faction)));

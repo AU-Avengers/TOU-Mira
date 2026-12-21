@@ -7,6 +7,7 @@ using Reactor.Utilities.Extensions;
 using TMPro;
 using TownOfUs.Options;
 using TownOfUs.Patches;
+using TownOfUs.Roles;
 using UnityEngine;
 
 
@@ -181,7 +182,9 @@ namespace TownOfUs.Modules.DraftMode
             string statusCol, statusTxt;
             if (state.HasPicked)
             {
-                (statusTxt, statusCol) = GetStatusLabelForRole(state.ChosenRoleId);
+                (statusTxt, statusCol) = state.ChosenRoleId == DraftRolePool.HiddenRoleId
+                    ? (MiraLocaleManager.Get("TouDraftARoleLabel", "a role"), "#f7f7f7")
+                    : GetStatusLabelForRole(state.ChosenRoleId);
             }
             else
             {
@@ -196,12 +199,7 @@ namespace TownOfUs.Modules.DraftMode
 
         private static (string text, string colorHex) GetStatusLabelForRole(ushort roleId)
         {
-            if (roleId == 0)
-            {
-                return (MiraLocaleManager.Get("TouDraftARoleLabel", "a role"), "#f7f7f7");
-            }
-
-            var role = MiscUtils.GetRegisteredRole((AmongUs.GameOptions.RoleTypes)roleId);
+            var role = DraftUiManager.ResolveRole(roleId);
 
             if (role == null)
             {
@@ -210,7 +208,14 @@ namespace TownOfUs.Modules.DraftMode
                 return (MiraLocaleManager.Get("TouDraftUnknownRoleStatus", "UNKNOWN"), "#f7f7f7");
             }
 
-            var faction = DraftUiManager.GetTeamLabel(role);
+            var teamAlignment = RoleAlignment.GameOutlier;
+            if (role.IsNeutral())
+                teamAlignment = RoleAlignment.Neutral;
+            else if (role.IsImpostor())
+                teamAlignment = RoleAlignment.Impostor;
+            else if (role.IsCrewmate())
+                teamAlignment = RoleAlignment.Crewmate;
+            var faction = MiscUtils.GetParsedRoleAlignment(teamAlignment);
             var actualFaction = role is ICustomRole { Team: var custom } ? custom.ToString() : role.TeamType.ToString();
             var displayMode = OptionGroupSingleton<RoleOptions>.Instance.DraftSidebarDisplay.Value;
             string text = displayMode switch
