@@ -14,6 +14,7 @@ using TownOfUs.Modules.Components;
 using TownOfUs.Options;
 using TownOfUs.Roles.Crewmate;
 using TownOfUs.Roles.Impostor;
+using TownOfUs.Roles.Other;
 
 namespace TownOfUs.Patches;
 
@@ -116,6 +117,12 @@ public static class LogicGameFlowPatches
             }
 
             if (!player.TryGetComponent<ModifierComponent>(out _))
+            {
+                continue;
+            }
+
+            if (player.Data.Role is SpectatorRole ||
+                SpectatorRole.TrackedSpectators.Contains(player.GetBestPlayerDenomination()))
             {
                 continue;
             }
