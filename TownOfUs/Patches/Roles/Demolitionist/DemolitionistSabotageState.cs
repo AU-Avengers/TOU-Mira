@@ -1,41 +1,20 @@
 using System.Collections;
-using System.Collections.Generic;
-
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using MiraAPI;
 using MiraAPI.Events;
 using MiraAPI.Events.Vanilla.Meeting;
 using MiraAPI.GameOptions;
-using MiraAPI.LocalSettings;
 using MiraAPI.Networking;
-using MiraAPI.Translation;
-
 using Reactor.Networking.Attributes;
-
 using Reactor.Utilities;
-
 using Reactor.Utilities.Extensions;
-
-using TownOfUs.Assets;
 using TownOfUs.Buttons.Neutral.NeutralEvil;
-using TownOfUs.Modules;
-using TownOfUs.Utilities;
-
 using TownOfUs.Options;
-
 using TownOfUs.Roles.Neutral.NeutralEvil;
-
 using TownOfUs.Networking;
-
-using TownOfUs.Utilities;
-
 using UnityEngine;
 
-
-
 namespace TownOfUs.Patches;
-
-
 
 /// <summary>
 /// Shared state + RPC entry points for the Demolitionist sabotage.

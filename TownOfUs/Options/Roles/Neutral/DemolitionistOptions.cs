@@ -52,10 +52,9 @@ public class DemolitionistOptions : AbstractRoleOptionGroup<DemolitionistRole>, 
 
     public float SabotageDuration => GetSabotageDurationOptionForMap(MiscUtils.GetCurrentMap).Value;
 
-    public ModdedEnumOption SabotageStyle { get; } = new(
+    public ModdedEnumOption<DemolitionistSabotageStyle> SabotageStyle { get; } = new(
         MiraLocaleManager.Get("TownOfUsMira.Options.Demolitionist.SabotageStyle"),
-        (int)DemolitionistSabotageStyle.Numpad,
-        typeof(DemolitionistSabotageStyle));
+        DemolitionistSabotageStyle.Numpad);
 
     public ModdedNumberOption PlantTime { get; } = new(
         MiraLocaleManager.Get("TownOfUsMira.Options.Demolitionist.PlantTime"), 5f, 2f, 10f, 1f, MiraNumberSuffixes.Seconds)
@@ -78,7 +77,7 @@ public class DemolitionistOptions : AbstractRoleOptionGroup<DemolitionistRole>, 
     [ModdedToggleOption("TownOfUsMira.Options.Demolitionist.ExplosionKillsDefusers")]
     public bool ExplosionKillsDefusers { get; set; } = false;
 
-    [ModdedEnumOption("TownOfUsMira.Options.Demolitionist.WinOutcome", typeof(AltWinResult), 
+    [ModdedEnumOption<AltWinResult>("TownOfUsMira.Options.Demolitionist.WinOutcome", "", null,
     [
         "TownOfUsMira.Options.Demolitionist.WinOutcome.Nothing",
         "TownOfUsMira.Options.Demolitionist.WinOutcome.KillOnePlayer",
@@ -87,7 +86,7 @@ public class DemolitionistOptions : AbstractRoleOptionGroup<DemolitionistRole>, 
     )]
     public AltWinResult WinOutcome { get; set; } = AltWinResult.EndsGame;
 
-    public bool IsTimedSabotageStyle => (DemolitionistSabotageStyle)SabotageStyle.Value is DemolitionistSabotageStyle.Timed;
+    public bool IsTimedSabotageStyle => SabotageStyle.Value is DemolitionistSabotageStyle.Timed;
 
     public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
         ShipStatus.Instance != null

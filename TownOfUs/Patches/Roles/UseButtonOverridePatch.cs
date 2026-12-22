@@ -1,5 +1,4 @@
 using HarmonyLib;
-using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using TownOfUs.Buttons.Neutral.NeutralEvil;
 using TownOfUs.Roles.Neutral.NeutralEvil;
