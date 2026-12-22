@@ -1,6 +1,5 @@
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
-using MiraAPI.Translation;
 using MiraAPI.Utilities;
 using TownOfUs.Roles.Neutral.NeutralOutlier;
 

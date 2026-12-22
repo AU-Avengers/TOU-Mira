@@ -1,7 +1,4 @@
 using MiraAPI.Modifiers;
-using Reactor.Utilities.Extensions;
-using TownOfUs.Modifiers;
-using TownOfUs.Utilities;
 using TownOfUs.Utilities.Appearances;
 using UnityEngine;
 using Object = UnityEngine.Object;

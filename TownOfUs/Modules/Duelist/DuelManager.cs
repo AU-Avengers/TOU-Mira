@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;

@@ -1,15 +1,10 @@
 using System.Collections;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
-using MiraAPI.Utilities.Assets;
 using Reactor.Utilities;
-using MiraAPI.Translation;
-using TownOfUs.Assets;
 using TownOfUs.Options;
 using TownOfUs.Patches;
 using TownOfUs.Roles.Neutral.NeutralEvil;
-using TownOfUs.Utilities;
-using TownOfUs.Buttons;
 using UnityEngine;
 
 namespace TownOfUs.Buttons.Neutral.NeutralEvil;

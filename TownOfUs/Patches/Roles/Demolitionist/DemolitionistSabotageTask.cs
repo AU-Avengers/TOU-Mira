@@ -1,8 +1,4 @@
-using Il2CppInterop.Runtime.Attributes;
-using Il2CppSystem.Text;
 using Reactor.Utilities.Attributes;
-using TownOfUs.Utilities;
-using MiraAPI.Translation;
 using UnityEngine;
 
 namespace TownOfUs.Patches;

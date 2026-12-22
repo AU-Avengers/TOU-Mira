@@ -1,15 +1,9 @@
 using MiraAPI.Modifiers;
-using MiraAPI.Utilities.Assets;
-using MiraAPI.Translation;
 using Reactor.Utilities.Extensions;
-using TownOfUs.Assets;
 using TownOfUs.Modifiers.Neutral;
 using TownOfUs.Modules.Duelist;
 using TownOfUs.Networking;
 using TownOfUs.Roles.Neutral.NeutralOutlier;
-using TownOfUs.Assets;
-using TownOfUs.Buttons;
-using TownOfUs.Utilities;
 using UnityEngine;
 
 namespace TownOfUs.Buttons.Neutral.NeutralOutlier;

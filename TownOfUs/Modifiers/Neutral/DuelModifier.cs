@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;

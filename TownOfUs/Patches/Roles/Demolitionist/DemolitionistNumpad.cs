@@ -1,18 +1,10 @@
-using System;
 using System.Collections;
 using System.Globalization;
-using System.Reflection;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP.Utils.Collections;
 using HarmonyLib;
-using Il2CppInterop.Runtime.Attributes;
 using Il2CppSystem.Text;
-using MiraAPI.GameOptions;
-using MiraAPI.Translation;
 using Reactor.Utilities.Attributes;
-using Reactor.Utilities.Extensions;
-using TownOfUs.Options;
-using TownOfUs.Utilities;
 using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
