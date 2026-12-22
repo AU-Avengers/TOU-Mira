@@ -6,9 +6,13 @@ using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
 using Reactor.Utilities.Attributes;
+using TownOfUs.Achievements;
 using TownOfUs.Modifiers.Game.Universal;
+using TownOfUs.Modifiers.Impostor;
 using TownOfUs.Modules.Anims;
+using TownOfUs.Options;
 using TownOfUs.Options.Roles.Impostor;
+using TownOfUs.Roles.Impostor;
 using UnityEngine;
 
 namespace TownOfUs.Modules.Components;
@@ -54,12 +58,19 @@ public sealed class HexBombSabotageTask(nint cppPtr) : PlayerTask(cppPtr)
         _ogShakePeriod = HudManager.Instance.PlayerCam.shakePeriod;
         DataManager.Settings.Gameplay.ScreenShake = true;
 
-        var text = MiraLocaleManager.Get("TownOfUsMira.Role.SpellslingerWarningNotif").Replace("<role>", $"{TownOfUsColors.ImpSoft.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.Spellslinger")}</color>");
+        var text = MiraLocaleManager.Get("TownOfUsMira.Role.SpellslingerWarningNotif").Replace("<role>",
+            $"{TownOfUsColors.ImpSoft.ToTextColor()}{MiraLocaleManager.Get("TownOfUsMira.Role.Spellslinger")}</color>");
 
         var notif1 = Helpers.CreateAndShowNotification(
             text.Replace("<time>", $"{(int)OptionGroupSingleton<SpellslingerOptions>.Instance.HexBombDuration}"),
             Color.white, new Vector3(0f, 1f, -20f), spr: TouRoleIcons.Spellslinger);
         notif1.AdjustNotification();
+        var victims = ModifierUtils.GetPlayersWithModifier<SpellslingerHexedModifier>()
+            .Count(p => p.Data.Role is not SpellslingerRole && !p.HasDied() && !p.IsImpostorAligned());
+        if (PlayerControl.LocalPlayer.Data.Role is SpellslingerRole && victims > 2)
+        {
+            TouAchievements.Detonation.Unlock();
+        }
     }
 
     [HideFromIl2Cpp]

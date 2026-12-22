@@ -3714,8 +3714,8 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.Spotless.Description">Clean 3 bodies in a single game.</string>
   <string name="TownOfUsMira.Achievement.SubwaySystem.Name">Subway System</string>
   <string name="TownOfUsMira.Achievement.SubwaySystem.Description">Place 5 vents in a single game as Miner.</string>
-  <string name="TownOfUsMira.Achievement.Detonation.Name">Detonation</string>
-  <string name="TownOfUsMira.Achievement.Detonation.Description">Complete a Hex Bomb.</string>
+  <string name="TownOfUsMira.Achievement.Detonation.Name">Primed Detonation</string>
+  <string name="TownOfUsMira.Achievement.Detonation.Description">Trigger a Hex Bomb with at least 3 non impostors alive.</string>
   <string name="TownOfUsMira.Achievement.AreYouStupid.Name">Are you stupid?</string>
   <string name="TownOfUsMira.Achievement.AreYouStupid.Description">Kill the player you were pursuing.</string>
   <string name="TownOfUsMira.Achievement.FailedAmbush.Name">Failed Ambush</string>

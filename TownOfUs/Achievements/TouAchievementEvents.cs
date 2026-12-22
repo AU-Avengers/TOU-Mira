@@ -247,7 +247,6 @@ public static class TouAchievementEvents
         }
 
         _hexBombCompleted = true;
-        TouAchievements.Detonation.Unlock();
     }
 
     /// <summary>
