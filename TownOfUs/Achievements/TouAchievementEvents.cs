@@ -869,7 +869,7 @@ public static class TouAchievementEvents
                     .Where(x => !x.AmOwner && !x.HasDied() && !x.Data.Disconnected).ToList();
                 var nonImpOthers = alive.Count(x => !x.IsImpostorAligned());
                 var unexposedNonImpOthers = alive.Count(x =>
-                    !x.IsImpostorAligned() && !x.HasModifier<HerbalistExposedModifier>());
+                    !x.IsImpostorAligned() && !x.HasModifier<HerbalistExposedModifier>() || ExposedThisRoundIds.Contains(x.PlayerId));
                 if (unexposedNonImpOthers == 0 && nonImpOthers >= 2)
                 {
                     TouAchievements.AllKnowing.Unlock();
