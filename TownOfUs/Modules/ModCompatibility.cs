@@ -142,6 +142,10 @@ public static class ModCompatibility
             Error(text);
             Warning(text);
         }
+        else
+        {
+            Info($"The {GcFix} is either loaded correctly or the mod is loaded on mobile. Regardless, you're good to go.");
+        }
         InitApiExposing();
         InitBetterAmongUs();
         InitSubmerged();

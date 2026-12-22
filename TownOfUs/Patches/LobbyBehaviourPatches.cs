@@ -1,8 +1,10 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
+using MiraAPI.Modifiers;
 using TownOfUs.Events;
 using TownOfUs.Events.Impostor;
 using TownOfUs.Events.Modifiers;
+using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Game.Alliance;
 using TownOfUs.Modifiers.Game.Crewmate;
 using TownOfUs.Modules;
@@ -47,6 +49,12 @@ public static class LobbyBehaviourPatches
             {
                 Error($"LobbyStart failed for role {role.GetType().Name}: {e}");
             }
+        }
+
+        // Hacky fix, I know. - Atony
+        foreach (var modifier in ModifierManager.Modifiers.OfType<TouBaseGameModifier>())
+        {
+            _ = modifier.Configuration.PopUpIconTmp;
         }
 
         TeamChatPatches.CleanUpChats();

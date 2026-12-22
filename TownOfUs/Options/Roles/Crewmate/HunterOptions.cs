@@ -29,7 +29,7 @@ public sealed class HunterOptions : AbstractRoleOptionGroup<HunterRole>
     };
 
     public ModdedEnumOption<StalkTriggered> StalkTriggeredBy { get; set; } = new("TouOptionHunterStalkTriggeredBy",
-        StalkTriggered.Always,
+        StalkTriggered.Always, string.Empty, null,
         [
             "TouOptionHunterStalkTriggerEnumAlways", "TouOptionHunterStalkTriggerEnumInteraction"
         ]);

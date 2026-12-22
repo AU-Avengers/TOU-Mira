@@ -22,21 +22,21 @@ public sealed class MediumOptions : AbstractRoleOptionGroup<MediumRole>
         new("TouOptionMediumLivingSeeSpiritTimer", 2.5f, 0.5f, 20f, 0.5f, MiraNumberSuffixes.Seconds);
 
     public ModdedEnumOption<AppearanceVisibility> PlayerVisibility { get; set; } = new("TouOptionMediumAppearanceVisibility",
-        AppearanceVisibility.None,
+        AppearanceVisibility.None, string.Empty, null,
         [
             "TouOptionMediumAppearanceEnumLiving", "TouOptionMediumAppearanceEnumDead",
             "TouOptionMediumAppearanceEnumBoth", "TouOptionMediumAppearanceEnumNone"
         ]);
 
     public ModdedEnumOption<MediumVisibility> ArrowVisibility { get; set; } = new("TouOptionMediumArrowVisibility",
-        MediumVisibility.Both,
+        MediumVisibility.Both, string.Empty, null,
         [
             "TouOptionMediumArrowEnumShowMedium", "TouOptionMediumArrowEnumShowMediated",
             "TouOptionMediumArrowEnumBoth", "TouOptionMediumArrowEnumNone"
         ]);
 
     public ModdedEnumOption<MediateRevealedTargets> WhoIsRevealed { get; set; } = new("TouOptionMediumWhoisRevealed",
-        MediateRevealedTargets.OldestDead,
+        MediateRevealedTargets.OldestDead, string.Empty, null,
         [
             "TouOptionMediumGhostEnumOldestDead", "TouOptionMediumGhostEnumNewestDead",
             "TouOptionMediumGhostEnumRandomDead", "TouOptionMediumGhostEnumAllDead"

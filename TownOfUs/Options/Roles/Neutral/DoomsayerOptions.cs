@@ -20,7 +20,7 @@ public sealed class DoomsayerOptions : AbstractRoleOptionGroup<DoomsayerRole>
     public bool DoomGuessInvest { get; set; } = false;
 
     public ModdedEnumOption<AlignmentGuessMode> NeutralAlignmentGuessing { get; } =
-        new("TouOptionDoomsayerNeutralAlignmentGuessing", AlignmentGuessMode.Off,
+        new("TouOptionDoomsayerNeutralAlignmentGuessing", AlignmentGuessMode.Off, string.Empty, null,
             [
                 "TouOptionDoomsayerAlignmentGuessOff",
                 "TouOptionDoomsayerAlignmentGuessAfter1Round",
@@ -32,7 +32,7 @@ public sealed class DoomsayerOptions : AbstractRoleOptionGroup<DoomsayerRole>
             ]);
 
     public ModdedEnumOption<AlignmentGuessMode> ImpostorAlignmentGuessing { get; } =
-        new("TouOptionDoomsayerImpostorAlignmentGuessing", AlignmentGuessMode.Off,
+        new("TouOptionDoomsayerImpostorAlignmentGuessing", AlignmentGuessMode.Off, string.Empty, null,
             [
                 "TouOptionDoomsayerAlignmentGuessOff",
                 "TouOptionDoomsayerAlignmentGuessAfter1Round",
@@ -54,7 +54,7 @@ public sealed class DoomsayerOptions : AbstractRoleOptionGroup<DoomsayerRole>
     [ModdedToggleOption("TouOptionDoomsayerCantObserve")]
     public bool CantObserve { get; set; } = false;
 
-    [ModdedEnumOption<DoomWinOptions>("TouOptionDoomsayerWin", ["TouOptionDoomsayerWinEnumEndsGame", "TouOptionDoomsayerWinEnumLeaves", "TouOptionDoomsayerWinEnumNothing"])]
+    [ModdedEnumOption<DoomWinOptions>("TouOptionDoomsayerWin", "", null, ["TouOptionDoomsayerWinEnumEndsGame", "TouOptionDoomsayerWinEnumLeaves", "TouOptionDoomsayerWinEnumNothing"])]
     public DoomWinOptions DoomWin { get; set; } = DoomWinOptions.Leaves;
 
     public ModdedToggleOption DoomAnonymizeWin { get; set; } =

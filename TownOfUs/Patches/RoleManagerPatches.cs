@@ -1083,7 +1083,6 @@ public static class TouRoleManagerPatches
         var spectators = GameData.Instance.AllPlayers.ToArray()
             .Where(x => SpectatorRole.TrackedSpectators.Contains(x.GetBestPlayerDenomination())).ToList();
         var specId = (RoleTypes)RoleId.Get<SpectatorRole>();
-        var spectatorRole = RoleManager.Instance.GetRole(specId);
 
         foreach (var player in spectators)
         {
@@ -1092,11 +1091,7 @@ public static class TouRoleManagerPatches
 
         foreach (var player in spectators)
         {
-            player.Object.RpcSetRole(specId);
-            if (player.Object.Data != null)
-            {
-                player.Object.Data.Role = spectatorRole;
-            }
+            player.Object.RpcSetRole(specId, true);
         }
 
         if (OptionGroupSingleton<InitialRoundOptions>.Instance.RoundOneVictims)

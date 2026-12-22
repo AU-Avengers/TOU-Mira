@@ -11,16 +11,10 @@ public sealed class VanillaTweakOptions : AbstractOptionGroup
     public override LoadableAsset<Sprite> Sprite => TouRoleIcons.Scientist;
 
     public ModdedEnumOption<NameSight> HideNamesOutOfSight { get; set; } =
-        new("TouOptionPlayerNameHiding", NameSight.Basic,
-            [
-                "TouOptionPlayerNameHidingEnumBasic",
-                "TouOptionPlayerNameHidingEnumRoomBased",
-                "TouOptionPlayerNameHidingEnumHarsh",
-                "TouOptionPlayerNameHidingEnumAlways"
-            ]);
+        new("TouOptionPlayerNameHiding", NameSight.Basic, "TouOptionPlayerNameHidingEnum");
 
     public ModdedEnumOption<ValidNameTweak> HidePlayerNamesValid { get; set; } =
-        new("TouOptionHidePlayerNamesValid", ValidNameTweak.JustPlayerNames,
+        new("TouOptionHidePlayerNamesValid", ValidNameTweak.JustPlayerNames, string.Empty, null,
         [
             "TouOptionHidePlayerNamesValidEnumJustPlayerNames",
             "TouOptionHidePlayerNamesValidEnumToNonRevealed",
@@ -41,7 +35,7 @@ public sealed class VanillaTweakOptions : AbstractOptionGroup
         new("TouOptionMedscanWalk", true);
 
     public ModdedEnumOption<SkipState> SkipButtonDisable { get; set; } =
-        new("TouOptionSkipButtonDisable", SkipState.No,
+        new("TouOptionSkipButtonDisable", SkipState.No, string.Empty, null,
             [
                 "TouOptionSkipButtonDisableEnumNever",
                 "TouOptionSkipButtonDisableEnumEmergency",
@@ -51,8 +45,8 @@ public sealed class VanillaTweakOptions : AbstractOptionGroup
     public ModdedToggleOption HideVentAnimationNotInVision { get; set; } =
         new("TouOptionHideVentAnimationNotInVision", true);
 
-    public ModdedEnumOption<PetVisiblity> ShowPetsMode { get; set; } =
-        new("TouOptionShowPetsMode", PetVisiblity.AlwaysVisible,
+    public ModdedEnumOption<PetVisibility> ShowPetsMode { get; set; } =
+        new("TouOptionShowPetsMode", PetVisibility.AlwaysVisible, string.Empty, null,
             [
                 "TouOptionShowPetsModeEnumClientSide",
                 "TouOptionShowPetsModeEnumWhenAlive",
@@ -60,7 +54,7 @@ public sealed class VanillaTweakOptions : AbstractOptionGroup
             ]);
 
     public ModdedEnumOption<PetHidden> HidePetsOnBodyRemove { get; set; } =
-        new("TouOptionHidePetsOnBodyRemove", PetHidden.DuringRound,
+        new("TouOptionHidePetsOnBodyRemove", PetHidden.DuringRound, string.Empty, null,
             [
                 "TouOptionHidePetsOnBodyRemoveEnumNever",
                 "TouOptionHidePetsOnBodyRemoveEnumDuringRound",
@@ -69,7 +63,7 @@ public sealed class VanillaTweakOptions : AbstractOptionGroup
         {
             Visible = () =>
                 OptionGroupSingleton<VanillaTweakOptions>.Instance.ShowPetsMode.Value
-                is not PetVisiblity.WhenAlive
+                is not PetVisibility.WhenAlive
         };
 
     public bool CanPauseCooldown => !TickCooldownsInMinigame &&
@@ -77,7 +71,7 @@ public sealed class VanillaTweakOptions : AbstractOptionGroup
                                     Minigame.Instance is not IngameWikiMinigame);
 
     public PetHidden PetVisibilityUponDeath =>
-        (ShowPetsMode.Value is PetVisiblity.WhenAlive)
+        (ShowPetsMode.Value is PetVisibility.WhenAlive)
             ? PetHidden.Never
             : HidePetsOnBodyRemove;
 }
@@ -102,7 +96,7 @@ public enum SkipState
     Always
 }
 
-public enum PetVisiblity
+public enum PetVisibility
 {
     ClientSide,
     WhenAlive,

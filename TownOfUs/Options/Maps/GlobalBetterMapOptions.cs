@@ -22,25 +22,25 @@ public sealed class GlobalBetterMapOptions : AbstractOptionGroup
     ];
 
     public ModdedEnumOption<MapTweakMode> GlobalMapCamoCommsConfig { get; set; } = new("TownOfUsMira.GlobalBetterMap.Option.CamouflageComms",
-        MapTweakMode.GlobalOff, GlobalOpts);
+        MapTweakMode.GlobalOff, string.Empty, null, GlobalOpts);
 
     public ModdedEnumOption<MapTweakMode> GlobalMapSpeedConfig { get; set; } = new("TownOfUsMira.GlobalBetterMap.Option.SpeedMultiplier",
-        MapTweakMode.PerMap, GlobalOpts);
+        MapTweakMode.PerMap, string.Empty, null, GlobalOpts);
 
     public ModdedEnumOption<MapTweakMode> GlobalMapCrewVisionConfig { get; set; } = new("TownOfUsMira.GlobalBetterMap.Option.CrewVisionMultiplier",
-        MapTweakMode.PerMap, GlobalOpts);
+        MapTweakMode.PerMap, string.Empty, null, GlobalOpts);
 
     public ModdedEnumOption<MapTweakMode> GlobalMapImpVisionConfig { get; set; } = new("TownOfUsMira.GlobalBetterMap.Option.ImpVisionMultiplier",
-        MapTweakMode.PerMap, GlobalOpts);
+        MapTweakMode.PerMap, string.Empty, null, GlobalOpts);
 
     public ModdedEnumOption<MapTweakMode> GlobalMapCooldownConfig { get; set; } = new("TownOfUsMira.GlobalBetterMap.Option.CooldownOffset",
-        MapTweakMode.PerMap, GlobalOpts);
+        MapTweakMode.PerMap, string.Empty, null, GlobalOpts);
 
     public ModdedEnumOption<MapTweakMode> GlobalMapShortTaskConfig { get; set; } = new("TownOfUsMira.GlobalBetterMap.Option.OffsetShortTasks",
-        MapTweakMode.PerMap, GlobalOpts);
+        MapTweakMode.PerMap, string.Empty, null, GlobalOpts);
 
     public ModdedEnumOption<MapTweakMode> GlobalMapLongTaskConfig { get; set; } = new("TownOfUsMira.GlobalBetterMap.Option.OffsetLongTasks",
-        MapTweakMode.PerMap, GlobalOpts);
+        MapTweakMode.PerMap, string.Empty, null, GlobalOpts);
 
     public ModdedNumberOption SpeedMultiplier { get; set; } =
         new("TownOfUsMira.BetterMaps.Option.MapsSpeedMultiplier", 1f, 0.25f, 1.5f, 0.05f, MiraNumberSuffixes.Multiplier, "0.00")

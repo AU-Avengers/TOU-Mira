@@ -63,7 +63,7 @@ public sealed class BetterPolusOptions : AbstractOptionGroup
             Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapLongTaskConfig == MapTweakMode.PerMap
         };
 
-    public ModdedEnumOption<MapDoorType> PolusDoorType { get; set; } = new("TownOfUsMira.BetterMaps.Option.PolusDoorType", MapDoorType.Polus,
+    public ModdedEnumOption<MapDoorType> PolusDoorType { get; set; } = new("TownOfUsMira.BetterMaps.Option.PolusDoorType", MapDoorType.Polus, string.Empty, null,
     [
         "TownOfUsMira.BetterMaps.Option.DoorsEnumSkeld", "TownOfUsMira.BetterMaps.Option.DoorsEnumPolus", "TownOfUsMira.BetterMaps.Option.DoorsEnumAirship",
         "TownOfUsMira.BetterMaps.Option.DoorsEnumFungle", "TownOfUsMira.BetterMaps.Option.DoorsEnumSubmerged", "TownOfUsMira.BetterMaps.Option.DoorsEnumNoDoors",
@@ -86,7 +86,7 @@ public sealed class BetterPolusOptions : AbstractOptionGroup
     public bool MoveToiletVent { get; set; } = false;
 
     public ModdedEnumOption<PolusTheme> MapTheme { get; set; } = new("TownOfUsMira.BetterMaps.Option.MapsTheme",
-        PolusTheme.Auto,
+        PolusTheme.Auto, string.Empty, null,
         [
             "TownOfUsMira.BetterMaps.Option.MapsThemeEnumAuto", "TownOfUsMira.BetterMaps.Option.MapsThemeEnumBasic",
             "TownOfUsMira.BetterMaps.Option.MapsThemeEnumHalloween"

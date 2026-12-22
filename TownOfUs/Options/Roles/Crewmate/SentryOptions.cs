@@ -14,7 +14,7 @@ public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiOp
     [ModdedNumberOption("TouOptionSentryPlacementCooldown", 5f, 120f, 2.5f, MiraNumberSuffixes.Seconds, "0.0")]
     public float PlacementCooldown { get; set; } = 30f;
 
-    [ModdedEnumOption<SentryDeployedCamerasVisibility>("TouOptionSentryDeployedCamerasVisibility",
+    [ModdedEnumOption<SentryDeployedCamerasVisibility>("TouOptionSentryDeployedCamerasVisibility", "", null,
         ["TouOptionSentryDeployedVisibilityEnumImmediately", "TouOptionSentryDeployedVisibilityEnumAfterMeeting"])]
     public SentryDeployedCamerasVisibility DeployedCamerasVisibility { get; set; } = SentryDeployedCamerasVisibility.Immediately;
 
@@ -32,7 +32,7 @@ public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiOp
                 OptionGroupSingleton<SentryOptions>.Instance.DeployedCamerasVisibility is SentryDeployedCamerasVisibility.AfterMeeting
         };
 
-    [ModdedEnumOption<SentryPortableCamerasMode>("TouOptionSentryPortableCamerasMode",
+    [ModdedEnumOption<SentryPortableCamerasMode>("TouOptionSentryPortableCamerasMode", "", null,
         ["TouOptionSentryPortableModeEnumAlways", "TouOptionSentryPortableModeEnumAfterTasks", "TouOptionSentryPortableModeEnumCamlessMaps"])]
     public SentryPortableCamerasMode PortableCamerasMode { get; set; } = SentryPortableCamerasMode.OnMapsWithoutCameras;
 
@@ -73,7 +73,7 @@ public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiOp
         new("TouOptionSentryBlindspots", 0f, 0f, 10f, 1f, "Off", "#", MiraNumberSuffixes.None, "0");
 
     public ModdedOptionList<ModdedEnumOption<SystemTypes>> BlindspotsRooms { get; } =
-        new(10, i => new($"TouOptionSentryBlindspot{i + 1}Room", BlindspotDefaults[i], SystemTypeIdParts)
+        new(10, i => new($"TouOptionSentryBlindspot{i + 1}Room", BlindspotDefaults[i], string.Empty, null, SystemTypeIdParts)
         {
             Visible = () => OptionGroupSingleton<SentryOptions>.Instance.BlindspotsCount.Value >= (i + 1)
         }

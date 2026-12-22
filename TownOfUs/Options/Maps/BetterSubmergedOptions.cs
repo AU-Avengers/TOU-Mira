@@ -65,7 +65,7 @@ public sealed class BetterSubmergedOptions : AbstractOptionGroup
             Visible = () => OptionGroupSingleton<GlobalBetterMapOptions>.Instance.GlobalMapLongTaskConfig == MapTweakMode.PerMap
         };
 
-    public ModdedEnumOption<MapDoorType> SubmergedDoorType { get; set; } = new("TownOfUsMira.BetterMaps.Option.SubmergedDoorType", MapDoorType.Submerged,
+    public ModdedEnumOption<MapDoorType> SubmergedDoorType { get; set; } = new("TownOfUsMira.BetterMaps.Option.SubmergedDoorType", MapDoorType.Submerged, string.Empty, null,
     [
         "TownOfUsMira.BetterMaps.Option.DoorsEnumSkeld", "TownOfUsMira.BetterMaps.Option.DoorsEnumPolus", "TownOfUsMira.BetterMaps.Option.DoorsEnumAirship",
         "TownOfUsMira.BetterMaps.Option.DoorsEnumFungle", "TownOfUsMira.BetterMaps.Option.DoorsEnumSubmerged", "TownOfUsMira.BetterMaps.Option.DoorsEnumNoDoors",

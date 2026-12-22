@@ -68,20 +68,6 @@ namespace TownOfUs.Modules.DraftMode
         };
 
 
-        private static Color GetTeamColor(DraftFaction faction)
-        {
-            switch (faction)
-            {
-                case DraftFaction.Crewmate:
-                    return TownOfUsColors.Crewmate;
-                case DraftFaction.Impostor:
-                    return TownOfUsColors.ImpSoft;
-                case DraftFaction.Neutral:
-                    return TownOfUsColors.Neutral;
-            }
-            return Color.white;
-        }
-
         private void BuildBottomTimer()
         {
             if (HudManager.Instance == null) return;
@@ -375,7 +361,7 @@ namespace TownOfUs.Modules.DraftMode
                     rolePrefab, rolesHolder!,
                     card.RoleName, card.TeamName,
                     card.Icon,
-                    i, totalCards, card.Color, card.Faction,
+                    i, totalCards, card.Color, card.TeamColor,
                     cardScale, useGrid, spacing, card.Description);
 
                 btn.OnClick.RemoveAllListeners();
@@ -611,7 +597,7 @@ namespace TownOfUs.Modules.DraftMode
             int cardIndex,
             int totalCards,
             Color color,
-            DraftFaction faction,
+            Color teamColor,
             float cardScale,
             bool useGrid = false,
             float spacing = 0f,
@@ -693,7 +679,7 @@ namespace TownOfUs.Modules.DraftMode
                 color.a);
             roleText.color = color;
             teamText.fontSizeMax = 3.8f;
-            teamText.color = GetTeamColor(faction);
+            teamText.color = teamColor;
 
             foreach (var sr in newRoleObj.GetComponentsInChildren<SpriteRenderer>(true))
             { sr.sortingLayerName = "UI"; sr.sortingOrder = 70; }
@@ -887,7 +873,7 @@ namespace TownOfUs.Modules.DraftMode
             DraftNetworkHelper.SendPickToHost(index, roleId, TargetPickerId);
             _hasPicked = true;
 
-            if (roleId != 0)
+            if (!randomPick)
                 DraftStatusOverlay.NotifyLocalPlayerPicked(roleId);
         }
 
@@ -897,11 +883,9 @@ namespace TownOfUs.Modules.DraftMode
             if (string.IsNullOrEmpty(roleName))
                 roleName = MiraLocaleManager.Get("TouDraftUnknownRoleLabel", "Unknown Role");
 
-            var roleBehaviour = roleId != 0
-                ? MiscUtils.GetRegisteredRole((AmongUs.GameOptions.RoleTypes)roleId)
-                : null;
+            var roleBehaviour = DraftUiManager.ResolveRole(roleId);
 
-            var roleColor = roleBehaviour != null ? roleBehaviour.TeamColor : Color.white;
+            var roleColor = roleBehaviour ? roleBehaviour.TeamColor : Color.white;
             Coroutines.Start(CoShowPickNotification(roleName, roleColor));
         }
 

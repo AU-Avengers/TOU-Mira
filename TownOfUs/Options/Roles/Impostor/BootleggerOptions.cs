@@ -20,7 +20,8 @@ public sealed class BootleggerOptions : AbstractRoleOptionGroup<BootleggerRole>,
         new("TouOptionBarkeeperRoleblockDelayMax", 5f, 1f, 10f, 0.5f, MiraNumberSuffixes.Seconds);
 
     public ModdedEnumOption<PoisonTrigger> PoisonRoleblockTrigger { get; } =
-        new("TouOptionBootleggerPoisonTriggersOn", PoisonTrigger.OnDurationEnd, ["TouOptionBootleggerPoisonTriggerEnumDelayEnd", "TouOptionBootleggerPoisonTriggerEnumMeetingStart", "TouOptionBootleggerPoisonTriggerEnumMeetingEnd"]);
+        new("TouOptionBootleggerPoisonTriggersOn", PoisonTrigger.OnDurationEnd, string.Empty, null,
+            ["TouOptionBootleggerPoisonTriggerEnumDelayEnd", "TouOptionBootleggerPoisonTriggerEnumMeetingStart", "TouOptionBootleggerPoisonTriggerEnumMeetingEnd"]);
 
     public ModdedNumberOption ForcedPoisonDelay { get; } =
         new("TouOptionBootleggerPoisonDelay", 15f, 5f, 30f, 2.5f, MiraNumberSuffixes.Seconds)

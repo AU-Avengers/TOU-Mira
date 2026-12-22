@@ -10,7 +10,7 @@ public sealed class AltruistOptions : AbstractRoleOptionGroup<AltruistRole>
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Altruist", "Altruist");
 
     public ModdedEnumOption<ReviveType> ReviveMode { get; } =
-        new("TouOptionAltruistReviveType", ReviveType.GroupSacrifice,
+        new("TouOptionAltruistReviveType", ReviveType.GroupSacrifice, string.Empty, null,
             ["TouOptionAltruistReviveEnumSacrifice", "TouOptionAltruistReviveEnumGroupSacrifice", "TouOptionAltruistReviveEnumGroupRevive"]);
 
     public ModdedNumberOption ReviveRange { get; } =
@@ -43,11 +43,11 @@ public sealed class AltruistOptions : AbstractRoleOptionGroup<AltruistRole>
         new("TouOptionAltruistHideAtBeginningOfRevive", false);
 
     public ModdedEnumOption<InformedKillers> KillersAlertedAtStart { get; } =
-        new("TouOptionAltruistKillersAlertedAtStart", InformedKillers.Nobody,
+        new("TouOptionAltruistKillersAlertedAtStart", InformedKillers.Nobody, string.Empty, null,
             ["TouOptionAltruistKillerEnumNobody", "TouOptionAltruistKillerEnumNeutrals", "TouOptionAltruistKillerEnumImpostors", "TouOptionAltruistKillerEnumNeutralsAndImpostors"]);
 
     public ModdedEnumOption<InformedKillers> KillersAlertedAtEnd { get; } =
-        new("TouOptionAltruistKillersAlertedAtEnd", InformedKillers.NeutralsAndImpostors,
+        new("TouOptionAltruistKillersAlertedAtEnd", InformedKillers.NeutralsAndImpostors, string.Empty, null,
             ["TouOptionAltruistKillerEnumNobody", "TouOptionAltruistKillerEnumNeutrals", "TouOptionAltruistKillerEnumImpostors", "TouOptionAltruistKillerEnumNeutralsAndImpostors"]);
 }
 
