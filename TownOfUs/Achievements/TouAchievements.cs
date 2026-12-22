@@ -68,6 +68,7 @@ public static class TouAchievements
             toastOnGameEnd, categoryOverride, idOverride, HideProgress: hideProgress, Tags: tags,
             SubIconTooltip: subIconTooltip);
 
+    private static readonly bool HideHiddenAchievements = true;
     // General
     public static readonly AchievementSpec MiraMonday = Define("Mira Monday",
         "Play on Mira HQ on a Monday!", TouAssets.IconMira, tags: [ "Map", "MiraHQ" ]);
@@ -82,30 +83,30 @@ public static class TouAchievements
         "Play on Skeld on a Sunday!", TouAssets.IconSkeld, tags: [ "Map", "Skeld" ]);
 
     public static readonly AchievementSpec Cheater = Define("Cheater",
-        "Use /up to give yourself a role in the lobby.", TouRoleIcons.Impostor, hidden: true,
+        "Use /up to give yourself a role in the lobby.", TouRoleIcons.Impostor, hidden: HideHiddenAchievements,
         tags: [ "Hidden", "Host", "Cheat" ]);
 
     public static readonly AchievementSpec Silence = Define("Silence",
-        "Force end a meeting as host.", TouRoleIcons.Prosecutor, hidden: true,
+        "Force end a meeting as host.", TouRoleIcons.Prosecutor, hidden: HideHiddenAchievements,
         tags: [ "Hidden", "Host", "Meeting" ]);
 
     public static readonly AchievementSpec Oops = Define("Oops",
-        "Abort a game as host.", TouRoleIcons.Mayor, hidden: true, tags: [ "Hidden", "Host", "Abort" ]);
+        "Abort a game as host.", TouRoleIcons.Mayor, hidden: HideHiddenAchievements, tags: [ "Hidden", "Host", "Abort" ]);
 
     public static readonly AchievementSpec IveSeenThePlays = Define("I've seen the plays",
         "End your own life before they can.",
-        TouRoleIcons.Jester, rarity: 1, hidden: true, tags: [ "Hidden", "Jester", "Meme" ]);
+        TouRoleIcons.Jester, rarity: 1, hidden: HideHiddenAchievements, tags: [ "Hidden", "Jester", "Meme" ]);
 
     public static readonly AchievementSpec GoBuyALotteryTicket = Define("Go buy a lottery ticket",
         "Win a 1 in 292,000,000 roll. Seriously, go buy a lottery ticket.", TouAchAssets.LuckyDice,
-        rarity: 3, hidden: true, tags: [ "Hidden", "Luck", "Meme" ]);
+        rarity: 3, hidden: HideHiddenAchievements, tags: [ "Hidden", "Luck", "Meme" ]);
 
     public static readonly AchievementSpec PartyOfTwo = Define("Party Of Two",
         "Serve a drink to the player who served you one in the same round.", TouAchAssets.PartyOfTwo,
         rarity: 1, tags: [ "Barkeeper", "Bootlegger", "Roleblock", "Drink" ]);
 
     public static readonly AchievementSpec Endgame = Define("Endgame",
-        "Witness a 1v1 between a Juggernaut and Pestilence.", TouNeutAssets.JuggKillSprite,
+        "Witness a 1v1 between a Juggernaut and Pestilence.", TouAchAssets.Endgame,
         rarity: 2, tags: [ "Juggernaut", "Pestilence", "Horseman", "1v1" ]);
 
     public static readonly AchievementSpec ButItRefused = Define("But it refused.",
@@ -135,7 +136,7 @@ public static class TouAchievements
         tags: [ "Aurial", "Ability", "Sense" ]);
 
     public static readonly AchievementSpec StrangerDanger = Define("Stranger Danger",
-        "Sense a kill happen within your uncolored radius.", TouAchAssets.ForceBeWithYOu, TouRoleIcons.Aurial,
+        "Sense a kill happen within your uncolored radius.", TouAchAssets.StrangerDanger, TouRoleIcons.Aurial,
         subIconTooltip: "TownOfUsMira.Role.Aurial", toastOnGameEnd: true, tags: [ "Aurial", "Kill", "Sense" ]);
 
     public static readonly AchievementSpec BloodyHands = Define("Bloody Hands",
@@ -155,7 +156,7 @@ public static class TouAchievements
         subIconTooltip: "TownOfUsMira.Role.Lookout", rarity: 1, tags: [ "Lookout", "Watch", "Death" ]);
 
     public static readonly AchievementSpec Purgatory = Define("Purgatory",
-        "Die while Mediating.", TouCrewAssets.MediateSprite, TouRoleIcons.Medium,
+        "Die while Mediating.", TouAchAssets.Purgatory, TouRoleIcons.Medium,
         subIconTooltip: "TownOfUsMira.Role.Medium", tags: [ "Medium", "Death", "Mediate" ]);
 
     public static readonly AchievementSpec CaughtGhostlyHanded = Define("Caught Ghostly-Handed",
@@ -164,7 +165,7 @@ public static class TouAchievements
         tags: [ "Medium", "Mediate", "Death" ]);
 
     public static readonly AchievementSpec SixthSense = Define("Sixth Sense",
-        "Report a body within 15 seconds of sensing its death as Mystic.", TouCrewAssets.InspectSprite,
+        "Report a body within 15 seconds of sensing its death as Mystic.", TouAchAssets.SixthSense,
         TouRoleIcons.Mystic, subIconTooltip: "TownOfUsMira.Role.Mystic", rarity: 1,
         tags: [ "Mystic", "Sense", "Report", "Body", "Death" ]);
 
@@ -174,13 +175,13 @@ public static class TouAchievements
         tags: [ "Mystic", "Sense", "Endgame" ]);
 
     public static readonly AchievementSpec TownOfHatred = Define("Town of Hatred",
-        "Find three unique pairs of enemies in a single game.", TouCrewAssets.SeerSprite,
+        "Find three unique pairs of enemies in a single game.", TouCrewAssets.IntuitSprite,
         TouRoleIcons.Seer, subIconTooltip: "TownOfUsMira.Role.Seer", rarity: 2, progressGoal: 3,
         persistence: AchievementPersistence.ThroughoutRounds, tags: [ "Seer", "Compare", "Multi" ]);
 
     public static readonly AchievementSpec RoleTwins = Define("Role Twins",
         "Compare two non-Crewmates who share a role or alignment and find them to be friends.",
-        TouCrewAssets.SeerSprite,
+        TouCrewAssets.GazeSprite,
         TouRoleIcons.Seer, subIconTooltip: "TownOfUsMira.Role.Seer", rarity: 2, toastOnGameEnd: true,
         tags: [ "Seer", "Compare", "Role" ]);
 
@@ -195,12 +196,12 @@ public static class TouAchievements
 
     public static readonly AchievementSpec DeadTellNoTales = Define("Dead Tell No Tales",
         "Finish your tasks only to reveal dead players.", TouAssets.RevealCleanSprite,
-        TouRoleIcons.Snitch, subIconTooltip: "TownOfUsMira.Role.Snitch", rarity: 2, hidden: true,
+        TouRoleIcons.Snitch, subIconTooltip: "TownOfUsMira.Role.Snitch", rarity: 2, hidden: HideHiddenAchievements,
         tags: [ "Snitch", "Reveal", "Death", "Hidden" ]);
 
     public static readonly AchievementSpec SeeSomethingSayNothing = Define("See Something, Say Nothing",
         "Get blackmailed in the meeting right after revealing the Impostors.", TouAssets.BlackmailLetterSprite,
-        TouRoleIcons.Snitch, subIconTooltip: "TownOfUsMira.Role.Snitch", rarity: 2, hidden: true,
+        TouRoleIcons.Snitch, subIconTooltip: "TownOfUsMira.Role.Snitch", rarity: 2, hidden: HideHiddenAchievements,
         tags: [ "Snitch", "Blackmail", "Meeting", "Hidden" ]);
 
     public static readonly AchievementSpec Hyperfocused = Define("Hyperfocused",
@@ -210,7 +211,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec OffTheGlock = Define("Off-The-Glock",
         "Die while using the Admin Table.", TouAssets.AdminSprite,
-        TouRoleIcons.Spy, subIconTooltip: "TownOfUsMira.Role.Spy", hidden: true,
+        TouRoleIcons.Spy, subIconTooltip: "TownOfUsMira.Role.Spy", hidden: HideHiddenAchievements,
         tags: [ "Spy", "Death", "Admin", "Hidden" ]);
 
     public static readonly AchievementSpec RoleCollector = Define("Role Collector",
@@ -221,7 +222,7 @@ public static class TouAchievements
     // Crewmate Killing
 
     public static readonly AchievementSpec Sharpshooter = Define("Sharpshooter",
-        "Blast a player within 30 seconds of a meeting.", TouCrewAssets.OfficerShootSprite,
+        "Blast a player within 30 seconds of a meeting.", TouCrewAssets.OfficerLoadSprite,
         TouRoleIcons.Deputy, subIconTooltip: "TownOfUsMira.Role.Deputy", rarity: 1,
         tags: [ "Deputy", "Shoot", "Meeting" ]);
 
@@ -236,32 +237,32 @@ public static class TouAchievements
         tags: [ "Hunter", "Stalk", "Death" ]);
 
     public static readonly AchievementSpec Punisher = Define("Punisher",
-        "Kill an evil with Retribution.", TouCrewAssets.HunterKillSprite,
+        "Kill an evil with Retribution.", TouAchAssets.HuntingSeason,
         TouRoleIcons.Hunter, subIconTooltip: "TownOfUsMira.Role.Hunter", rarity: 1, toastOnGameEnd: true,
         tags: [ "Hunter", "Retribution", "Kill", "Evil" ]);
 
     public static readonly AchievementSpec HuntingSeason = Define("Hunting Season",
-        "Kill 3 stalked players in a single game.", TouCrewAssets.HunterKillSprite,
+        "Kill 3 stalked players in a single game.", TouAchAssets.HuntingSeason,
         TouRoleIcons.Hunter, subIconTooltip: "TownOfUsMira.Role.Hunter", rarity: 2, progressGoal: 3,
         persistence: AchievementPersistence.ThroughoutRounds, tags: [ "Hunter", "Stalk", "Kill", "Multi" ]);
 
     public static readonly AchievementSpec Injustice = Define("Injustice",
-        "Shoot a non-killing Crewmate as an Egotist Officer or Sheriff.", TouCrewAssets.SheriffShootSprite,
+        "Shoot a non-killing Crewmate as an Egotist Officer or Sheriff.", TouAssets.KillSprite,
         TouModifierIcons.Egotist, subIconTooltip: "TownOfUsMira.Modifier.Egotist", rarity: 1,
         toastOnGameEnd: true, tags: [ "Egotist", "Sheriff", "Officer", "Shoot", "Modifier" ]);
 
     public static readonly AchievementSpec TimeCop = Define("Time Cop",
-        "Shoot your killer after being brought back by the Time Lord.", TouCrewAssets.OfficerShootSprite,
+        "Shoot your killer after being brought back by the Time Lord.", TouAchAssets.TimeCop,
         TouRoleIcons.Officer, subIconTooltip: "TownOfUsMira.Role.Officer", rarity: 2,
         tags: [ "Officer", "Shoot", "TimeLord", "Revive" ]);
 
     public static readonly AchievementSpec Avenger = Define("Avenger",
-        "Shoot the killer of a player who died near you.", TouCrewAssets.SheriffShootSprite,
+        "Shoot the killer of a player who died near you.", TouAchAssets.JusticeServed,
         TouRoleIcons.Sheriff, subIconTooltip: "TownOfUsMira.Role.Sheriff", rarity: 1, toastOnGameEnd: true,
         tags: [ "Sheriff", "Shoot", "Kill", "Nearby" ]);
 
     public static readonly AchievementSpec JusticeServed = Define("Justice Served",
-        "Shoot the killer of a body you reported.", TouCrewAssets.SheriffShootSprite, TouRoleIcons.Sheriff,
+        "Shoot the killer of a body you reported.", TouAchAssets.JusticeServed, TouRoleIcons.Sheriff,
         subIconTooltip: "TownOfUsMira.Role.Sheriff", rarity: 1, toastOnGameEnd: true,
         tags: [ "Sheriff", "Shoot", "Kill", "Body" ]);
 
@@ -299,7 +300,7 @@ public static class TouAchievements
     public static readonly AchievementSpec ToKillAGod = Define("To Kill a God",
         "Attempt to execute a Horseman or invulnerable player.", TouAssets.ExecuteCleanSprite, TouRoleIcons.Jailor,
         subIconTooltip: "TownOfUsMira.Role.Jailor",
-        rarity: 2, hidden: true, toastOnGameEnd: true, tags: [ "Jailor", "Execute", "Hidden", "Horseman" ]);
+        rarity: 2, hidden: HideHiddenAchievements, toastOnGameEnd: true, tags: [ "Jailor", "Execute", "Hidden", "Horseman" ]);
 
     public static readonly AchievementSpec NoChances = Define("No Chances",
         "Execute an Evil without talking to them.", TouCrewAssets.JailSprite, TouRoleIcons.Jailor,
@@ -308,7 +309,7 @@ public static class TouAchievements
     public static readonly AchievementSpec CrewmatesUnite = Define("Crewmates Unite",
         "Only campaign Crewmates, and then reveal.", TouCrewAssets.CampaignButtonSprite, TouRoleIcons.Politician,
         subIconTooltip: "TownOfUsMira.Role.Politician",
-        rarity: 2, hidden: true, toastOnGameEnd: true,
+        rarity: 2, hidden: HideHiddenAchievements, toastOnGameEnd: true,
         tags: [ "Politician", "Campaign", "Reveal", "Hidden", "Voting" ]);
 
     public static readonly AchievementSpec RiggedVotes = Define("Rigged Votes",
@@ -317,7 +318,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec DeathByDemocracy = Define("Death by Democracy",
         "Reveal in a 1v1.", TouAchAssets.DeathByDemocracy, TouRoleIcons.Mayor,
-        subIconTooltip: "TownOfUsMira.Role.Mayor", rarity: 3, hidden: true,
+        subIconTooltip: "TownOfUsMira.Role.Mayor", rarity: 3, hidden: HideHiddenAchievements,
         tags: [ "Mayor", "Reveal", "Hidden", "1v1" ]);
 
     public static readonly AchievementSpec KnightInShiningArmor = Define("Knight in Shining Armor",
@@ -326,23 +327,23 @@ public static class TouAchievements
         tags: [ "Monarch", "Knight", "Kill", "Protect" ]);
 
     public static readonly AchievementSpec FallenKnights = Define("Fallen Knights",
-        "Win and survive after all of your Knights have died.", TouCrewAssets.KnightSprite,
+        "Win and survive after all of your Knights have died.", TouAchAssets.FallenKnights,
         TouRoleIcons.Monarch, subIconTooltip: "TownOfUsMira.Role.Monarch", rarity: 2,
         tags: [ "Monarch", "Knight", "Win", "Survive" ]);
 
     public static readonly AchievementSpec BostonTeaParty = Define("Boston Tea Party",
-        "Get voted out by your own Knight.", TouCrewAssets.KnightSprite,
-        TouRoleIcons.Monarch, subIconTooltip: "TownOfUsMira.Role.Monarch", rarity: 1, hidden: true,
+        "Get voted out by your own Knight.", TouAchAssets.FallenKnights,
+        TouRoleIcons.Monarch, subIconTooltip: "TownOfUsMira.Role.Monarch", rarity: 1, hidden: HideHiddenAchievements,
         tags: [ "Monarch", "Knight", "Eject", "Hidden" ]);
 
     public static readonly AchievementSpec CircusPerformer = Define("Circus Performer",
         "Knight a Jester who goes on to win.", TouNeutAssets.JesterHauntSprite,
-        TouRoleIcons.Monarch, subIconTooltip: "TownOfUsMira.Role.Monarch", rarity: 2, hidden: true,
+        TouRoleIcons.Monarch, subIconTooltip: "TownOfUsMira.Role.Monarch", rarity: 2, hidden: HideHiddenAchievements,
         tags: [ "Monarch", "Knight", "Jester", "Hidden" ]);
 
     public static readonly AchievementSpec YourMajesty = Define("Your Majesty",
         "Get knighted by another Monarch.", TouCrewAssets.KnightSprite,
-        TouRoleIcons.Monarch, subIconTooltip: "TownOfUsMira.Role.Monarch", rarity: 2, hidden: true,
+        TouRoleIcons.Monarch, subIconTooltip: "TownOfUsMira.Role.Monarch", rarity: 2, hidden: HideHiddenAchievements,
         tags: [ "Monarch", "Knight", "Hidden" ]);
 
     public static readonly AchievementSpec OpenAndShut = Define("Open and Shut",
@@ -371,7 +372,7 @@ public static class TouAchievements
         tags: [ "Swapper", "Swap", "Voting", "Eject" ]);
 
     public static readonly AchievementSpec Undo = Define("Undo",
-        "Bring back 2 or more players with a single Rewind.", TouCrewAssets.RewindSprite, TouRoleIcons.TimeLord,
+        "Bring back 2 or more players with a single Rewind.", TouCrewAssets.RewindingSprite, TouRoleIcons.TimeLord,
         subIconTooltip: "TownOfUsMira.Role.TimeLord", rarity: 1, toastOnGameEnd: true,
         tags: [ "TimeLord", "Rewind", "Multi", "Time" ]);
 
@@ -391,7 +392,7 @@ public static class TouAchievements
         toastOnGameEnd: true, tags: [ "Cleric", "Cleanse", "Hex", "Protect" ]);
 
     public static readonly AchievementSpec HowDidWeGetHere = Define("How did we get here?",
-        "Cleanse a player with 3 or more status effects.", TouCrewAssets.CleanseSprite,
+        "Cleanse a player with 3 or more status effects.", TouAchAssets.HowDidWeGetHere,
         TouRoleIcons.Cleric, subIconTooltip: "TownOfUsMira.Role.Cleric", rarity: 2,
         tags: [ "Cleric", "Cleanse", "Multi" ]);
 
@@ -418,7 +419,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec NoConfessions = Define("No Confessions",
         "Get no results from a confession because too few players remain.", TouCrewAssets.ConfessSprite,
-        TouRoleIcons.Oracle, subIconTooltip: "TownOfUsMira.Role.Oracle", rarity: 1, hidden: true,
+        TouRoleIcons.Oracle, subIconTooltip: "TownOfUsMira.Role.Oracle", rarity: 1, hidden: HideHiddenAchievements,
         tags: [ "Oracle", "Confess", "Hidden" ]);
 
     public static readonly AchievementSpec NullifiedProtection = Define("Nullified Protection",
@@ -546,8 +547,8 @@ public static class TouAchievements
         progressGoal: 5, persistence: AchievementPersistence.ThroughoutRounds,
         tags: [ "Miner", "Vent", "Multi" ]);
 
-    public static readonly AchievementSpec Detonation = Define("Detonation",
-        "Complete a Hex Bomb.", TouImpAssets.HexBombSprite, TouRoleIcons.Spellslinger,
+    public static readonly AchievementSpec Detonation = Define("Primed Detonation",
+        "Trigger a Hex Bomb with at least 3 non impostors alive.", TouImpAssets.HexBombSprite, TouRoleIcons.Spellslinger,
         subIconTooltip: "TownOfUsMira.Role.Spellslinger", rarity: 2, tags: [ "Spellslinger", "Hex", "Bomb" ]);
 
     public static readonly AchievementSpec AreYouStupid = Define("Are you stupid?",
@@ -557,7 +558,7 @@ public static class TouAchievements
     public static readonly AchievementSpec FailedAmbush = Define("Failed Ambush",
         "Get killed while mid-ambush.", TouAchAssets.FailedAmbush, TouRoleIcons.Ambusher,
         subIconTooltip: "TownOfUsMira.Role.Ambusher",
-        rarity: 2, hidden: true, tags: [ "Ambusher", "Death", "Ambush", "Hidden" ]);
+        rarity: 2, hidden: HideHiddenAchievements, tags: [ "Ambusher", "Death", "Ambush", "Hidden" ]);
 
     public static readonly AchievementSpec Undercover = Define("Undercover",
         "Win as a living Crewpostor without becoming the Traitor.", TouModifierIcons.Crewpostor,
@@ -571,7 +572,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec OhHenry = Define("Oh, Henry!",
         "Recall into a room where a player is already standing.", TouImpAssets.RecallSprite,
-        TouRoleIcons.Escapist, subIconTooltip: "TownOfUsMira.Role.Escapist", rarity: 1, hidden: true,
+        TouRoleIcons.Escapist, subIconTooltip: "TownOfUsMira.Role.Escapist", rarity: 1, hidden: HideHiddenAchievements,
         tags: [ "Escapist", "Recall", "Hidden" ]);
 
     public static readonly AchievementSpec Framer = Define("Framer",
@@ -640,8 +641,8 @@ public static class TouAchievements
         tags: [ "Spellslinger", "Hex", "Bomb", "Win" ]);
 
     public static readonly AchievementSpec CulturalDischarge = Define("Cultural Discharge",
-        "Die while your Hex Bomb is active.", TouImpAssets.HexBombSprite,
-        TouRoleIcons.Spellslinger, subIconTooltip: "TownOfUsMira.Role.Spellslinger", rarity: 1, hidden: true,
+        "Die while your Hex Bomb is active.", TouAchAssets.CulturalDischarge,
+        TouRoleIcons.Spellslinger, subIconTooltip: "TownOfUsMira.Role.Spellslinger", rarity: 1, hidden: HideHiddenAchievements,
         tags: [ "Spellslinger", "Hex", "Bomb", "Death", "Hidden" ]);
 
     public static readonly AchievementSpec DeadlyDelusion = Define("Deadly Delusion",
@@ -651,7 +652,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec UselessJail = Define("Useless Jail",
         "Blackmail a player who is also Jailed.", TouImpAssets.BlackmailSprite,
-        TouRoleIcons.Blackmailer, subIconTooltip: "TownOfUsMira.Role.Blackmailer", rarity: 1, hidden: true,
+        TouRoleIcons.Blackmailer, subIconTooltip: "TownOfUsMira.Role.Blackmailer", rarity: 1, hidden: HideHiddenAchievements,
         tags: [ "Blackmailer", "Blackmail", "Jail", "Hidden" ]);
 
     public static readonly AchievementSpec Poisoner = Define("Poisoner",
@@ -686,7 +687,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec Fratricide = Define("Fratricide",
         "Control one of your fellow Impostors.", TouImpAssets.ControlSprite,
-        TouRoleIcons.Puppeteer, subIconTooltip: "TownOfUsMira.Role.Puppeteer", rarity: 1, hidden: true,
+        TouRoleIcons.Puppeteer, subIconTooltip: "TownOfUsMira.Role.Puppeteer", rarity: 1, hidden: HideHiddenAchievements,
         tags: [ "Puppeteer", "Control", "Impostor", "Hidden" ]);
 
     public static readonly AchievementSpec[] Imp =
@@ -732,7 +733,7 @@ public static class TouAchievements
         subIconTooltip: "TownOfUsMira.Role.Arsonist", rarity: 2, tags: [ "Arsonist", "Kill", "Multi", "Ignite" ]);
 
     public static readonly AchievementSpec Ballistic = Define("Ballistic",
-        "Get a zero-second cooldown.", TouNeutAssets.JuggKillSprite4, TouRoleIcons.Juggernaut,
+        "Get a zero-second cooldown.", TouAchAssets.Ballistic, TouRoleIcons.Juggernaut,
         subIconTooltip: "TownOfUsMira.Role.Juggernaut", rarity: 2, tags: [ "Juggernaut", "Cooldown", "Kill" ]);
 
     public static readonly AchievementSpec SpanishInquisition = Define("Spanish Inquisition",
@@ -745,7 +746,7 @@ public static class TouAchievements
         rarity: 2, progressGoal: 15, tags: [ "Medusa", "Gaze", "Death", "Hidden" ]);
 
     public static readonly AchievementSpec PatientZero = Define("Patient Zero",
-        "Infect 10 players across sessions as Plaguebearer.", TouNeutAssets.InfectSprite, TouRoleIcons.Plaguebearer,
+        "Infect 10 players across sessions as Plaguebearer.", TouAchAssets.PatientZero, TouRoleIcons.Plaguebearer,
         subIconTooltip: "TownOfUsMira.Role.Plaguebearer",
         rarity: 2, progressGoal: 10, tags: [ "Plaguebearer", "Infect", "Multi" ]);
 
@@ -771,6 +772,10 @@ public static class TouAchievements
     public static readonly AchievementSpec Anomaly = Define("Anomaly",
         "Get hacked as the Glitch.", TouNeutAssets.HackSprite, TouRoleIcons.Glitch,
         subIconTooltip: "TownOfUsMira.Role.Glitch", rarity: 1, tags: [ "Glitch", "Hack" ]);
+
+    public static readonly AchievementSpec WhiteHat = Define("WhiteHat",
+        "Eliminate a Crewpostor / Traitor.", TouAchAssets.WhiteHat, TouRoleIcons.Glitch,
+        subIconTooltip: "TownOfUsMira.Role.Glitch", toastOnGameEnd: true, rarity: 1, tags: [ "Glitch", "Kill", "Impostor" ]);
 
     public static readonly AchievementSpec FullCourseMeal = Define("Full Course Meal",
         "Feed a Mini body and a Giant body in the same game.", TouAchAssets.FullCourseMeal, TouRoleIcons.Chef,
@@ -798,7 +803,7 @@ public static class TouAchievements
 
     public static readonly AchievementSpec SurvivalOfTheFittest = Define("Survival of the Fittest",
         "Be the sole winner as Survivor.", TouNeutAssets.VestSprite,
-        TouRoleIcons.Survivor, subIconTooltip: "TownOfUsMira.Role.Survivor", rarity: 3, hidden: true,
+        TouRoleIcons.Survivor, subIconTooltip: "TownOfUsMira.Role.Survivor", rarity: 3, hidden: HideHiddenAchievements,
         tags: [ "Survivor", "Win", "Solo", "Hidden" ]);
 
     public static readonly AchievementSpec ThirdWheel = Define("Third-Wheel",
@@ -813,12 +818,12 @@ public static class TouAchievements
 
     public static readonly AchievementSpec Fireproof = Define("Fireproof",
         "Try to ignite a protected player.", TouNeutAssets.IgniteButtonSprite,
-        TouRoleIcons.Arsonist, subIconTooltip: "TownOfUsMira.Role.Arsonist", hidden: true,
+        TouRoleIcons.Arsonist, subIconTooltip: "TownOfUsMira.Role.Arsonist", hidden: HideHiddenAchievements,
         tags: [ "Arsonist", "Ignite", "Protect", "Hidden" ]);
 
     public static readonly AchievementSpec BadStaringContest = Define("Bad Staring Contest",
         "Get killed through Stone Gaze.", TouNeutAssets.StoneGazeSprite,
-        TouRoleIcons.Medusa, subIconTooltip: "TownOfUsMira.Role.Medusa", rarity: 1, hidden: true,
+        TouRoleIcons.Medusa, subIconTooltip: "TownOfUsMira.Role.Medusa", rarity: 1, hidden: HideHiddenAchievements,
         tags: [ "Medusa", "Gaze", "Death", "Hidden" ]);
 
     public static readonly AchievementSpec ChangeOfHeart = Define("Change of Heart",
@@ -838,17 +843,17 @@ public static class TouAchievements
 
     public static readonly AchievementSpec Lazybones = Define("Lazybones",
         "Win as Inquisitor without using any abilities.", TouNeutAssets.InquireSprite,
-        TouRoleIcons.Inquisitor, subIconTooltip: "TownOfUsMira.Role.Inquisitor", rarity: 2, hidden: true,
+        TouRoleIcons.Inquisitor, subIconTooltip: "TownOfUsMira.Role.Inquisitor", rarity: 2, hidden: HideHiddenAchievements,
         tags: [ "Inquisitor", "Win", "Hidden" ]);
 
     public static readonly AchievementSpec AllBarkNoBite = Define("All Bark No Bite",
         "End a Rampage without killing anyone.", TouAchAssets.AllBarkNoBite,
         TouRoleIcons.Werewolf, subIconTooltip: "TownOfUsMira.Role.Werewolf",
-        hidden: true, tags: [ "Werewolf", "Rampage" ]);
+        hidden: HideHiddenAchievements, tags: [ "Werewolf", "Rampage" ]);
 
     public static readonly AchievementSpec BlindFaith = Define("Blind Faith",
         "Observe a player, then guess them as a role that wasn't even listed.", TouNeutAssets.Observe,
-        TouRoleIcons.Doomsayer, subIconTooltip: "TownOfUsMira.Role.Doomsayer", rarity: 1, hidden: true,
+        TouRoleIcons.Doomsayer, subIconTooltip: "TownOfUsMira.Role.Doomsayer", rarity: 1, hidden: HideHiddenAchievements,
         tags: [ "Doomsayer", "Observe", "Guess", "Hidden" ]);
 
     public static readonly AchievementSpec DeathWish = Define("Death Wish",
@@ -869,14 +874,14 @@ public static class TouAchievements
 
     public static readonly AchievementSpec TheFinalCountdown = Define("The Final Countdown",
         "Win as Death within 3 rounds", TouAchAssets.TheFinalCountdown, TouRoleIcons.Death,
-        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 3, hidden: true,
+        subIconTooltip: "TownOfUsMira.Role.SoulCollector", rarity: 3, hidden: HideHiddenAchievements,
         tags: [ "Soul Collector", "Death", "Multi", "Meeting", "Horseman" ]);
 
     public static readonly AchievementSpec[] Neut =
     [
         AmnesiaSquared, FairlyBadParent, Hangman, TrickyClown, FinalAct, DontPokeTheBear, HeatOfTheBattle,
         Ballistic, SpanishInquisition, SnakeEyes, PatientZero, Nosferatu, CommonCold, Nostradamus, Hitman,
-        Anomaly, FullCourseMeal, FullMoon, DivineProtector, DoABarrelroll, WinWinSituation,
+        Anomaly, WhiteHat, FullCourseMeal, FullMoon, DivineProtector, DoABarrelroll, WinWinSituation,
         SurvivalOfTheFittest, ThirdWheel, RoleEater, Fireproof, BadStaringContest, ChangeOfHeart,
         BloodMoon, HappyCustomers, Lazybones, AllBarkNoBite, BlindFaith, EarlyHarvest, Gravedigger, TheFinalCountdown, DeathWish
     ];

@@ -1,4 +1,4 @@
-﻿using AmongUs.GameOptions;
+﻿/*using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
@@ -61,4 +61,4 @@ public sealed class FrenzyVampireRole(IntPtr cppPtr) : FrenzyRole(cppPtr), ITown
         Icon = TouRoleIcons.Vampire,
         IntroSound = TouAudio.VampIntroSound
     };
-}
+}*/
