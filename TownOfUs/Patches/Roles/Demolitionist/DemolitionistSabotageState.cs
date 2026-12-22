@@ -130,9 +130,6 @@ public static class DemolitionistSabotageState
         DemolitionistPlantButton.SyncAfterSabotageEnded(startCooldown: true);
     }
 
-    [RegisterEvent]
-    public static void OnMeetingStart(StartMeetingEvent _) => StopForMeeting();
-
     public static bool IsUtilityDisabled(int consoleKey, DemolitionistUtilityKind kind)
     {
         foreach (var entry in DisabledUtilities)
