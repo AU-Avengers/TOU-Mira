@@ -1,4 +1,4 @@
-﻿using AmongUs.GameOptions;
+﻿/*using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Events;
 using MiraAPI.GameOptions;
@@ -110,4 +110,4 @@ public sealed class FrenzyBomberRole(IntPtr cppPtr)
             Coroutines.Start(Bomb.BombShowTeammate(player, position));
         }
     }
-}
+}*/

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+﻿/*using System.Collections;
 using System.Text;
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
@@ -253,4 +253,4 @@ public sealed class FrenzyScavengerRole(IntPtr cppPtr)
             Clear();
         }
     }
-}
+}*/
