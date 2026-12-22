@@ -3660,6 +3660,8 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.HeatOfTheBattle.Description">Ignite 5 or more players at once.</string>
   <string name="TownOfUsMira.Achievement.Anomaly.Name">Anomaly</string>
   <string name="TownOfUsMira.Achievement.Anomaly.Description">Get hacked as the Glitch.</string>
+  <string name="TownOfUsMira.Achievement.WhiteHat.Name">White Hat</string>
+  <string name="TownOfUsMira.Achievement.WhiteHat.Description">Eliminate a Crewpostor / Traitor.</string>
   <string name="TownOfUsMira.Achievement.Ballistic.Name">Ballistic</string>
   <string name="TownOfUsMira.Achievement.Ballistic.Description">Get a zero-second cooldown.</string>
   <string name="TownOfUsMira.Achievement.CommonCold.Name">Common Cold</string>
