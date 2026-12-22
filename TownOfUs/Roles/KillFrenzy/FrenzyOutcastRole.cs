@@ -1,4 +1,4 @@
-﻿using AmongUs.GameOptions;
+﻿/*using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
@@ -63,4 +63,4 @@ public sealed class FrenzyOutcastRole(IntPtr cppPtr) : FrenzyRole(cppPtr), ITown
     };
 
     public bool HasImpostorVision => true;
-}
+}*/

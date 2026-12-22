@@ -21,16 +21,16 @@ namespace TownOfUs.Modules.DraftMode
                 string team;
                 Sprite icon;
                 Color color;
-                DraftFaction faction;
+                Color teamColor;
                 string description;
 
                 if (role)
                 {
                     displayName = role.GetRoleName();
-                    team = MiscUtils.GetParsedRoleAlignment(role!);
+                    team = MiscUtils.GetParsedRoleAlignment(role);
                     icon = role.GetRoleIcon();
                     color = role.TeamColor;
-                    faction = GetDraftFaction(role);
+                    teamColor = MiscUtils.GetRoleFactionColor(role, true);
                     description = GetRoleDescription(role);
                 }
                 else
@@ -39,11 +39,11 @@ namespace TownOfUs.Modules.DraftMode
                     team = MiraLocaleManager.Get("TouDraftUnknownTeamLabel", "Unknown");
                     icon = TouRoleIcons.RandomAny;
                     color = Color.white;
-                    faction = DraftFaction.Other;
+                    teamColor = Color.white;
                     description = string.Empty;
                 }
 
-                cards.Add(new DraftRoleCard(displayName, team, icon, color, i, faction, description));
+                cards.Add(new DraftRoleCard(displayName, team, icon, color, teamColor, i, description));
             }
 
             var roleOpts = OptionGroupSingleton<RoleOptions>.Instance;
@@ -52,8 +52,8 @@ namespace TownOfUs.Modules.DraftMode
                     MiraLocaleManager.Get("Random"), MiraLocaleManager.Get("Random"),
                     TouRoleIcons.RandomAny,
                     Color.white,
+                    Color.white,
                     roleIds.Count,
-                    DraftFaction.Other,
                     MiraLocaleManager.Get("TouDraftRandomDescription", "Locks in a completely random role for you.")));
             return cards;
         }
@@ -61,6 +61,11 @@ namespace TownOfUs.Modules.DraftMode
         public static string GetRoleDescription(RoleBehaviour role)
         {
             if (!role) return string.Empty;
+            if (DraftRolePool.IsVanillaRole((ushort)role.Role))
+            {
+                return $"Just a regular {role.GetRoleName()}";
+            }
+
             try
             {
                 string s = role.BlurbLong;
@@ -72,55 +77,18 @@ namespace TownOfUs.Modules.DraftMode
 
         public static RoleBehaviour ResolveRole(ushort roleId)
         {
-            if (roleId == (ushort)RoleTypes.Crewmate || roleId == (ushort)RoleTypes.Impostor)
-                return null!;
+            if (roleId == DraftRolePool.HiddenRoleId) return null!;
 
             try
             {
-                return MiscUtils.GetRegisteredRole((RoleTypes)roleId)!;
+                var roleType = (RoleTypes)roleId;
+                return MiscUtils.GetRegisteredRole(roleType) ??
+                    (DraftRolePool.IsVanillaRole(roleId) ? RoleManager.Instance.GetRole(roleType) : null)!;
             }
             catch
             {
                 return null!;
             }
-        }
-
-        public static DraftFaction GetDraftFaction(RoleBehaviour role)
-        {
-            if (role)
-            {
-                if (role.IsCrewmate())
-                {
-                    return DraftFaction.Crewmate;
-                }
-                if (role.IsNeutral())
-                {
-                    return DraftFaction.Neutral;
-                }
-                if (role.IsImpostor())
-                {
-                    return DraftFaction.Impostor;
-                }
-            }
-            return DraftFaction.Other;
-        }
-
-        public static string GetTeamLabel(RoleBehaviour role)
-        {
-            var faction = MiraLocaleManager.Get("MiraApi.RoleTeam.Crewmate");
-            if (role)
-            {
-                if (role!.IsNeutral())
-                {
-                    faction = MiraLocaleManager.Get("MiraApi.RoleTeam.Neutral");
-                }
-                else if (role!.IsImpostor())
-                {
-                    faction = MiraLocaleManager.Get("MiraApi.RoleTeam.Impostor");
-                }
-            }
-
-            return faction;
         }
 
     }
