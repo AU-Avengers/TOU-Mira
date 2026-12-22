@@ -21,11 +21,9 @@ public sealed class DraftPlan
 
     public int SeatCount => _seats.Count;
 
-    public ushort FallbackRoleForSlot(int slot)
+    public ushort FallbackRoleForSlot(IReadOnlyList<DraftCopy> picks)
     {
-        return slot > 0 && slot <= _seats.Count &&
-               _seats[slot - 1].Length > 0 &&
-               _seats[slot - 1].All(alignment => IsFaction(alignment, RoleAlignment.Impostor))
+        return RemainingSpreadNeed(picks, RoleAlignment.Impostor) > 0
             ? (ushort)RoleTypes.Impostor
             : (ushort)RoleTypes.Crewmate;
     }

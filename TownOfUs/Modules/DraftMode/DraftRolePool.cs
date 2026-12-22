@@ -1,6 +1,8 @@
 using AmongUs.GameOptions;
+using MiraAPI.GameOptions;
 using MiraAPI.Utilities;
 using TownOfUs.Interfaces;
+using TownOfUs.Options;
 using TownOfUs.Roles;
 
 namespace TownOfUs.Modules.DraftMode;
@@ -55,9 +57,17 @@ public static class DraftRolePool
                 pool.Add(new DraftCopy(roleType, alignment, chance, weight));
             }
         }
-
-        pool.Add(new DraftCopy((ushort)RoleTypes.Crewmate, RoleAlignment.Crewmate, 1, 1));
-        pool.Add(new DraftCopy((ushort)RoleTypes.Impostor, RoleAlignment.Impostor, 1, 1));
+        if (pool.Count > 0)
+        {
+            pool.Add(new DraftCopy((ushort)RoleTypes.Crewmate, RoleAlignment.Crewmate, 1, 1));
+            pool.Add(new DraftCopy((ushort)RoleTypes.Impostor, RoleAlignment.Impostor, 1, 1));
+            var impCount = pool.Count(x => x.Alignment == RoleAlignment.Impostor);
+            var impOpts = OptionGroupSingleton<RoleDraftImpOptions>.Instance;
+            for (var i = impCount; i < (int)impOpts.MaxImpostors; i++)
+            {
+                pool.Add(new DraftCopy((ushort)RoleTypes.Impostor, RoleAlignment.Impostor, 1, 1));
+            }
+        }
 
         return pool;
     }

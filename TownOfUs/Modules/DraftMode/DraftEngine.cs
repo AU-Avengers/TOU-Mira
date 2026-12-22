@@ -35,6 +35,7 @@ public static class DraftEngine
     private static bool _running;
     private static int _session;
     private static int _turn;
+    private static int _impostorsPickedThisBatch;
     private static int _doubleDraftCrewSlotsRemaining;
 
     private static RoleOptions Opts => OptionGroupSingleton<RoleOptions>.Instance;
@@ -173,6 +174,7 @@ public static class DraftEngine
             if (pending.Count == 0) break;
 
             _turn++;
+            _impostorsPickedThisBatch = 0;
             var batch = pending.Take(concurrency).ToList();
             ScheduleSpreadOffers(pending);
             foreach (var slot in batch)
@@ -477,7 +479,10 @@ public static class DraftEngine
         var seen = Seen.TryGetValue(slot, out var known) ? known : Seen[slot] = [];
         var count = Math.Max(1, Opts.OfferedRolesCount);
 
-        var preferred = Offerable(slot);
+        var impostorsLeft = _plan.RemainingSpreadNeed(Picked.Values.ToList(), RoleAlignment.Impostor) - _impostorsPickedThisBatch;
+        var preferred = Offerable(slot)
+            .Where(x => impostorsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor))
+            .ToList();
         var chosen = Choose(preferred.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
         if (chosen.Count < count)
         {
@@ -485,20 +490,70 @@ public static class DraftEngine
             var impostorFallback = RandomImpostorBucket(slot, true);
             var spreadOffer = SpreadOffers.GetValueOrDefault(slot);
             var impostorFirst = spreadOffer?.Faction == RoleAlignment.Impostor;
-            var firstFallback = impostorFirst ? impostorFallback : crewFallback;
-            var secondFallback = impostorFirst ? crewFallback : impostorFallback;
-            TopUp(chosen, firstFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
-            TopUp(chosen, secondFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+
+            if (!impostorFirst)
+            {
+                TopUp(chosen, crewFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+                if (chosen.Count == 0)
+                {
+                    TopUp(chosen, impostorFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+                }
+            }
+            else if (chosen.Count == 0)
+            {
+                TopUp(chosen, impostorFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+                if (chosen.Count == 0)
+                {
+                    TopUp(chosen, crewFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+                }
+            }
+
             TopUp(chosen, preferred, count);
-            TopUp(chosen, firstFallback, count);
-            TopUp(chosen, secondFallback, count);
+
+            if (chosen.Count == 0)
+            {
+                var first = impostorFirst ? impostorFallback : crewFallback;
+                var second = impostorFirst ? crewFallback : impostorFallback;
+                TopUp(chosen, first, count);
+                TopUp(chosen, second, count);
+            }
+
             var crewUnreserved = RandomCrewBucket(slot, false);
             var impostorUnreserved = RandomImpostorBucket(slot, false);
-            var firstUnreserved = impostorFirst ? impostorUnreserved : crewUnreserved;
-            var secondUnreserved = impostorFirst ? crewUnreserved : impostorUnreserved;
-            TopUp(chosen, firstUnreserved, count);
-            TopUp(chosen, secondUnreserved, count);
+            if (!impostorFirst)
+            {
+                TopUp(chosen, crewUnreserved, count);
+                if (chosen.Count == 0)
+                {
+                    TopUp(chosen, impostorUnreserved, count);
+                }
+            }
+            else if (chosen.Count == 0)
+            {
+                TopUp(chosen, impostorUnreserved, count);
+                if (chosen.Count == 0)
+                {
+                    TopUp(chosen, crewUnreserved, count);
+                }
+            }
         }
+
+        var impOverage = chosen.Count(x => DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor)) - impostorsLeft;
+        if (impOverage > 0)
+        {
+            var crewFallback = RandomCrewBucket(slot, true)
+                .Where(x => !chosen.Any(c => c.RoleId == x.RoleId) && !seen.Contains(x.RoleId))
+                .ToList();
+            foreach (var toReplace in chosen
+                         .Where(x => DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor))
+                         .Take(impOverage).ToList())
+            {
+                chosen.Remove(toReplace);
+                TopUp(chosen, crewFallback, 1);
+            }
+        }
+
+        _impostorsPickedThisBatch += chosen.Count(x => DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor));
 
         if (chosen.Count < count)
         {
@@ -538,7 +593,10 @@ public static class DraftEngine
         foreach (var slot in Offers.Keys.ToList())
         {
             var legal = Legal(slot, false).Select(x => x.RoleId).ToHashSet();
-            if (IsOpen(slot) && Offers[slot].Any(id => !legal.Contains(id)))
+            if (IsOpen(slot) && Offers[slot].Any(id =>
+                DraftRolePool.IsVanillaRole(id)
+                    ? !_pool.Any(x => x.RoleId == id)
+                    : !legal.Contains(id)))
             {
                 Offer(slot);
             }
@@ -560,7 +618,24 @@ public static class DraftEngine
 
         var fulfillsCrewSeat = SpreadOffers.TryGetValue(slot, out var spreadOffer) &&
             spreadOffer.Faction == RoleAlignment.Crewmate;
-        state.ChosenRoleId = copy?.RoleId ?? _plan.FallbackRoleForSlot(slot);
+
+        if (copy != null)
+        {
+            var picked = Picked.Values.ToList();
+            var remaining = copy.Alignment switch
+            {
+                RoleAlignment.Impostor => _plan.RemainingSpreadNeed(picked, RoleAlignment.Impostor),
+                RoleAlignment.Neutral => _plan.RemainingSpreadNeed(picked, RoleAlignment.Neutral),
+                _ => 1
+            };
+            if (remaining <= 0 && (DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor)
+                || DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Neutral)))
+            {
+                copy = new DraftCopy((ushort)RoleTypes.Crewmate, RoleAlignment.Crewmate, 1, 1);
+            }
+        }
+
+        state.ChosenRoleId = copy?.RoleId ?? _plan.FallbackRoleForSlot(Picked.Values.ToList());
         state.HasPicked = true;
         Offers.Remove(slot);
         SpreadOffers.Remove(slot);
@@ -579,6 +654,15 @@ public static class DraftEngine
                 var extraSeats = copy.Weight - 1;
                 _plan.AddCrewSeats(extraSeats, _basePool);
                 _doubleDraftCrewSlotsRemaining += extraSeats;
+            }
+        }
+        else
+        {
+            var fallback = _pool.FirstOrDefault(x => x.RoleId == state.ChosenRoleId);
+            if (fallback != null)
+            {
+                Picked[slot] = fallback;
+                Take(fallback);
             }
         }
 
