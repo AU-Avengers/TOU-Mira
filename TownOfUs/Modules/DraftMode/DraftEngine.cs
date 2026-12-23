@@ -17,7 +17,6 @@ public static class DraftEngine
     private const float ReadyResendDelay = 2.5f;
     private const float MinShuffleWindow = 5f;
     private const float PostDraftCountdown = 5f;
-    private const float OptionalHostileOfferChance = 0.5f;
     private const float DiversityPenalty = 0.3f;
 
     private static readonly Dictionary<int, DraftCopy> Picked = [];
@@ -393,22 +392,6 @@ public static class DraftEngine
         var candidates = legal.Where(copy =>
             !DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor) &&
             !DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Neutral)).ToList();
-        if (Random.value < OptionalHostileOfferChance)
-        {
-            var optionalFactionChoices = legal.Where(copy =>
-            {
-                var faction = DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor)
-                    ? RoleAlignment.Impostor
-                    : RoleAlignment.Neutral;
-                return DraftPlan.IsFaction(copy.Alignment, faction) &&
-                       _plan.RemainingSpreadNeed(picks, faction) == 0;
-            }).ToList();
-            var nudge = Choose(optionalFactionChoices, 1).FirstOrDefault();
-            if (nudge != null)
-            {
-                candidates.Add(nudge);
-            }
-        }
 
         if (candidates.Count > 0)
         {
@@ -480,8 +463,13 @@ public static class DraftEngine
         var impostorsLeft = _plan.RemainingSpreadNeed(Picked.Values.ToList(), RoleAlignment.Impostor) -
                             Offers.Count(o => o.Key != slot && IsOpen(o.Key) && o.Value.Any(id =>
                                 _basePool.Any(x => x.RoleId == id && DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor))));
+        var neutralsLeft = _plan.RemainingSpreadNeed(Picked.Values.ToList(), RoleAlignment.Neutral) -
+                           Offers.Count(o => o.Key != slot && IsOpen(o.Key) && o.Value.Any(id =>
+                               _basePool.Any(x => x.RoleId == id && DraftPlan.IsFaction(x.Alignment, RoleAlignment.Neutral))));
         var preferred = Offerable(slot)
-            .Where(x => impostorsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor))
+            .Where(x =>
+                (impostorsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor)) &&
+                (neutralsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Neutral)))
             .ToList();
         var chosen = Choose(preferred.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
         if (chosen.Count < count)
