@@ -35,7 +35,6 @@ public static class DraftEngine
     private static bool _running;
     private static int _session;
     private static int _turn;
-    private static int _impostorsPickedThisBatch;
     private static int _doubleDraftCrewSlotsRemaining;
 
     private static RoleOptions Opts => OptionGroupSingleton<RoleOptions>.Instance;
@@ -174,7 +173,6 @@ public static class DraftEngine
             if (pending.Count == 0) break;
 
             _turn++;
-            _impostorsPickedThisBatch = 0;
             var batch = pending.Take(concurrency).ToList();
             ScheduleSpreadOffers(pending);
             foreach (var slot in batch)
@@ -479,7 +477,9 @@ public static class DraftEngine
         var seen = Seen.TryGetValue(slot, out var known) ? known : Seen[slot] = [];
         var count = Math.Max(1, Opts.OfferedRolesCount);
 
-        var impostorsLeft = _plan.RemainingSpreadNeed(Picked.Values.ToList(), RoleAlignment.Impostor) - _impostorsPickedThisBatch;
+        var impostorsLeft = _plan.RemainingSpreadNeed(Picked.Values.ToList(), RoleAlignment.Impostor) -
+                            Offers.Count(o => o.Key != slot && IsOpen(o.Key) && o.Value.Any(id =>
+                                _basePool.Any(x => x.RoleId == id && DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor))));
         var preferred = Offerable(slot)
             .Where(x => impostorsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor))
             .ToList();
@@ -537,23 +537,6 @@ public static class DraftEngine
                 }
             }
         }
-
-        var impOverage = chosen.Count(x => DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor)) - impostorsLeft;
-        if (impOverage > 0)
-        {
-            var crewFallback = RandomCrewBucket(slot, true)
-                .Where(x => !chosen.Any(c => c.RoleId == x.RoleId) && !seen.Contains(x.RoleId))
-                .ToList();
-            foreach (var toReplace in chosen
-                         .Where(x => DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor))
-                         .Take(impOverage).ToList())
-            {
-                chosen.Remove(toReplace);
-                TopUp(chosen, crewFallback, 1);
-            }
-        }
-
-        _impostorsPickedThisBatch += chosen.Count(x => DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor));
 
         if (chosen.Count < count)
         {
