@@ -2,6 +2,7 @@ using Reactor.Utilities;
 using Reactor.Utilities.Attributes;
 using System.Collections;
 using Il2CppInterop.Runtime.Attributes;
+using TownOfUs.Assets;
 using TownOfUs.Options;
 using TMPro;
 using UnityEngine;
@@ -30,11 +31,10 @@ namespace TownOfUs.Modules.DraftMode
 
         private GameObject  _textRoot;
         private TextMeshPro _headerText;
-        private readonly List<TextMeshPro> _rowTexts = new();
-        private float _camW = 8f;
+        private GameObject _cardsRoot;
 
         public static void Show(
-            List<(int slot, string label, string colorHex)> entries,
+            List<(int slot, string label, string colorHex, string icon)> entries,
             DraftRecapMode mode,
             Action onComplete = null!)
         {
@@ -113,7 +113,6 @@ namespace TownOfUs.Modules.DraftMode
             var cam   = Camera.main;
             float camH = cam != null ? cam.orthographicSize * 2f : 6f;
             float camW = camH * ((float)Screen.width / Screen.height);
-            _camW = camW;
 
             _bgOverlay = new GameObject("DraftRecapBg");
             _bgOverlay.transform.SetParent(HudManager.Instance.transform, false);
@@ -135,7 +134,7 @@ namespace TownOfUs.Modules.DraftMode
 
             var headerGo = new GameObject("RecapHeader");
             headerGo.transform.SetParent(_textRoot.transform, false);
-            headerGo.transform.localPosition = new Vector3(0f, 2.1f, 0f);
+            headerGo.transform.localPosition = new Vector3(0f, 2.65f, 0f);
 
             _headerText = headerGo.AddComponent<TextMeshPro>();
             CopyFont(_headerText);
@@ -221,70 +220,81 @@ namespace TownOfUs.Modules.DraftMode
 
         [HideFromIl2Cpp]
         private void BuildContent(
-            List<(int slot, string label, string colorHex)> entries,
+            List<(int slot, string label, string colorHex, string icon)> entries,
             DraftRecapMode mode)
         {
 
             if (_textRoot == null) BuildUI();
             if (_textRoot == null) return;
 
-            foreach (var t in _rowTexts)
-                if (t != null) MiraAPI.Utilities.Extensions.DeepDestroy(t.gameObject, false);
-            _rowTexts.Clear();
-            MiraAPI.Utilities.Extensions.ClearGarbageCollector();
+            if (_cardsRoot != null) MiraAPI.Utilities.Extensions.DeepDestroy(_cardsRoot, false);
 
-            string modeLabel = mode == DraftRecapMode.Role
-                ? MiraLocaleManager.Get("TouDraftRecapModeRole", "Role")
-                : MiraLocaleManager.Get("TouDraftRecapModeFaction", "Faction");
-            _headerText.text = $"<b>{MiraLocaleManager.Get("TouDraftRecapHeader", "DRAFT RECAP")}</b>  <size=60%><color=#88FFFF>({modeLabel})</color></size>";
+            _headerText.text = $"<b>{MiraLocaleManager.Get("TouDraftRecapHeader", "DRAFT RECAP")}</b>  <size=60%><color=#88FFFF>({MiraLocaleManager.Get($"TouOptionDraftDisplayEnum{mode}", mode.ToString())})</color></size>";
+
+            _cardsRoot = Instantiate(TouAssets.RoleSelectionGame.LoadAsset(), _textRoot.transform);
+            _cardsRoot.transform.localPosition = Vector3.zero;
+            _cardsRoot.transform.Find("Status")?.gameObject.SetActive(false);
+
+            var rolePrefab = _cardsRoot.transform.Find("RoleCardHolder").gameObject;
+            var rolesHolder = _cardsRoot.transform.Find("Roles");
+            var layout = rolesHolder.GetComponent<UnityEngine.UI.HorizontalLayoutGroup>();
+            layout?.enabled = false;
+
             var sorted = entries.OrderBy(e => e.slot).ToList();
-            int count  = sorted.Count;
-            const int maxSingleColumn = 8;
-            bool twoColumns = count > maxSingleColumn;
-            int rowsPerColumn = twoColumns ? (count + 1) / 2 : count;
-            rowsPerColumn = Math.Max(1, rowsPerColumn);
-            float rowHeight  = Mathf.Min(0.7f, 3.6f / rowsPerColumn);
-            float startY     = (rowsPerColumn - 1) * rowHeight * 0.5f;
-            float colOffsetX = twoColumns ? _camW * 0.23f : 0f;
-
-            var slotToName = new Dictionary<int, string>();
-            if (PlayerControl.AllPlayerControls != null)
-            {
-                foreach (var pc in PlayerControl.AllPlayerControls)
-                {
-                    if (pc == null) continue;
-                    var state = DraftManager.GetStateForPlayer(pc.PlayerId);
-                    if (state != null)
-                        slotToName[state.SlotNumber] = pc.Data?.PlayerName ?? $"Player {pc.PlayerId}";
-                }
-            }
+            int columns = sorted.Count <= 4 ? Math.Max(1, sorted.Count) : Math.Min(5, (sorted.Count + 1) / 2);
+            int rows = Mathf.CeilToInt(sorted.Count / (float)columns);
+            float fit = Mathf.Min(1.5f, 3f / rows, 6f / columns);
+            float cardScale = 0.47f * Mathf.Sqrt(fit);
 
             for (int i = 0; i < sorted.Count; i++)
             {
-                var (slot, label, colorHex) = sorted[i];
+                var (slot, label, colorHex, icon) = sorted[i];
 
-                int rowIndex     = twoColumns ? i / 2 : i;
-                bool inLeftColumn = !twoColumns || i % 2 == 0;
-                float x = 0f;
-                if (twoColumns) x = inLeftColumn ? -colOffsetX : colOffsetX;
-                float y = startY - rowIndex * rowHeight;
+                var playerLabel = MiraLocaleManager.Get("TouDraftPlayerNumberLabel", "Player #<num>").Replace("<num>", slot.ToString("D2", System.Globalization.CultureInfo.InvariantCulture));
 
-                slotToName.TryGetValue(slot, out var playerName);
-                playerName ??= MiraLocaleManager.Get("TouDraftSlotLabel", "Slot <slot>").Replace("<slot>", slot.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                ColorUtility.TryParseHtmlString($"#{colorHex}", out var color);
 
-                var rowGo = new GameObject($"RecapRow_{i}");
-                rowGo.transform.SetParent(_textRoot.transform, false);
-                rowGo.transform.localPosition = new Vector3(x, y - 0.05f, 0f);
+                var button = DraftScreenController.CreateCard(
+                    rolePrefab, rolesHolder,
+                    label, playerLabel,
+                    TouRoleIcons.RandomAny,
+                    i, sorted.Count, color, Color.white,
+                    cardScale, true);
+                button.enabled = false;
 
-                var tmp = rowGo.AddComponent<TextMeshPro>();
-                CopyFont(tmp);
-                tmp.fontSize = Mathf.Clamp(rowHeight * 3.4f, 1.6f, 2.8f);
-                tmp.alignment = TextAlignmentOptions.Center;
-                tmp.enableWordWrapping = false;
-                tmp.text = $"<color=#CCCCCC>{MiraLocaleManager.Get("TouDraftPlayerLabel", "Player <slot>").Replace("<slot>", slot.ToString(System.Globalization.CultureInfo.InvariantCulture))}</color>  <color=#{colorHex}><b>{label}</b></color>";
-                ApplySortingOrder(tmp, 520);
+                var card = button.transform;
+                var holder = card.parent;
 
-                _rowTexts.Add(tmp);
+                int row = i / columns;
+                int cardsInRow = Math.Min(columns, sorted.Count - row * columns);
+                holder.localPosition = new Vector3(
+                    (i % columns - (cardsInRow - 1) * 0.5f) * 1.3f * fit,
+                    ((rows - 1) * 0.5f - row) * 1.6f * fit - 0.1f,
+                    0f);
+
+                var roleImage = card.GetChild(1);
+                roleImage.gameObject.SetActive(false);
+
+                var iconText = Instantiate(card.GetChild(2).GetComponent<TextMeshPro>(), card);
+                iconText.transform.localPosition = roleImage.localPosition + new Vector3(0.08f, 0f, 0f);
+                iconText.rectTransform.sizeDelta = new Vector2(2.8f, 2.8f);
+                iconText.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
+                iconText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+                iconText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                iconText.margin = Vector4.zero;
+                iconText.alignment = TextAlignmentOptions.Center;
+                iconText.color = Color.white;
+                iconText.fontSizeMax = 40f;
+                iconText.text = icon;
+
+                foreach (var sr in holder.GetComponentsInChildren<SpriteRenderer>(true))
+                    sr.sortingOrder = 510;
+                foreach (var tmp in holder.GetComponentsInChildren<TMP_Text>(true))
+                    ApplySortingOrder(tmp.Cast<TextMeshPro>(), 515);
+
+                Coroutines.Start(DraftScreenController.CoAnimateCardRevealSequence(
+                    card, holder, i % columns, sorted.Count, cardScale,
+                    Mathf.Min(i, 7) * DraftScreenController.DraftCardRevealStaggerSeconds));
             }
         }
 
@@ -322,26 +332,29 @@ namespace TownOfUs.Modules.DraftMode
                 elapsed += Time.deltaTime;
                 float t = elapsed / duration;
 
-                float alpha = Mathf.Lerp(from, to, t);
-                _headerText?.alpha = alpha;
-                foreach (var row in _rowTexts) row?.alpha = alpha;
+                SetAlpha(Mathf.Lerp(from, to, t));
 
                 yield return null;
             }
-            float final = to;
-            _headerText?.alpha = final;
-            foreach (var row in _rowTexts) row?.alpha = final;
+            SetAlpha(to);
+        }
+
+        private void SetAlpha(float alpha)
+        {
+            if (_textRoot == null) return;
+
+            foreach (var sr in _textRoot.GetComponentsInChildren<SpriteRenderer>(true))
+                sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, alpha);
+            foreach (var tmp in _textRoot.GetComponentsInChildren<TMP_Text>(true))
+                tmp.alpha = alpha;
         }
 
         private void CleanupUI()
         {
-            foreach (var t in _rowTexts)
-                if (t != null) MiraAPI.Utilities.Extensions.DeepDestroy(t.gameObject, false);
-            _rowTexts.Clear();
-
             if (_backdropArt != null) { MiraAPI.Utilities.Extensions.DeepDestroy(_backdropArt, false); _backdropArt = null!; }
             if (_bgOverlay != null) { MiraAPI.Utilities.Extensions.DeepDestroy(_bgOverlay, false); _bgOverlay = null!; }
             if (_textRoot != null) { MiraAPI.Utilities.Extensions.DeepDestroy(_textRoot, false); _textRoot = null!; }
+            _cardsRoot = null!;
 
             _backdropBeamRenderers.Clear();
             _backdropParticleRenderers.Clear();
