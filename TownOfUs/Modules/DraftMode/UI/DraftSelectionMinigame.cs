@@ -56,7 +56,7 @@ namespace TownOfUs.Modules.DraftMode
 
         private const string PrefabName = "SelectRoleGame";
         private const float DraftReadyGateSeconds = 0.92f;
-        private const float DraftCardRevealStaggerSeconds = 0.045f;
+        internal const float DraftCardRevealStaggerSeconds = 0.045f;
         private const float TimerProgressWidth = 4.2f;
 
         private const float CardScaleForCount = 0.55f;
@@ -588,7 +588,7 @@ namespace TownOfUs.Modules.DraftMode
                     Quaternion.Euler(0f, 0f, Mathf.Sin(_backdropTime * 0.9f + phase) * 1.35f);
             }
         }
-        private static PassiveButton CreateCard(
+        internal static PassiveButton CreateCard(
             GameObject rolePrefab,
             Transform rolesHolder,
             string roleName,
@@ -720,7 +720,7 @@ namespace TownOfUs.Modules.DraftMode
             yield return new WaitForSeconds(Mathf.Max(0f, Mathf.Max(DraftReadyGateSeconds, revealBudget)));
         }
 
-        private static IEnumerator CoAnimateCardRevealSequence(Transform child, Transform holder, int animIndex, int totalCards, float cardScale, float stagger)
+        internal static IEnumerator CoAnimateCardRevealSequence(Transform child, Transform holder, int animIndex, int totalCards, float cardScale, float stagger)
         {
             if (stagger > 0f)
                 yield return new WaitForSeconds(stagger);
