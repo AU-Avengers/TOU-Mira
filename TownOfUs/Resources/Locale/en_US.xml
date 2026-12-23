@@ -1050,7 +1050,11 @@ Once they use an ability, you may kill them.</string>
   <string name="TouOptionHunterStalkTriggeredBy">Stalk Triggered By</string>
   <string name="TouOptionHunterStalkTriggerEnumInteraction">Interactions</string>
   <string name="TouOptionHunterStalkTriggerEnumAlways">All Abilities</string>
-  <string name="TouOptionHunterRetributionOnVote">Hunter Kills Last Voter If Voted Out</string>
+  <string name="TouOptionHunterRetributionOnVote">Hunter Kills A Voter If Voted Out</string>
+  <string name="TouOptionHunterRetributionOnVoteTarget">Voter To Kill</string>
+  <string name="TouOptionHunterRetributionEnumFirst">First</string>
+  <string name="TouOptionHunterRetributionEnumLast">Last</string>
+  <string name="TouOptionHunterRetributionEnumRandom">Random</string>
   <string name="TouOptionHunterSameRoundKillPunishment">Hunter Leaves If Killing Caught Crew Same Round</string>
   <string name="TouOptionHunterHunterBodyReport">Hunter Can Report Who They've Killed</string>
   <!-- Imitator - Crewmate Support -->
