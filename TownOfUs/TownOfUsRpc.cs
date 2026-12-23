@@ -150,6 +150,7 @@ public enum TownOfUsRpc : uint
     ReapPlayers,
     CollectSoul,
     TriggerDeath,
+    SetRetributionVictim,
     // Frenzy Killers
     FrenzyRecall,
     FrenzyMarkLocation,

@@ -43,6 +43,16 @@ public sealed class HunterOptions : AbstractRoleOptionGroup<HunterRole>
     [ModdedToggleOption("TouOptionHunterRetributionOnVote")]
     public bool RetributionOnVote { get; set; } = true;
 
+    public ModdedEnumOption<RetributionVoteTarget> RetributionOnVoteTarget { get; set; } = new("TouOptionHunterRetributionOnVoteTarget",
+        RetributionVoteTarget.Random, string.Empty, null,
+        [
+            "TouOptionHunterRetributionEnumFirst", "TouOptionHunterRetributionEnumLast", "TouOptionHunterRetributionEnumRandom"
+        ])
+    {
+        Visible = () =>
+            OptionGroupSingleton<HunterOptions>.Instance.RetributionOnVote
+    };
+
     [ModdedToggleOption("TouOptionHunterSameRoundKillPunishment")]
     public bool SameRoundKillPunishment { get; set; } = true;
 
@@ -54,4 +64,11 @@ public enum StalkTriggered
 {
     Always,
     Interactions
+}
+
+public enum RetributionVoteTarget
+{
+    First,
+    Last,
+    Random
 }

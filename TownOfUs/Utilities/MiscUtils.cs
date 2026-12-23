@@ -46,6 +46,36 @@ namespace TownOfUs.Utilities;
 
 public static class MiscUtils
 {
+    public static bool HasPlayerWon(this PlayerControl player, GameOverReason gameOverReason)
+    {
+        var didWin = player.Data.Role.DidWin(gameOverReason);
+
+        foreach (var modifier in player.GetModifiers<GameModifier>().OrderByDescending(x => x.Priority()))
+        {
+            var result = modifier.DidWin(gameOverReason);
+            if (!result.HasValue) continue;
+
+            didWin = result.Value;
+            break;
+        }
+
+        return didWin;
+    }
+    public static bool HasPlayerWon(this NetworkedPlayerInfo player, GameOverReason gameOverReason)
+    {
+        var didWin = player.Role.DidWin(gameOverReason);
+
+        foreach (var modifier in player.Object.GetModifiers<GameModifier>().OrderByDescending(x => x.Priority()))
+        {
+            var result = modifier.DidWin(gameOverReason);
+            if (!result.HasValue) continue;
+
+            didWin = result.Value;
+            break;
+        }
+
+        return didWin;
+    }
     /// <summary>
     /// Get all living players that aren't neutral benigns.
     /// </summary>

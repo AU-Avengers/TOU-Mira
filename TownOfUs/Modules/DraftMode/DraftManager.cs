@@ -190,12 +190,12 @@ public static class DraftManager
     }
 }
 
-public class RecapEntry(int slotNumber, string roleName, string teamLabel = null!, string colorHex = null!)
+public class RecapEntry(int slotNumber, string label, string colorHex, string icon)
 {
     public int SlotNumber { get; } = slotNumber;
-    public string RoleName { get; } = roleName;
-    public string TeamLabel { get; } = teamLabel ?? "Unknown";
-    public string ColorHex { get; } = colorHex ?? "FFFFFF";
+    public string Label { get; } = label;
+    public string ColorHex { get; } = colorHex;
+    public string Icon { get; } = icon;
 }
 
 public class DraftSlotState

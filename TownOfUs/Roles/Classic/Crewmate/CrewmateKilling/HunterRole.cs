@@ -25,6 +25,17 @@ public sealed class HunterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
 
     public PlayerControl? LastVoted { get; set; }
 
+    [MethodRpc((uint)TownOfUsRpc.SetRetributionVictim)]
+    public static void RpcSetRetributionVictim(PlayerControl hunter, PlayerControl victim)
+    {
+        if (hunter.Data.Role is not HunterRole hunterRole)
+        {
+            return;
+        }
+
+        hunterRole.LastVoted = victim;
+    }
+
     [HideFromIl2Cpp] public List<PlayerControl> CaughtPlayers { get; } = [];
 
     [HideFromIl2Cpp] public Dictionary<byte, int> CaughtRounds { get; } = [];
