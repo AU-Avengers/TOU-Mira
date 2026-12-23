@@ -2,7 +2,6 @@ using Reactor.Utilities;
 using Reactor.Utilities.Attributes;
 using System.Collections;
 using Il2CppInterop.Runtime.Attributes;
-using TownOfUs.Assets;
 using TownOfUs.Options;
 using TMPro;
 using UnityEngine;
@@ -252,7 +251,12 @@ namespace TownOfUs.Modules.DraftMode
 
                 var playerLabel = MiraLocaleManager.Get("TouDraftPlayerNumberLabel", "Player #<num>").Replace("<num>", slot.ToString("D2", System.Globalization.CultureInfo.InvariantCulture));
 
-                ColorUtility.TryParseHtmlString($"#{colorHex}", out var color);
+                if (!ColorUtility.TryParseHtmlString($"#{colorHex}", out var color))
+                {
+                    MiscUtils.LogInfo(Events.TownOfUsEventHandlers.LogLevel.Warning,
+                        $"[DraftRecapScreen] Invalid recap color for slot {slot}: {colorHex}");
+                    color = Color.white;
+                }
 
                 var button = DraftScreenController.CreateCard(
                     rolePrefab, rolesHolder,
@@ -276,16 +280,13 @@ namespace TownOfUs.Modules.DraftMode
                 roleImage.gameObject.SetActive(false);
 
                 var iconText = Instantiate(card.GetChild(2).GetComponent<TextMeshPro>(), card);
-                iconText.transform.localPosition = roleImage.localPosition + new Vector3(0.08f, 0f, 0f);
                 iconText.rectTransform.sizeDelta = new Vector2(2.8f, 2.8f);
-                iconText.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-                iconText.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                iconText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
                 iconText.margin = Vector4.zero;
                 iconText.alignment = TextAlignmentOptions.Center;
                 iconText.color = Color.white;
                 iconText.fontSizeMax = 40f;
                 iconText.text = icon;
+                iconText.transform.localPosition = roleImage.localPosition + new Vector3(0.25f, 0f, 0f);
 
                 foreach (var sr in holder.GetComponentsInChildren<SpriteRenderer>(true))
                     sr.sortingOrder = 510;

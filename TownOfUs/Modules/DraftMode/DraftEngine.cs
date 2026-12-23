@@ -380,7 +380,7 @@ public static class DraftEngine
             if (factionChoices.Count == 0)
             {
                 SpreadOffers.Remove(slot);
-                return legal;
+                return UnscheduledOfferable(legal, picks);
             }
 
             var otherForcedOffers = SpreadOffers
@@ -390,7 +390,27 @@ public static class DraftEngine
             return Choose(factionChoices, Math.Min(Opts.OfferedRolesCount, maxOptions));
         }
 
-        return legal;
+        return UnscheduledOfferable(legal, picks);
+    }
+
+    private static List<DraftCopy> UnscheduledOfferable(List<DraftCopy> legal, List<DraftCopy> picks)
+    {
+        var candidates = legal.Where(copy =>
+            !DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor) &&
+            !DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Neutral)).ToList();
+        if (candidates.Count > 0 || legal.Count == 0)
+        {
+            return candidates;
+        }
+
+        var neededFaction = new[] { RoleAlignment.Impostor, RoleAlignment.Neutral }
+            .Where(faction => _plan.RemainingSpreadNeed(picks, faction) > 0)
+            .OrderByDescending(faction => _plan.RemainingSpreadNeed(picks, faction))
+            .FirstOrDefault();
+        var neededChoices = legal
+            .Where(copy => DraftPlan.IsFaction(copy.Alignment, neededFaction))
+            .ToList();
+        return neededChoices.Count > 0 ? Choose(neededChoices, 1) : legal;
     }
 
     private static bool IsRoleInFaction(ushort roleId, RoleAlignment faction) =>
@@ -404,9 +424,21 @@ public static class DraftEngine
         return Math.Max(0, _plan.RemainingFactionAllowance(Picked.Values.ToList(), faction) - reserved);
     }
 
-    private static DraftCopy LastResortCopy()
+    private static DraftCopy LastResortCopy(int slot)
     {
         var picks = Picked.Values.ToList();
+        if (SpreadOffers.TryGetValue(slot, out var spreadOffer))
+        {
+            var requiredRole = _pool.FirstOrDefault(candidate =>
+                DraftPlan.IsFaction(candidate.Alignment, spreadOffer.Faction) &&
+                (spreadOffer.Faction == RoleAlignment.Crewmate ||
+                 _plan.RemainingFactionAllowance(picks, spreadOffer.Faction) > 0));
+            if (requiredRole != null)
+            {
+                return requiredRole;
+            }
+        }
+
         var copy = _pool.FirstOrDefault(candidate =>
                        DraftPlan.IsFaction(candidate.Alignment, RoleAlignment.Crewmate)) ??
                    _pool.FirstOrDefault(candidate =>
@@ -481,6 +513,7 @@ public static class DraftEngine
                 (neutralsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Neutral)))
             .ToList();
         var chosen = Choose(preferred.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+        TopUp(chosen, preferred, count);
         if (chosen.Count < count)
         {
             var crewFallback = RandomCrewBucket(slot, true);
@@ -504,8 +537,6 @@ public static class DraftEngine
                     TopUp(chosen, crewFallback.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
                 }
             }
-
-            TopUp(chosen, preferred, count);
 
             if (chosen.Count == 0)
             {
@@ -540,7 +571,7 @@ public static class DraftEngine
 
         if (chosen.Count == 0)
         {
-            chosen.Add(LastResortCopy());
+            chosen.Add(LastResortCopy(slot));
             MiscUtils.LogInfo(Events.TownOfUsEventHandlers.LogLevel.Warning,
                 $"[DraftEngine] Using a last-resort role for slot {slot} because no plan-legal offer was available");
         }
@@ -605,7 +636,7 @@ public static class DraftEngine
         var offer = Offers.GetValueOrDefault(slot) ?? [];
         var roleId = offer.Count > 0 ? offer[Random.RandomRangeInt(0, offer.Count)] : (ushort)0;
         var copy = _pool.FirstOrDefault(x => offer.Count > 0 && x.RoleId == roleId);
-        Commit(slot, copy ?? LastResortCopy(), true);
+        Commit(slot, copy ?? LastResortCopy(slot), true);
     }
 
     private static void Commit(int slot, DraftCopy? copy, bool timedOut)
@@ -613,7 +644,7 @@ public static class DraftEngine
         var state = DraftManager.GetStateForSlot(slot);
         if (state == null || state.HasPicked) return;
 
-        copy ??= LastResortCopy();
+        copy ??= LastResortCopy(slot);
         var picked = Picked.Values.ToList();
         if ((DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor) &&
              _plan.RemainingFactionAllowance(picked, RoleAlignment.Impostor) <= 0) ||

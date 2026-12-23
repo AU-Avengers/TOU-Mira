@@ -1,4 +1,3 @@
-using AmongUs.GameOptions;
 using MiraAPI.GameOptions;
 using TownOfUs.Options;
 using TownOfUs.Roles;
@@ -11,22 +10,22 @@ public sealed class DraftPlan
 {
     private readonly List<RoleAlignment[]> _seats;
     private readonly Dictionary<RoleAlignment, int> _caps;
+    private readonly Dictionary<RoleAlignment, int> _factionCaps;
     private readonly Dictionary<RoleAlignment, int> _extraCrewCaps = [];
+    private int? _scheduledOfferWindowStart;
+    private int _scheduledOfferWindowSize;
 
-    private DraftPlan(List<RoleAlignment[]> seats, Dictionary<RoleAlignment, int> caps)
+    private DraftPlan(
+        List<RoleAlignment[]> seats,
+        Dictionary<RoleAlignment, int> caps,
+        Dictionary<RoleAlignment, int>? factionCaps = null)
     {
         _seats = seats;
         _caps = caps;
+        _factionCaps = factionCaps ?? [];
     }
 
     public int SeatCount => _seats.Count;
-
-    public ushort FallbackRoleForSlot(IReadOnlyList<DraftCopy> picks)
-    {
-        return RemainingSpreadNeed(picks, RoleAlignment.Impostor) > 0
-            ? (ushort)RoleTypes.Impostor
-            : (ushort)RoleTypes.Crewmate;
-    }
 
     public static DraftPlan Create(int players, List<DraftCopy> pool)
     {
@@ -55,6 +54,12 @@ public sealed class DraftPlan
         Shuffle(seats);
         var plan = new DraftPlan(seats, []);
         plan.WidenUnavailableFactionBuckets(pool);
+        var impOptions = OptionGroupSingleton<RoleDraftImpOptions>.Instance;
+        var neutOptions = OptionGroupSingleton<RoleDraftNeutOptions>.Instance;
+        plan._factionCaps[RoleAlignment.Impostor] = Math.Max(
+            plan.RequiredSeats(RoleAlignment.Impostor), (int)impOptions.MaxImpostors);
+        plan._factionCaps[RoleAlignment.Neutral] = Math.Max(
+            plan.RequiredSeats(RoleAlignment.Neutral), (int)neutOptions.MaxNeutrals);
         return plan;
     }
 
@@ -110,7 +115,16 @@ public sealed class DraftPlan
             }
         }
 
-        return new DraftPlan(seats, caps);
+        var plan = new DraftPlan(seats, caps);
+        if (totalHostile > 0 && players > 0)
+        {
+            plan._scheduledOfferWindowSize = Math.Min(players, Math.Max(totalHostile, (players * 2 + 2) / 3));
+            var maxWindowStart = players - plan._scheduledOfferWindowSize + 1;
+            var latestWindowStart = Math.Min(maxWindowStart, (players + 2) / 4);
+            plan._scheduledOfferWindowStart = Random.RandomRangeInt(1, latestWindowStart + 1);
+        }
+
+        return plan;
     }
 
     public List<DraftSpreadOffer?> AssignSpreadOffers(
@@ -118,42 +132,67 @@ public sealed class DraftPlan
         IReadOnlyList<int> turnPositions,
         int totalPicks)
     {
-        var impostorDeficit = Math.Max(0, RequiredSeats(RoleAlignment.Impostor) -
-            picks.Where(x => IsFaction(x.Alignment, RoleAlignment.Impostor)).Sum(x => x.Weight));
-        var neutralDeficit = Math.Max(0, RequiredSeats(RoleAlignment.Neutral) -
-            picks.Where(x => IsFaction(x.Alignment, RoleAlignment.Neutral)).Sum(x => x.Weight));
-        var requiredHostileSeats = RequiredSeats(RoleAlignment.Impostor) + RequiredSeats(RoleAlignment.Neutral);
-        var pickedHostileSeats = picks
-            .Where(x => IsFaction(x.Alignment, RoleAlignment.Impostor) || IsFaction(x.Alignment, RoleAlignment.Neutral))
-            .Sum(x => x.Weight);
-        var scheduledHostileSeats = 0;
+        var impostorDeficit = RemainingSpreadNeed(picks, RoleAlignment.Impostor);
+        var neutralDeficit = RemainingSpreadNeed(picks, RoleAlignment.Neutral);
+        var requiredHostileSeats = ScheduledSeats(RoleAlignment.Impostor) + ScheduledSeats(RoleAlignment.Neutral);
         var offers = Enumerable.Repeat<DraftSpreadOffer?>(null, turnPositions.Count).ToList();
 
-        if (totalPicks <= 0 || requiredHostileSeats == 0)
+        var remainingHostileSeats = Math.Min(impostorDeficit + neutralDeficit, turnPositions.Count);
+        if (totalPicks <= 0 || requiredHostileSeats == 0 || remainingHostileSeats == 0)
         {
             return offers;
         }
 
-        for (var i = 0; i < turnPositions.Count; i++)
-        {
-            var position = Math.Clamp(turnPositions[i], 1, totalPicks);
-            var hostileSeatsDue = position * requiredHostileSeats / totalPicks;
-            if (hostileSeatsDue <= pickedHostileSeats + scheduledHostileSeats)
-            {
-                continue;
-            }
+        var completedHostileSeats = requiredHostileSeats - impostorDeficit - neutralDeficit;
+        var idealPositions = Enumerable.Range(completedHostileSeats + 1, remainingHostileSeats)
+            .Select(seat => _scheduledOfferWindowStart is { } windowStart
+                ? windowStart - 1 +
+                  (seat * _scheduledOfferWindowSize + requiredHostileSeats - 1) / requiredHostileSeats
+                : (seat * totalPicks + requiredHostileSeats - 1) / requiredHostileSeats)
+            .ToList();
+        var availablePositions = Enumerable.Range(0, turnPositions.Count).ToList();
 
+        for (var i = 0; i < remainingHostileSeats; i++)
+        {
             var remainingDeficit = impostorDeficit + neutralDeficit;
             if (remainingDeficit <= 0)
             {
                 break;
             }
 
+            var idealPosition = idealPositions[i];
+            var weights = availablePositions
+                .Select(index =>
+                {
+                    var distance = Math.Abs(idealPosition - turnPositions[index]);
+                    var weight = 100_000;
+                    for (var step = 0; step < distance; step++)
+                    {
+                        weight = Math.Max(1, weight / 2);
+                    }
+
+                    return weight;
+                })
+                .ToList();
+            var rollPosition = Random.RandomRangeInt(0, weights.Sum());
+            var selectedPosition = 0;
+            for (; selectedPosition < weights.Count - 1; selectedPosition++)
+            {
+                rollPosition -= weights[selectedPosition];
+                if (rollPosition < 0)
+                {
+                    break;
+                }
+            }
+
+            var offerPosition = availablePositions[selectedPosition];
+            availablePositions.RemoveAt(selectedPosition);
+
             var roll = Random.RandomRangeInt(0, remainingDeficit);
             var factionToLock = roll < impostorDeficit
                 ? RoleAlignment.Impostor
                 : RoleAlignment.Neutral;
-            offers[i] = new DraftSpreadOffer(factionToLock, true);
+            offers[offerPosition] = new DraftSpreadOffer(factionToLock, true);
             if (factionToLock == RoleAlignment.Impostor)
             {
                 impostorDeficit--;
@@ -162,8 +201,6 @@ public sealed class DraftPlan
             {
                 neutralDeficit--;
             }
-
-            scheduledHostileSeats++;
         }
 
         return offers;
@@ -182,13 +219,38 @@ public sealed class DraftPlan
         var pickedWeight = picks
             .Where(copy => IsFaction(copy.Alignment, faction))
             .Sum(copy => copy.Weight);
-        return Math.Max(0, RequiredSeats(faction) - pickedWeight);
+        return Math.Max(0, ScheduledSeats(faction) - pickedWeight);
+    }
+
+    public int RemainingFactionAllowance(IReadOnlyList<DraftCopy> picks, RoleAlignment faction)
+    {
+        if (!_factionCaps.TryGetValue(faction, out var cap))
+        {
+            return RemainingSpreadNeed(picks, faction);
+        }
+
+        var pickedWeight = picks
+            .Where(copy => IsFaction(copy.Alignment, faction))
+            .Sum(copy => copy.Weight);
+        return Math.Max(0, cap - pickedWeight);
     }
 
     private int RequiredSeats(RoleAlignment faction)
     {
         return _seats.Count(seat =>
             seat.Length > 0 && seat.All(alignment => IsFaction(alignment, faction)));
+    }
+
+    private int ScheduledSeats(RoleAlignment faction)
+    {
+        var required = RequiredSeats(faction);
+        if (!_factionCaps.TryGetValue(faction, out var cap))
+        {
+            return required;
+        }
+
+        var eligibleSeats = _seats.Count(seat => seat.Any(alignment => IsFaction(alignment, faction)));
+        return Math.Min(Math.Max(required, cap), eligibleSeats);
     }
 
     public void AddCrewSeats(int count, IReadOnlyList<DraftCopy> pool)
@@ -356,17 +418,29 @@ public sealed class DraftPlan
             }
 
             var seat = _seats[unfilledSeat];
-            var faction = seat.All(alignment => IsFaction(alignment, RoleAlignment.Impostor))
-                ? RoleAlignment.Impostor
-                : seat.All(alignment => IsFaction(alignment, RoleAlignment.Neutral))
-                    ? RoleAlignment.Neutral
-                    : RoleAlignment.Crewmate;
-            _seats[unfilledSeat] = faction switch
+            RoleAlignment faction;
+            if (seat.All(alignment => IsFaction(alignment, RoleAlignment.Impostor)))
+            {
+                faction = RoleAlignment.Impostor;
+            }
+            else if (seat.All(alignment => IsFaction(alignment, RoleAlignment.Neutral)))
+            {
+                faction = RoleAlignment.Neutral;
+            }
+            else
+            {
+                faction = RoleAlignment.Crewmate;
+            }
+
+            var factionAlignments = faction switch
             {
                 RoleAlignment.Impostor => DraftRolePool.Impostor,
                 RoleAlignment.Neutral => DraftRolePool.Neutral,
                 _ => DraftRolePool.Crew
             };
+            _seats[unfilledSeat] = seat.SequenceEqual(factionAlignments)
+                ? [.. DraftRolePool.Crew, .. DraftRolePool.Impostor, .. DraftRolePool.Neutral]
+                : factionAlignments;
         }
     }
 
@@ -377,20 +451,9 @@ public sealed class DraftPlan
             return false;
         }
 
-        var crewSeat = seat.All(alignment => IsFaction(alignment, RoleAlignment.Crewmate));
-        if (crewSeat)
-        {
-            return !seat.SequenceEqual(DraftRolePool.Crew);
-        }
-
-        var impostorSeat = seat.All(alignment => IsFaction(alignment, RoleAlignment.Impostor));
-        if (impostorSeat)
-        {
-            return !seat.SequenceEqual(DraftRolePool.Impostor);
-        }
-
-        var neutralSeat = seat.All(alignment => IsFaction(alignment, RoleAlignment.Neutral));
-        return neutralSeat && !seat.SequenceEqual(DraftRolePool.Neutral);
+        return seat.All(alignment => IsFaction(alignment, RoleAlignment.Crewmate)) ||
+               seat.All(alignment => IsFaction(alignment, RoleAlignment.Impostor)) ||
+               seat.All(alignment => IsFaction(alignment, RoleAlignment.Neutral));
     }
 
     private static RoleAlignment[] Alignments(RoleListOption bucket)
