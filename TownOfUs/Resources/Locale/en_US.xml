@@ -2773,7 +2773,7 @@ vision, and vent away temporarily</string>
   <!-- Shy -->
     <!-- Shy Wiki / Description -->
     <string name="TownOfUsMira.Modifier.Shy">Shy</string>
-  <string name="TownOfUsMira.Modifier.Shy.TabDescription">You become transparent when 
+  <string name="TownOfUsMira.Modifier.Shy.TabDescription">You become transparent when
 standing still for a short duration.</string>
   <string name="TownOfUsMira.Modifier.Shy.WikiDescription">You blend in with the environment, becoming transparent when staying still.</string>
   <!-- Shy Options -->
@@ -3295,18 +3295,21 @@ when the lights are sabotaged.</string>
   <string name="TouOptionCrewpostorCanAlwaysSabotage">Crewpostor Can Always Sabotage</string>
   <string name="TouOptionCrewpostorVision">Crewpostor Gets Impostor Vision</string>
   <string name="TouOptionCrewpostorShowsAsImpostor">Crewpostor Appears Like A Traitor</string>
+  <string name="TouOptionCrewpostorMinPlayers">Minimum Players When Crewpostor Can Spawn</string>
   <!-- Egotist Options -->
         <string name="TouOptionEgotistMustSurvive">Egotist Must Stay Alive To Win</string>
   <string name="TouOptionEgotistSpeedsUp">Egotist Speeds Up The Game</string>
   <string name="TouOptionEgotistRoundsToApplyEffects">Rounds Required For Speed/Cooldown Changes</string>
   <string name="TouOptionEgotistSpeedMultiplier">Speed Addition</string>
   <string name="TouOptionEgotistCooldownOffset">Cooldown Reduction</string>
+  <string name="TouOptionEgotistMinPlayers">Minimum Players When Egotist Can Spawn</string>
   <!-- Lovers Options -->
         <string name="TouOptionLoversDieAndReviveTogether">Both Lovers Die And Revive Together</string>
   <string name="TouOptionLoversKillerProbability">Loving Another Killer Probability</string>
   <string name="TouOptionLoversNeutralRoles">Neutral Roles Can Be Lovers</string>
   <string name="TouOptionLoversKillFactionTeammates">Lover Can Kill Faction Teammates</string>
   <string name="TouOptionLoversKillEachOther">Lovers Can Kill One Another</string>
+  <string name="TouOptionLoversMinPlayers">Minimum Players When Lovers Can Spawn</string>
   <!-- Assailant Modifier Options -->
       <!-- Overclocker Options -->
         <string name="TouOptionOverclockerCooldown">Overclock Cooldown</string>
@@ -3368,7 +3371,7 @@ when the lights are sabotaged.</string>
   <!-- Underdog Options -->
         <string name="TouOptionUnderdogKillCooldownBonus">Kill Cooldown Bonus</string>
   <string name="TouOptionUnderdogExtraImpsKillCooldown">Increased Kill Cooldown When 2+ Imps</string>
-  <!-- Universal Modifier Options --> 
+  <!-- Universal Modifier Options -->
 
       <!-- Satellite Options -->
         <string name="TouOptionSatelliteButtonCooldown">Button Cooldown</string>
@@ -3485,8 +3488,8 @@ when the lights are sabotaged.</string>
   <string name="TouOptionSleuthAmount">Sleuth Amount</string>
   <string name="TouOptionSleuthChance">Sleuth Chance</string>
   <!-- Modifier Previously hardcoded strings -->
-      <!-- 
-      Some of these don't even need localizing but as some of them can be seen when doing FreePlay, I translated anyway 
+      <!--
+      Some of these don't even need localizing but as some of them can be seen when doing FreePlay, I translated anyway
       -->
   <!-- Cleric Barrier -->
   <string name="TownOfUsMira.Modifier.ClericBarrierDescription">You are shielded by a Cleric!
@@ -3556,7 +3559,7 @@ You cannot be killed.</string>
   <string name="TownOfUsMira.Role.MonarchKnightChosen">You chose to knight [player]. They will be knighted in [seconds] second(s)!</string>
   <string name="TownOfUsMira.Role.MonarchKnighting">Knighting</string>
   <string name="TownOfUsMira.Role.InquisitorHereticPerished">A Heretic has perished!</string>
-  <string name="TownOfUsMira.Role.InquisitorWrongTarget">[player] was not a heretic! 
+  <string name="TownOfUsMira.Role.InquisitorWrongTarget">[player] was not a heretic!
 You can no longer vanquish players.</string>
   <string name="TownOfUsMira.Role.InquisitorCorrectTarget">[player] was a heretic!</string>
   <string name="TownOfUsMira.Role.InquisitorWonSelf">You have successfully won as the [role], as all Heretics have perished!</string>
@@ -3974,7 +3977,6 @@ This change is permanent.</string>
   <string name="TouDraftKickReason">You were kicked because you tried to join mid-draft. Please try again when lobby is open</string>
   <string name="TownOfUsMira.Role.JailorAllowVoice">Allow Voice</string>
 
-  
 <!-- Random uncategorized strings (I gave up with the comments)-->
   <string name="TouGameTimerTime">Time</string>
   <string name="TouAutoRejoinCountdown">Rejoining in [seconds]</string>
@@ -4135,5 +4137,5 @@ No one can interact with you.</string>
   <string name="TouRoleGroupCrewmate">Crewmate Roles</string>
   <string name="TouRoleGroupNeutral">Neutral Roles</string>
   <string name="TouRoleGroupImpostor">Impostor Roles</string>
-  
+
 </resources>

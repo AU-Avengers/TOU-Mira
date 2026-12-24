@@ -63,6 +63,11 @@ public sealed class CrewpostorModifier : AllianceGameModifier, IWikiDiscoverable
             return;
         }
 
+        if (PlayerControl.AllPlayerControls.Count < (int)OptionGroupSingleton<CrewpostorOptions>.Instance.CrewpostorMinPlayers.Value)
+        {
+            return;
+        }
+
         System.Random rnd = new();
         var chance = rnd.Next(1, 101);
 

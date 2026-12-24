@@ -84,6 +84,11 @@ public sealed class LoverModifier : AllianceGameModifier, IWikiDiscoverable, IAs
             lover.RpcRemoveModifier<LoverModifier>();
         }
 
+        if (PlayerControl.AllPlayerControls.Count < (int)OptionGroupSingleton<LoversOptions>.Instance.LoversMinPlayers)
+        {
+            return;
+        }
+
         Random rnd = new();
         var chance = rnd.Next(1, 101);
 
