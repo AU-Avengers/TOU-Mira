@@ -22,7 +22,7 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
     public bool AnonymousShields { get; set; } = false;
 
     public ModdedEnumOption<BodyVitalsMode> CleanedBodiesAppearance { get; set; } =
-        new("TouOptionCleanedBodiesAppearance", BodyVitalsMode.Missing,
+        new("TouOptionCleanedBodiesAppearance", BodyVitalsMode.Missing, string.Empty, null,
             [
                 "TouOptionCleanedBodiesAppearanceEnumMissing",
                 "TouOptionCleanedBodiesAppearanceEnumDead",
@@ -30,7 +30,7 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
             ]);
 
     public ModdedEnumOption<KillColor> KillAnimationBackgroundColor { get; set; } =
-        new("TouOptionKillAnimationBackgroundColor", KillColor.Red,
+        new("TouOptionKillAnimationBackgroundColor", KillColor.Red, string.Empty, null,
             [
                 "TouOptionKillAnimationBackgroundColorEnumRed",
                 "TouOptionKillAnimationBackgroundColorEnumFaction",
@@ -55,7 +55,7 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
         new("TouOptionGhostwalkerFixSabos", false);
 
     public ModdedEnumOption<GhostwalkerVentMode> GhostwalkerVentSpawn { get; set; } =
-        new("TouOptionGhostwalkerVentSpawn", GhostwalkerVentMode.Crewmates,
+        new("TouOptionGhostwalkerVentSpawn", GhostwalkerVentMode.Crewmates, string.Empty, null,
             [
                 "TouOptionGhostwalkerVentSpawnEnumNone",
                 "TouOptionGhostwalkerVentSpawnEnumCrewmates",

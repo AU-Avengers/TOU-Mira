@@ -29,7 +29,8 @@ public sealed class TimeLordOptions : AbstractRoleOptionGroup<TimeLordRole>
 
     [ModdedToggleOption("TouOptionTimeLordCanUseVitals")]
     public bool CanUseVitals { get; set; } = false;
-    public ModdedEnumOption<RewindRevive> ReviveOnRewind { get; } = new("TouOptionTimeLordReviveOnRewind", RewindRevive.UntilNextRound, ["TouOptionTimeLordReviveEnumDisabled", "TouOptionTimeLordReviveEnumUntilNextRound", "TouOptionTimeLordReviveEnumFully"]);
+    public ModdedEnumOption<RewindRevive> ReviveOnRewind { get; } = new("TouOptionTimeLordReviveOnRewind", RewindRevive.UntilNextRound, string.Empty, null,
+        ["TouOptionTimeLordReviveEnumDisabled", "TouOptionTimeLordReviveEnumUntilNextRound", "TouOptionTimeLordReviveEnumFully"]);
 
     [ModdedToggleOption("TouOptionTimeLordUndoTasksOnRewind")]
     public bool UndoTasksOnRewind { get; set; } = true;

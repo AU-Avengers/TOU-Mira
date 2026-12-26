@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace TownOfUs.Options;
 
-public sealed class GameTimerOptions : AbstractOptionGroup<ClassicMode>
+public sealed class GameTimerOptions : AbstractOptionGroup
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.GameTimer");
     public override LoadableAsset<Sprite> Sprite => TouAssets.TimerImpSprite;
@@ -24,7 +24,7 @@ public sealed class GameTimerOptions : AbstractOptionGroup<ClassicMode>
         };
 
     public ModdedEnumOption<GameTimerType> TimerEndOption { get; } =
-        new("TouOptionGameTimerEndOption", GameTimerType.GameDraw,
+        new("TouOptionGameTimerEndOption", GameTimerType.GameDraw, string.Empty, null,
         [
             "TouOptionGameTimerEndEnumImpostorWin",
             "TouOptionGameTimerEndEnumGameDraw"

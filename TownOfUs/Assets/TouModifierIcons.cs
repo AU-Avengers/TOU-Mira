@@ -61,6 +61,8 @@ public static class TouModifierIcons
 
     public static LoadableAsset<Sprite> Torch { get; } = new LoadableBundleAsset<Sprite>("Torch", TouAssets.MainBundle);
 
+    public static LoadableAsset<Sprite> Wiretapper { get; } = new LoadableBundleAsset<Sprite>("Wiretapper", TouAssets.MainBundle);
+
     public static LoadableAsset<Sprite> Disperser { get; } =
         new LoadableBundleAsset<Sprite>("Disperser", TouAssets.MainBundle);
 

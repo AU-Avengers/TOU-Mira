@@ -9,6 +9,7 @@ using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
+using Reactor.Utilities.Extensions;
 using TownOfUs.Buttons.Crewmate;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modifiers.Game;
@@ -22,6 +23,7 @@ using UnityEngine;
 
 namespace TownOfUs.Events.Crewmate;
 
+[RegisterEventContainer]
 public static class HunterEvents
 {
     public static int ActiveStalkTaskCount;
@@ -218,7 +220,8 @@ public static class HunterEvents
     [RegisterEvent]
     public static void VotingCompleteEventHandler(VotingCompleteEvent _)
     {
-        if (!OptionGroupSingleton<HunterOptions>.Instance.RetributionOnVote)
+        var opts = OptionGroupSingleton<HunterOptions>.Instance;
+        if (!opts.RetributionOnVote || !PlayerControl.LocalPlayer.IsHost())
         {
             return;
         }
@@ -228,6 +231,8 @@ public static class HunterEvents
         {
             return;
         }
+
+        var newHuntList = new Dictionary<PlayerControl, List<PlayerControl>>();
         foreach (var state in states)
         {
             if (state.SkippedVote || state.AmDead)
@@ -239,9 +244,32 @@ public static class HunterEvents
                 var voter = MiscUtils.PlayerById(state.VoterId);
                 if (hunter.Player.PlayerId != state.VoterId && hunter.Player.PlayerId == state.VotedForId && voter != null)
                 {
-                    hunter.LastVoted = voter;
+                    var listToAppend = newHuntList.TryGetValue(hunter.Player, out var newList) ? newList : [];
+                    listToAppend.Add(voter);
+                    // Warning($"{voter.Data.PlayerName} voted for hunter {hunter.Player.Data.PlayerName}");
+                    newHuntList[hunter.Player] = listToAppend;
                 }
             }
+        }
+
+        foreach (var huntVictims in newHuntList)
+        {
+            PlayerControl target;
+            var hunter = huntVictims.Key;
+            switch (opts.RetributionOnVoteTarget.Value)
+            {
+                case RetributionVoteTarget.Last:
+                    target = huntVictims.Value[0];
+                    break;
+                case RetributionVoteTarget.First:
+                    target = huntVictims.Value.Last();
+                    break;
+                default:
+                    target = huntVictims.Value.RandomSnapshot();
+                    break;
+            }
+            // Warning($"{target.Data.PlayerName} is targeted by hunter {hunter.Data.PlayerName} for: {opts.RetributionOnVoteTarget.Value} Voter");
+            HunterRole.RpcSetRetributionVictim(hunter, target);
         }
     }
 

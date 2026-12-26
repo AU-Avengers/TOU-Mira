@@ -38,6 +38,7 @@ namespace TownOfUs.Achievements;
 /// <summary>
 /// Event handlers driving the bundle achievements defined in the role tabs.
 /// </summary>
+[RegisterEventContainer]
 public static class TouAchievementEvents
 {
     private static readonly HashSet<byte> KnightedIds = [];
@@ -246,7 +247,6 @@ public static class TouAchievementEvents
         }
 
         _hexBombCompleted = true;
-        TouAchievements.Detonation.Unlock();
     }
 
     /// <summary>
@@ -754,7 +754,7 @@ public static class TouAchievementEvents
 
                 break;
 
-            case AbilityType.PlaguebearerInfect when @event.Player.AmOwner:
+            case AbilityType.PlaguebearerInfect when @event.Player.AmOwner && @event.Result == "Direct":
                 TouAchievements.PatientZero.Increment(1);
                 break;
 
@@ -869,7 +869,7 @@ public static class TouAchievementEvents
                     .Where(x => !x.AmOwner && !x.HasDied() && !x.Data.Disconnected).ToList();
                 var nonImpOthers = alive.Count(x => !x.IsImpostorAligned());
                 var unexposedNonImpOthers = alive.Count(x =>
-                    !x.IsImpostorAligned() && !x.HasModifier<HerbalistExposedModifier>());
+                    !x.IsImpostorAligned() && !x.HasModifier<HerbalistExposedModifier>() && !ExposedThisRoundIds.Contains(x.PlayerId));
                 if (unexposedNonImpOthers == 0 && nonImpOthers >= 2)
                 {
                     TouAchievements.AllKnowing.Unlock();

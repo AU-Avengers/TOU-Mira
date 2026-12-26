@@ -44,6 +44,8 @@ public static class PlayerRoleTextExtensions
         etModifier => etModifier.OwnerId == PlayerControl.LocalPlayer.PlayerId;
     private static Func<HunterStalkedModifier, bool> HunterStalkedPredicate { get; } =
         hsModifier => hsModifier.Hunter.AmOwner;
+    private static Func<ReapedModifier, bool> ScReapedPredicate { get; } =
+        scModifier => scModifier.OwnerId == PlayerControl.LocalPlayer.PlayerId && (scModifier.WasCollected || !MeetingHud.Instance);
     private static Func<BaseRevealModifier, bool> RevealVisibleRolePredicate { get; } =
         revealModifier => revealModifier.Visible && revealModifier.RevealRole;
 
@@ -164,6 +166,12 @@ public static class PlayerRoleTextExtensions
             player.HasModifier(HunterStalkedPredicate))
         {
             name += "<color=#29AB87> &</color>";
+        }
+
+        if (PlayerControl.LocalPlayer.Data.Role is SoulCollectorRole &&
+            player.HasModifier(ScReapedPredicate))
+        {
+            name += "<color=#99FFCC> ≠</color>";
         }
 
         if (PlayerControl.LocalPlayer.Data.Role is HunterRole { CaughtPlayers: var caught } && caught.Contains(player))

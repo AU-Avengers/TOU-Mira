@@ -10,11 +10,11 @@ public sealed class MedicOptions : AbstractRoleOptionGroup<MedicRole>
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Medic", "Medic");
 
-    [ModdedEnumOption<MedicOption>("TouOptionMedicShowShieldedPlayer",
+    [ModdedEnumOption<MedicOption>("TouOptionMedicShowShieldedPlayer", "", null,
         ["TouOptionMedicShieldEnumMedic", "TouOptionMedicShieldEnumShielded", "TouOptionMedicShieldEnumShieldedAndMedic", "TouOptionMedicShieldEnumEveryone", "TouOptionMedicShieldEnumNobody"])]
     public MedicOption ShowShielded { get; set; } = MedicOption.ShieldedAndMedic;
 
-    [ModdedEnumOption<MedicOption>("TouOptionMedicWhoGetsMurderAttemptIndicator",
+    [ModdedEnumOption<MedicOption>("TouOptionMedicWhoGetsMurderAttemptIndicator", "", null,
         ["TouOptionMedicShieldEnumMedic", "TouOptionMedicShieldEnumShielded", "TouOptionMedicShieldEnumShieldedAndMedic", "TouOptionMedicShieldEnumEveryone", "TouOptionMedicShieldEnumNobody"])]
     public MedicOption WhoGetsNotification { get; set; } = MedicOption.Medic;
 

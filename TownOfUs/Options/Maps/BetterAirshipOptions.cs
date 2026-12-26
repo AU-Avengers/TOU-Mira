@@ -65,17 +65,17 @@ public sealed class BetterAirshipOptions : AbstractOptionGroup
         };
 
     public ModdedEnumOption<MapDoorType> AirshipDoorType { get; set; } = new("TownOfUsMira.BetterMaps.Option.AirshipDoorType",
-        MapDoorType.Airship,
+        MapDoorType.Airship, string.Empty, null,
         [
             "TownOfUsMira.BetterMaps.Option.DoorsEnumSkeld", "TownOfUsMira.BetterMaps.Option.DoorsEnumPolus", "TownOfUsMira.BetterMaps.Option.DoorsEnumAirship",
             "TownOfUsMira.BetterMaps.Option.DoorsEnumFungle", "TownOfUsMira.BetterMaps.Option.DoorsEnumSubmerged", "TownOfUsMira.BetterMaps.Option.DoorsEnumNoDoors",
             "TownOfUsMira.BetterMaps.Option.DoorsEnumRandom"
         ]);
 
-    [ModdedEnumOption<SpawnModes>("TownOfUsMira.BetterMaps.Option.AirshipSpawnMode", ["TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumNormal", "TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumSameSpawns", "TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumHostChoosesOne"])]
+    [ModdedEnumOption<SpawnModes>("TownOfUsMira.BetterMaps.Option.AirshipSpawnMode", "", null, ["TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumNormal", "TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumSameSpawns", "TownOfUsMira.BetterMaps.Option.AirshipSpawnEnumHostChoosesOne"])]
     public SpawnModes SpawnMode { get; set; } = SpawnModes.Normal;
 
-    public ModdedEnumOption<Locations> SingleLocation { get; } = new("TownOfUsMira.BetterMaps.Option.AirshipSingleLocation", Locations.MainHall,
+    public ModdedEnumOption<Locations> SingleLocation { get; } = new("TownOfUsMira.BetterMaps.Option.AirshipSingleLocation", Locations.MainHall, string.Empty, null,
         ["TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumMainHall", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumKitchen", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumCargoBay", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumEngineRoom", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumBrig", "TownOfUsMira.BetterMaps.Option.AirshipSpawnLocationEnumRecords"])
     {
         Visible = () => OptionGroupSingleton<BetterAirshipOptions>.Instance.SpawnMode == SpawnModes.HostChoosesOne,

@@ -21,7 +21,7 @@ public sealed class TraitorRole(IntPtr cppPtr)
         customRole.GetCount()! > 0 && customRole.GetChance()! > 0 ||
         OptionGroupSingleton<AllianceModifierOptions>.Instance.CrewpostorChance > 0;
     public bool? ForceShowRoleOnWiki => CanBeGuessed ? true : null;
-    public bool CanSpawnOnCurrentMode() => false;
+    public bool CanSpawnOnCurrentMode() => MiscUtils.CurrentGamemode() is TouGamemode.Normal;
     [HideFromIl2Cpp] public List<RoleBehaviour> ChosenRoles { get; } = [];
     [HideFromIl2Cpp] public RoleBehaviour? RandomRole { get; set; }
     [HideFromIl2Cpp] public RoleBehaviour? SelectedRole { get; set; }

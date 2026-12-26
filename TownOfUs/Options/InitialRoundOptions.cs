@@ -13,6 +13,7 @@ public sealed class InitialRoundOptions : AbstractOptionGroup
     public override LoadableAsset<Sprite> Sprite => TouRoleIcons.TimeLord;
 
     [ModdedEnumOption<ModReveal>("TouOptionModifierReveal",
+        "", null,
         [
             "TouOptionModifierRevealEnumAlliance",
             "TouOptionModifierRevealEnumUniversal",
@@ -28,6 +29,7 @@ public sealed class InitialRoundOptions : AbstractOptionGroup
     public float GameStartCd { get; set; } = 10f;
 
     [ModdedEnumOption<StartCooldownType>("TouOptionStartCooldownMode",
+        "", null,
         [
             "TouOptionStartCooldownModeEnumAllButtons",
             "TouOptionStartCooldownModeEnumSpecificCooldowns",

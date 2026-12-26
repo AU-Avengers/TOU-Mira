@@ -17,7 +17,7 @@ public sealed class PostmortemOptions : AbstractOptionGroup
         new("TouOptionDeadSeeVotes", true);
 
     public ModdedEnumOption<GhostModeGlobal> DeadSeePrivateChat { get; set; } =
-        new("TouOptionDeadSeePrivateChat", GhostModeGlobal.DisabledUponDeath,
+        new("TouOptionDeadSeePrivateChat", GhostModeGlobal.DisabledUponDeath, string.Empty, null,
             [
                 "TouOptionDeadSeePrivateChatEnumDisabled",
                 "TouOptionDeadSeePrivateChatEnumDisabledUponDeath",
@@ -26,7 +26,7 @@ public sealed class PostmortemOptions : AbstractOptionGroup
             ]);
 
     public ModdedEnumOption<GhostModeInGame> DeadCanHaunt { get; set; } =
-        new("TouOptionDeadCanHaunt", GhostModeInGame.DisabledUponDeath,
+        new("TouOptionDeadCanHaunt", GhostModeInGame.DisabledUponDeath, string.Empty, null,
             [
                 "TouOptionDeadCanHauntEnumDisabled",
                 "TouOptionDeadCanHauntEnumDisabledUponDeath",

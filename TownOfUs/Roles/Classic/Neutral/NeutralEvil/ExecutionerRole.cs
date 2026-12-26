@@ -34,12 +34,13 @@ public sealed class ExecutionerRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownO
     }
     public void AnnounceKill(PlayerControl source, PlayerControl victim)
     {
-        var text = OptionGroupSingleton<ExecutionerOptions>.Instance.ExeAnonymizeWin
+        var anonWin = OptionGroupSingleton<ExecutionerOptions>.Instance.ExeAnonymizeWin.Value;
+        var text = anonWin
             ? MiraLocaleManager.Get("TownOfUsMira.Role.AnonymousVictoryKillNotif").Replace("<source>", source.Data.PlayerName)
             : MiraLocaleManager.Get("TownOfUsMira.Role.ExecutionerTormentNotif");
         var notif = Helpers.CreateAndShowNotification(
             $"<b>{text.Replace("<victim>", victim.Data.PlayerName)}</b>",
-            Color.white, new Vector3(0f, 2f, -20f), spr: TouRoleIcons.Jester);
+            Color.white, new Vector3(0f, 2f, -20f), spr: anonWin ? TouRoleIcons.Neutral : TouRoleIcons.Executioner);
         notif.AdjustNotification();
         notif.alphaTimer = 5f;
     }
@@ -164,7 +165,7 @@ public sealed class ExecutionerRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownO
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Executioner, "TouMira.Role.Neutral.Executioner", 1.45f),
         IntroSound = TouAudio.DiscoveredSound,
         Icon = TouRoleIcons.Executioner,
-        OptionsScreenshot = TouBanners.NeutralRoleBanner,
+        OptionsScreenshot = TouBanners.ExecutionerRoleBanner,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
 

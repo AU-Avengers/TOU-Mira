@@ -64,13 +64,13 @@ public sealed class BetterMiraHqOptions : AbstractOptionGroup
         };
 
     public ModdedEnumOption<MiraVentMode> BetterVentNetwork { get; set; } = new("TownOfUsMira.BetterMaps.Option.MiraHqVentNetwork",
-        MiraVentMode.Normal,
+        MiraVentMode.Normal, string.Empty, null,
         [
             "TownOfUsMira.BetterMaps.Option.MiraHqVentModeEnumNormal", "TownOfUsMira.BetterMaps.Option.MiraHqVentModeEnumThreeGroups", "TownOfUsMira.BetterMaps.Option.MiraHqVentModeEnumFourGroups"
         ]);
 
     public ModdedEnumOption<PolusTheme> MapTheme { get; set; } = new("TownOfUsMira.BetterMaps.Option.MapsTheme",
-        PolusTheme.Auto,
+        PolusTheme.Auto, string.Empty, null,
         [
             "TownOfUsMira.BetterMaps.Option.MapsThemeEnumAuto", "TownOfUsMira.BetterMaps.Option.MapsThemeEnumBasic",
             "TownOfUsMira.BetterMaps.Option.MapsThemeEnumHalloween"

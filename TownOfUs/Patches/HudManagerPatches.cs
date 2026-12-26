@@ -17,6 +17,7 @@ using TownOfUs.Modules.DraftMode;
 using TownOfUs.Options;
 using TownOfUs.Options.Maps;
 using TownOfUs.Patches.Options;
+using TownOfUs.Patches.DraftMode;
 using TownOfUs.Roles;
 using TownOfUs.Roles.Neutral;
 using TownOfUs.Roles.Other;
@@ -263,10 +264,21 @@ public static class HudManagerPatches
 
         var roleAssignmentType = OptionGroupSingleton<RoleOptions>.Instance.CurrentRoleDistribution();
 
-        if (CancelCountdownStart.CancelStartButton && AmongUsClient.Instance.AmHost)
+        if (CancelCountdownStart.SafeGameStartManager is { } gameStartManager)
         {
-            CancelCountdownStart.CancelStartButton.gameObject.SetActive(
-                GameStartManager.Instance.startState is GameStartManager.StartingStates.Countdown);
+            if (CancelCountdownStart.CancelStartButton && AmongUsClient.Instance.AmHost)
+            {
+                var postDraftCountdown = GameStartPatch.PostDraftCountdownActive;
+                CancelCountdownStart.CancelStartButton.gameObject.SetActive(
+                    gameStartManager.startState is GameStartManager.StartingStates.Countdown &&
+                    !postDraftCountdown);
+                if (GameStartManager.Instance.StartButton && !postDraftCountdown)
+                {
+                    GameStartManager.Instance.StartButton.gameObject.SetActive(!CancelCountdownStart.CancelStartButton.gameObject.activeSelf);
+                }
+            }
+
+            CancelCountdownStart.UpdateButtonText(gameStartManager);
         }
 
         foreach (var player in PlayerControl.AllPlayerControls)

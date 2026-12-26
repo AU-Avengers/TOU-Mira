@@ -117,7 +117,7 @@ public sealed class PestilenceRole(IntPtr cppPtr)
             ModifierUtils.GetActiveModifiers<PlaguebearerInfectedModifier>();
 
         modifiers.Do(x =>
-            x.Player.RemoveModifier(x));
+            x.RemoveSelf());
         if (player.Data.Role is not PestilenceRole)
         {
             player.ChangeRole(RoleId.Get<PestilenceRole>());
@@ -139,6 +139,11 @@ public sealed class PestilenceRole(IntPtr cppPtr)
         }
 
         Announced = !OptionGroupSingleton<PlaguebearerOptions>.Instance.AnnouncePest;
+
+        if (MeetingHud.Instance)
+        {
+            SetUpNotif();
+        }
     }
 
     public override void Deinitialize(PlayerControl targetPlayer)
@@ -158,6 +163,11 @@ public sealed class PestilenceRole(IntPtr cppPtr)
     {
         RoleBehaviourStubs.OnMeetingStart(this);
 
+        SetUpNotif();
+    }
+
+    public void SetUpNotif()
+    {
         if (Announced)
         {
             return;
@@ -171,7 +181,8 @@ public sealed class PestilenceRole(IntPtr cppPtr)
 
         notif1.AdjustNotification();
 
-        MiscUtils.AddFakeChat(PlayerControl.LocalPlayer.Data, title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true);
+        MiscUtils.CreateFakedChatWithSprite(TouAssets.PlaguebearerPlayerSprite, PlayerControl.LocalPlayer.Data,
+            title, msg.Replace("<role>", MiscUtils.GetReliableHyperlinkText(this)), false, true, true, -0.4f);
     }
 
 

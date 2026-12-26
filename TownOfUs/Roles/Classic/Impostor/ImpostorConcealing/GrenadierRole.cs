@@ -27,7 +27,7 @@ public sealed class GrenadierRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Grenadier, "TouMira.Role.Impostor.Grenadier", 1.45f),
         Icon = TouRoleIcons.Grenadier,
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
+        OptionsScreenshot = TouBanners.GrenadierRoleBanner,
         CanUseVent = OptionGroupSingleton<GrenadierOptions>.Instance.CanVent
     };
 

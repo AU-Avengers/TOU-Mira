@@ -83,7 +83,7 @@ public sealed class AmnesiacRole(IntPtr cppPtr)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Amnesiac, "TouMira.Role.Neutral.Amnesiac", 1.45f),
         IntroSound = TouAudio.MediumIntroSound,
-        OptionsScreenshot = TouBanners.NeutralRoleBanner,
+        OptionsScreenshot = TouBanners.AmnesiacRoleBanner,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>(),
         Icon = TouRoleIcons.Amnesiac
     };
@@ -166,7 +166,7 @@ public sealed class AmnesiacRole(IntPtr cppPtr)
         {
             ModifierUtils.GetActiveModifiers<PlaguebearerInfectedModifier>()
                 .Do(x => x.RemoveSelf());
-            player.AddModifier<PlaguebearerInfectedModifier>(player.PlayerId);
+            player.AddModifier<PlaguebearerInfectedModifier>(player.PlayerId, false);
         }
         else if (player.Data.Role is ArsonistRole)
         {

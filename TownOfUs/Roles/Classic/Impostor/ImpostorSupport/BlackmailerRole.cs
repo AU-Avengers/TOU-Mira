@@ -42,7 +42,7 @@ public sealed class BlackmailerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITown
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Blackmailer, "TouMira.Role.Impostor.Blackmailer", 1.45f),
         UseVanillaKillButton = true,
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
+        OptionsScreenshot = TouBanners.BlackmailerRoleBanner,
         Icon = TouRoleIcons.Blackmailer
     };
 

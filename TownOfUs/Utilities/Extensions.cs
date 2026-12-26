@@ -438,6 +438,54 @@ public static class Extensions
         panel.NameText.transform.localPosition += Vector3.left * 0.05f;
     }
 
+    public static void SetNone(this ShapeshifterPanel panel, int index, int _, Action onClick)
+    {
+        panel.shapeshift = onClick;
+        panel.PlayerIcon.SetFlipX(false);
+        panel.PlayerIcon.ToggleName(false);
+        panel.PlayerIcon.gameObject.SetActive(false);
+
+        SpriteRenderer[] componentsInChildren = panel.GetComponentsInChildren<SpriteRenderer>();
+
+        foreach (var spriteRend in componentsInChildren)
+        {
+            spriteRend.material.SetInt(PlayerMaterial.MaskLayer, index + 2);
+        }
+
+        panel.PlayerIcon.SetMaskLayer(index + 2);
+        panel.PlayerIcon.cosmetics.SetMaskType(PlayerMaterial.MaskType.ComplexUI);
+
+        foreach (var hand in panel.PlayerIcon.Hands)
+        {
+            hand.sharedMaterial = CosmeticsLayer.GetBodyMaterial(PlayerMaterial.MaskType.ComplexUI);
+            hand.gameObject.active = false;
+        }
+
+        foreach (var sprite in panel.PlayerIcon.OtherBodySprites)
+        {
+            sprite.sharedMaterial = CosmeticsLayer.GetBodyMaterial(PlayerMaterial.MaskType.ComplexUI);
+            sprite.gameObject.active = false;
+        }
+
+        var roleIcon = Object.Instantiate(panel.Background, panel.transform).gameObject;
+        roleIcon.name = "RoleIcon";
+        roleIcon.GetComponent<PassiveButton>().Destroy();
+        roleIcon.gameObject.transform.localScale = new Vector3(0.21f, 0.9f, 1);
+        roleIcon.gameObject.transform.localPosition += new Vector3(-0.964f, 0, -2);
+
+        roleIcon.gameObject.GetComponent<SpriteRenderer>().sprite = TouRoleIcons.RandomAny;
+        roleIcon.gameObject.SetActive(true);
+
+        var finalString =
+            "<size=88%>Randomize\nRole</size>";
+        panel.LevelNumberText.transform.parent.gameObject.SetActive(false);
+        panel.NameText.color = Color.white;
+        panel.NameText.text = finalString;
+        panel.NameText.alignment = TextAlignmentOptions.Right;
+        panel.NameText.transform.localPosition += Vector3.left * 0.05f;
+    }
+
+
     public static ShapeshifterPanel GetVictimPanel(this CustomPlayerMenu playerMenu, NetworkedPlayerInfo player)
     {
         return playerMenu.potentialVictims.First(victim =>
@@ -549,9 +597,17 @@ public static class Extensions
         player.inVent = true;
         DebugAnalytics.Instance.Analytics.VentUsed(player.Data);
         vent.EnterVent(player);
-        player.cosmetics.AnimateSkinEnterVent();
-        player.cosmetics.AnimateSkinIdle();
-        myPlayer.Animations.PlayIdleAnimation();
+        if (player.Data.Role is IGhostRole { ShouldUseLivingBody: false })
+        {
+            player.cosmetics.SetGhost();
+            myPlayer.Animations.PlayGhostIdleAnimation();
+        }
+        else
+        {
+            player.cosmetics.AnimateSkinEnterVent();
+            player.cosmetics.AnimateSkinIdle();
+            myPlayer.Animations.PlayIdleAnimation();
+        }
         player.Visible = false;
         player.walkingToVent = false;
         foreach (var anim in player.currentRoleAnimations)
@@ -602,7 +658,64 @@ public static class Extensions
                 NameVisible = false
             };
 
-            player?.RawSetAppearance(fade);
+            player.RawSetAppearance(fade);
+        }
+
+        player!.cosmetics.currentBodySprite.BodySprite.color = color;
+        if (player.cosmetics.GetLongBoi() != null)
+        {
+            player.cosmetics.GetLongBoi().headSprite.color = color;
+            player.cosmetics.GetLongBoi().neckSprite.color = color;
+            player.cosmetics.GetLongBoi().foregroundNeckSprite.color = color;
+        }
+    }
+
+    public static void WraithGhostFade(this PlayerControl player, bool alwaysShowRobe, bool displayFully, out Color color)
+    {
+        player.Visible = true;
+        color = new Color(1f, 1f, 1f, 0f);
+
+        var maxDistance = ShipStatus.Instance.MaxLightRadius *
+                          GameOptionsManager.Instance.currentNormalGameOptions.CrewLightMod;
+
+        if (!PlayerControl.LocalPlayer)
+        {
+            return;
+        }
+
+        if (displayFully)
+        {
+            color.a = 1;
+        }
+        else
+        {
+            var distance = (PlayerControl.LocalPlayer.GetTruePosition() - player.GetTruePosition()).magnitude;
+
+            var distPercent = distance / maxDistance;
+            distPercent = Mathf.Max(0, distPercent - 1);
+
+            var velocity = player.gameObject.GetComponent<Rigidbody2D>().velocity.magnitude;
+            color.a = (alwaysShowRobe ? 0.17f : 0f) + velocity / player.MyPhysics.GhostSpeed * 0.73f;
+            color.a = Mathf.Lerp(color.a, 0, distPercent);
+        }
+
+        if (player.GetAppearanceType() != TownOfUsAppearances.PlayerOnly)
+        {
+            var fade = new VisualAppearance(player.GetDefaultModifiedAppearance(), TownOfUsAppearances.PlayerOnly)
+            {
+                ColorId = TownOfUsPlayerColors.DryRed.ColorId,
+                HatId = "hat_NoHat",
+                SkinId = "skin_None",
+                VisorId = "visor_EmptyVisor",
+                PlayerName = string.Empty,
+                PetId = "pet_EmptyPet",
+                RendererColor = color,
+                NameColor = Color.clear,
+                ColorBlindTextColor = Color.clear,
+                NameVisible = false
+            };
+
+            player.RawSetAppearance(fade);
         }
 
         player!.cosmetics.currentBodySprite.BodySprite.color = color;

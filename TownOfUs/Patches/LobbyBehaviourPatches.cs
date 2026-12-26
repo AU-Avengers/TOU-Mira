@@ -6,6 +6,7 @@ using TownOfUs.Events;
 using TownOfUs.Interfaces;
 using TownOfUs.Events.Impostor;
 using TownOfUs.Events.Modifiers;
+using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Game.Alliance;
 using TownOfUs.Modifiers.Game.Crewmate;
 using TownOfUs.Modules;
@@ -27,6 +28,7 @@ public static class LobbyBehaviourPatches
     [SuppressMessage("Critical Code Smell", "S1215:\"GC.Collect\" should not be called", Justification = "Used to prevent lag.")]
     public static void LobbyStartPatch()
     {
+        ProsecutorRole.HasProsecutedBefore = false;
         ParasiteEvents.NextKillFromParasite = false;
         LoverEvents.NextKillFromLovers = false;
         NoisemakerModifier.ActiveNoisemakerTriggers.Clear();
@@ -60,6 +62,12 @@ public static class LobbyBehaviourPatches
             controlMod.RemoveSelf();
         }
 
+        // Hacky fix, I know. - Atony
+        foreach (var modifier in ModifierManager.Modifiers.OfType<TouBaseGameModifier>())
+        {
+            _ = modifier.Configuration.PopUpIconTmp;
+        }
+
         TeamChatPatches.CleanUpChats();
         GameHistory.ClearAll();
         FakeChatHistory.ClearAll();
@@ -75,6 +83,7 @@ public static class LobbyBehaviourPatches
         MiraAPI.Utilities.Extensions.ClearGarbageCollector();
         FakePlayer.ClearAll();
         StonedPlayer.ClearAll(true);
+        SoulCollectibleObject.ClearAll(true);
         if (TutorialManager.InstanceExists)
         {
             foreach (var mod in MiscUtils.AllBaseGameModifiers)

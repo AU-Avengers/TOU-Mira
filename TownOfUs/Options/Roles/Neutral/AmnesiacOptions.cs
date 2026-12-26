@@ -23,11 +23,11 @@ public sealed class AmnesiacOptions : AbstractRoleOptionGroup<AmnesiacRole>
     };
 
     public ModdedEnumOption<AssassinRemember> AmneTurnImpAssassin { get; } =
-        new($"TouOptionAmnesiacAssassinImpostor", AssassinRemember.IfAssassin,
+        new($"TouOptionAmnesiacAssassinImpostor", AssassinRemember.IfAssassin, string.Empty, null,
             ["TouOptionAmnesiacAssassinEnumNever", "TouOptionAmnesiacAssassinEnumDependentImp", "TouOptionAmnesiacAssassinEnumAlways"]);
 
     public ModdedEnumOption<AssassinRemember> AmneTurnNeutAssassin { get; } =
-        new($"TouOptionAmnesiacAssassinNeutral", AssassinRemember.Always,
+        new($"TouOptionAmnesiacAssassinNeutral", AssassinRemember.Always, string.Empty, null,
             ["TouOptionAmnesiacAssassinEnumNever", "TouOptionAmnesiacAssassinEnumDependentNeut", "TouOptionAmnesiacAssassinEnumAlways"]);
 }
 

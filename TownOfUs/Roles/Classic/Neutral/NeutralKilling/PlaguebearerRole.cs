@@ -157,7 +157,7 @@ public sealed class PlaguebearerRole(IntPtr cppPtr)
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        Player.AddModifier<PlaguebearerInfectedModifier>(Player.PlayerId);
+        Player.AddModifier<PlaguebearerInfectedModifier>(Player.PlayerId, false);
         ClearNonCurrentInfections();
         if (Player.AmOwner && (int)OptionGroupSingleton<PlaguebearerOptions>.Instance.PestChance != 0)
         {
@@ -196,7 +196,7 @@ public sealed class PlaguebearerRole(IntPtr cppPtr)
         return WinConditionMet();
     }
 
-    public static void CheckInfected(PlayerControl source, PlayerControl target)
+    public static void CheckInfected(PlayerControl source, PlayerControl target, bool isDirect = false)
     {
         if (!source || !target)
         {
@@ -208,30 +208,31 @@ public sealed class PlaguebearerRole(IntPtr cppPtr)
         var targetPb = target.Data.Role is PlaguebearerRole;
         if (sourcePb && targetInfection == null)
         {
-            target.AddModifier<PlaguebearerInfectedModifier>(source.PlayerId);
+            target.AddModifier<PlaguebearerInfectedModifier>(source.PlayerId, isDirect);
         }
         else if (targetPb && sourceInfection == null)
         {
-            source.AddModifier<PlaguebearerInfectedModifier>(target.PlayerId);
+            source.AddModifier<PlaguebearerInfectedModifier>(target.PlayerId, isDirect);
         }
         else if (sourceInfection != null && targetInfection == null)
         {
-            target.AddModifier<PlaguebearerInfectedModifier>(sourceInfection.PlagueBearerId);
+            target.AddModifier<PlaguebearerInfectedModifier>(sourceInfection.PlagueBearerId, isDirect);
         }
         else if (targetInfection != null && sourceInfection == null)
         {
-            source.AddModifier<PlaguebearerInfectedModifier>(targetInfection.PlagueBearerId);
+            source.AddModifier<PlaguebearerInfectedModifier>(targetInfection.PlagueBearerId, isDirect);
         }
     }
 
     [MethodRpc((uint)TownOfUsRpc.CheckInfected)]
-    public static void RpcCheckInfected(PlayerControl source, PlayerControl target)
+    public static void RpcCheckInfected(PlayerControl source, PlayerControl target, bool isDirect = false)
     {
         if (LobbyBehaviour.Instance)
         {
             MiscUtils.RunAnticheatWarning(source);
             return;
         }
-        CheckInfected(source, target);
+
+        CheckInfected(source, target, isDirect);
     }
 }

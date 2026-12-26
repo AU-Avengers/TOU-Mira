@@ -63,22 +63,24 @@ public static class ControlledPlayerInteractionPatches
         return true;
     }
 
-    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.CanPet))]
-    [HarmonyPrefix]
-    public static bool PetButtonCanPetPrefix(PlayerControl __instance, ref bool __result)
+    [HarmonyPatch(typeof(PlayerControl), nameof(PlayerControl.FixedUpdate))]
+    [HarmonyPostfix]
+    public static void PetButtonCanPetPrefix(PlayerControl __instance)
     {
         if (LobbyBehaviour.Instance)
         {
-            return true;
+            return;
         }
 
+        var instance = HudManager.Instance;
         if (__instance.TryGetModifierOfType<IControlledModifier>(out var mod))
         {
             var controller = mod.Controller;
             if (controller != null && mod.ControllerDeadCheck() &&
                 mod.State.IsControlling(controller.PlayerId, out _))
             {
-                return (__result = false);
+                instance.UseButton.ToggleVisible(true);
+                instance.PetButton.ToggleVisible(false);
             }
         }
 
@@ -88,11 +90,10 @@ public static class ControlledPlayerInteractionPatches
             if (!controlled.HasDied() &&
                 control.State.IsControlled(controlled.PlayerId, out _))
             {
-                return (__result = false);
+                instance.UseButton.ToggleVisible(true);
+                instance.PetButton.ToggleVisible(false);
             }
         }
-
-        return true;
     }
 
     /// <summary>

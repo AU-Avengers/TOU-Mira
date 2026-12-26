@@ -85,7 +85,7 @@ public sealed class HerbalistRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOf
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Herbalist, "TouMira.Role.Impostor.Herbalist", 1.45f),
         UseVanillaKillButton = false,
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
+        OptionsScreenshot = TouBanners.HerbalistRoleBanner,
         MaxRoleCount = 1,
         Icon = TouRoleIcons.Herbalist,
     };
