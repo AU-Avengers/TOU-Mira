@@ -10,10 +10,10 @@ public static class GhostRoleSabotagePatches
     [HarmonyPrefix]
     public static bool GhostRoleSabotageMinigamePatch(Minigame __instance)
     {
-        var flag = __instance is AuthGame || __instance is AirshipAuthGame || __instance is TuneRadioMinigame || // Comms Minigames
-                   __instance is ReactorMinigame || // Reactor Minigame
-                   __instance is KeypadGame || // Oxygen Minigame
-                   __instance is SwitchMinigame; // Lights Minigame
+        var flag = __instance.TryCast<AuthGame>() != null || __instance.TryCast<AirshipAuthGame>() != null || __instance.TryCast<TuneRadioMinigame>() != null || // Comms Minigames
+                   __instance.TryCast<ReactorMinigame>() != null || // Reactor Minigame
+                   __instance.TryCast<KeypadGame>() != null || // Oxygen Minigame
+                   __instance.TryCast<SwitchMinigame>() != null; // Lights Minigame
 
         if (flag && PlayerControl.LocalPlayer.Data.Role is IGhostRole)
         {
