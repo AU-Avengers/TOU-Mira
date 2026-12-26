@@ -92,6 +92,10 @@ public static class BucketTooltipData
     private static RoleEntry[] GetActiveRoles(RoleListOption bucket)
     {
         // Resolve group bucket to specific buckets
+        if (bucket is RoleListOption.CrewBasic or RoleListOption.ImpBasic)
+        {
+            return [];
+        }
         RoleListOption[] buckets;
         if (_groupBuckets.TryGetValue(bucket, out var grouped))
         {
@@ -121,7 +125,7 @@ public static class BucketTooltipData
                 Error($"All Roles doesn't contain alignment: {b.ToDisplayString()}!");
                 continue;
             }
-            var allRoles = MiscUtils.GetRegisteredRoles(alignment);
+            var allRoles = MiscUtils.GetRegisteredRoles(alignment).ToList();
             foreach (var role in allRoles)
             {
                 var entry = entries.FirstOrDefault(x => x.RoleId == role.Role);

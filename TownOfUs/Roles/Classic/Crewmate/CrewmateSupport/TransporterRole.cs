@@ -146,21 +146,21 @@ public sealed class TransporterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
         {
             if (infectedplayer1 == null)
             {
-                play1.AddModifier<PlaguebearerInfectedModifier>(infectedtrans.PlagueBearerId);
+                play1.AddModifier<PlaguebearerInfectedModifier>(infectedtrans.PlagueBearerId, false);
             }
 
             if (infectedplayer2 == null)
             {
-                play2.AddModifier<PlaguebearerInfectedModifier>(infectedtrans.PlagueBearerId);
+                play2.AddModifier<PlaguebearerInfectedModifier>(infectedtrans.PlagueBearerId, false);
             }
         }
         else if (infectedplayer1 != null)
         {
-            transporter.AddModifier<PlaguebearerInfectedModifier>(infectedplayer1.PlagueBearerId);
+            transporter.AddModifier<PlaguebearerInfectedModifier>(infectedplayer1.PlagueBearerId, false);
         }
         else if (infectedplayer2 != null)
         {
-            transporter.AddModifier<PlaguebearerInfectedModifier>(infectedplayer2.PlagueBearerId);
+            transporter.AddModifier<PlaguebearerInfectedModifier>(infectedplayer2.PlagueBearerId, false);
         }
 
         LookoutEvents.CheckForLookoutWatched(transporter, play1);
@@ -192,11 +192,12 @@ public sealed class TransporterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
             return;
         }
 
+        // TODO: Should improve these checks in general to be like an ITransportTriggerable or smth - Atony
         if (play1.HasModifier<VeteranAlertModifier>() || play1.HasModifier<MedusaGazingModifier>())
         {
             if (transporter.AmOwner)
             {
-                play1.RpcCustomMurder(transporter, MeetingCheck.OutsideMeeting);
+                play1.RpcCustomMurder(transporter, MeetingCheck.OutsideMeeting, createDeadBody: !play1.HasModifier<MedusaGazingModifier>());
             }
 
             return;
@@ -206,7 +207,7 @@ public sealed class TransporterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITown
         {
             if (transporter.AmOwner)
             {
-                play2.RpcCustomMurder(transporter, MeetingCheck.OutsideMeeting);
+                play2.RpcCustomMurder(transporter, MeetingCheck.OutsideMeeting, createDeadBody: !play2.HasModifier<MedusaGazingModifier>());
             }
 
             return;

@@ -129,9 +129,9 @@ public sealed class PlaguebearerRole(IntPtr cppPtr)
     public void ClearNonCurrentInfections()
     {
         // If these aren't cleared, then the plaguebearer will be unable to transform properly.
-        var badInfections = ModifierUtils.GetActiveModifiers<PlaguebearerInfectedModifier>().Where([HideFromIl2Cpp] (x) => x.PlagueBearerId != Player.PlayerId);
+        var badInfections = ModifierUtils.GetActiveModifiers<PlaguebearerInfectedModifier>().Where([HideFromIl2Cpp] (x) => x.PlagueBearerId != Player.PlayerId).ToList();
 
-        if (badInfections.Any())
+        if (badInfections.Count == 0)
         {
             return;
         }
@@ -157,7 +157,7 @@ public sealed class PlaguebearerRole(IntPtr cppPtr)
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        Player.AddModifier<PlaguebearerInfectedModifier>(Player.PlayerId);
+        Player.AddModifier<PlaguebearerInfectedModifier>(Player.PlayerId, false);
         ClearNonCurrentInfections();
         if (Player.AmOwner && (int)OptionGroupSingleton<PlaguebearerOptions>.Instance.PestChance != 0)
         {
@@ -196,38 +196,43 @@ public sealed class PlaguebearerRole(IntPtr cppPtr)
         return WinConditionMet();
     }
 
-    public static void CheckInfected(PlayerControl source, PlayerControl target)
+    public static void CheckInfected(PlayerControl source, PlayerControl target, bool isDirect = false)
     {
+        if (!source || !target)
+        {
+            return;
+        }
         var sourceInfection = source.TryGetModifier<PlaguebearerInfectedModifier>(out var sourceMod) ? sourceMod : null;
         var targetInfection = target.TryGetModifier<PlaguebearerInfectedModifier>(out var targetMod) ? targetMod : null;
         var sourcePb = source.Data.Role is PlaguebearerRole;
         var targetPb = target.Data.Role is PlaguebearerRole;
         if (sourcePb && targetInfection == null)
         {
-            target.AddModifier<PlaguebearerInfectedModifier>(source.PlayerId);
+            target.AddModifier<PlaguebearerInfectedModifier>(source.PlayerId, isDirect);
         }
         else if (targetPb && sourceInfection == null)
         {
-            source.AddModifier<PlaguebearerInfectedModifier>(target.PlayerId);
+            source.AddModifier<PlaguebearerInfectedModifier>(target.PlayerId, isDirect);
         }
         else if (sourceInfection != null && targetInfection == null)
         {
-            target.AddModifier<PlaguebearerInfectedModifier>(sourceInfection.PlagueBearerId);
+            target.AddModifier<PlaguebearerInfectedModifier>(sourceInfection.PlagueBearerId, isDirect);
         }
         else if (targetInfection != null && sourceInfection == null)
         {
-            source.AddModifier<PlaguebearerInfectedModifier>(targetInfection.PlagueBearerId);
+            source.AddModifier<PlaguebearerInfectedModifier>(targetInfection.PlagueBearerId, isDirect);
         }
     }
 
     [MethodRpc((uint)TownOfUsRpc.CheckInfected)]
-    public static void RpcCheckInfected(PlayerControl source, PlayerControl target)
+    public static void RpcCheckInfected(PlayerControl source, PlayerControl target, bool isDirect = false)
     {
         if (LobbyBehaviour.Instance)
         {
             MiscUtils.RunAnticheatWarning(source);
             return;
         }
-        CheckInfected(source, target);
+
+        CheckInfected(source, target, isDirect);
     }
 }

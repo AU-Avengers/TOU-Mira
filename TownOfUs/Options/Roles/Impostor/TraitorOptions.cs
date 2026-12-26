@@ -16,10 +16,19 @@ public sealed class TraitorOptions : AbstractRoleOptionGroup<TraitorRole>
     [ModdedToggleOption("TouOptionTraitorTraitorWontSpawnIfNKIsAlive")]
     public bool NeutralKillingStopsTraitor { get; set; } = false;
 
-    [ModdedToggleOption("TouOptionTraitorDisableExistingImpostorRoles")]
-    public bool RemoveExistingRoles { get; set; } = true;
+    [ModdedToggleOption("TouOptionTraitorCanChangeRole")]
+    public bool TraitorCanChangeRole { get; set; } = true;
 
-    public ModdedEnumOption<CacheRoleGuess> TraitorGuess { get; set; } = new("TouOptionTraitorGuessAs", CacheRoleGuess.ActiveOrCachedRole, ["TouOptionTraitorGuessEnumCached", "TouOptionTraitorGuessEnumActive", "TouOptionTraitorGuessEnumActiveOrCached"]);
+    public ModdedToggleOption RemoveExistingRoles { get; set; } = new("TouOptionTraitorDisableExistingImpostorRoles", true)
+    {
+        Visible = () => OptionGroupSingleton<TraitorOptions>.Instance.TraitorCanChangeRole
+    };
+
+    public ModdedEnumOption<CacheRoleGuess> TraitorGuess { get; set; } = new("TouOptionTraitorGuessAs", CacheRoleGuess.ActiveOrCachedRole, string.Empty, null,
+        ["TouOptionTraitorGuessEnumCached", "TouOptionTraitorGuessEnumActive", "TouOptionTraitorGuessEnumActiveOrCached"])
+    {
+        Visible = () => OptionGroupSingleton<TraitorOptions>.Instance.TraitorCanChangeRole
+    };
 
     public ModdedToggleOption TraitorCanAssassin { get; } =
         new("TouOptionTraitorBecomesAssassin", true);

@@ -1,4 +1,4 @@
-﻿using System.Text;
+﻿/*using System.Text;
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Patches.Stubs;
@@ -135,4 +135,4 @@ public class FrenzyGhostRole(IntPtr cppPtr) : RoleBehaviour(cppPtr), ITownOfUsRo
 
         return win;
     }
-}
+}*/

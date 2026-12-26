@@ -49,7 +49,7 @@ public sealed class HypnotistRole(IntPtr cppPtr)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Hypnotist, "TouMira.Role.Impostor.Hypnotist", 1.45f),
         UseVanillaKillButton = true,
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
+        OptionsScreenshot = TouBanners.HypnotistRoleBanner,
         Icon = TouRoleIcons.Hypnotist
     };
 

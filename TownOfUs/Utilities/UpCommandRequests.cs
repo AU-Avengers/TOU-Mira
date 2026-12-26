@@ -1,7 +1,6 @@
 using AmongUs.GameOptions;
 using MiraAPI.Roles;
-using MiraAPI.Utilities;
-using TownOfUs.Roles;
+using TownOfUs.Patches;
 using TownOfUs.Roles.Other;
 
 namespace TownOfUs.Utilities;
@@ -57,16 +56,7 @@ public static class UpCommandRequests
 
         // First try exact match (with and without spaces)
         // If exact match fails, try fuzzy matching (contains)
-        var role =
-            allRoles.FirstOrDefault(r =>
-                r.GetRoleName().Equals(roleName, StringComparison.OrdinalIgnoreCase) ||
-                r.GetRoleName().Replace(" ", "").Equals(roleName.Replace(" ", ""), StringComparison.OrdinalIgnoreCase) ||
-                (r is ITownOfUsRole { IdPart: var idPart } && idPart.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
-            ?? allRoles.FirstOrDefault(r =>
-                r.GetRoleName().Contains(roleName, StringComparison.OrdinalIgnoreCase) ||
-                roleName.Contains(r.GetRoleName(), StringComparison.OrdinalIgnoreCase) ||
-                (r is ITownOfUsRole { IdPart: var idPart } && (idPart.Contains(roleName, StringComparison.OrdinalIgnoreCase) ||
-                                                 roleName.Contains(idPart, StringComparison.OrdinalIgnoreCase))));
+        var role = allRoles.FirstOrDefault(x => x.GetNamespace(true) == roleName);
         if (role == null)
         {
             return false;
@@ -112,20 +102,11 @@ public static class UpCommandRequests
         // Find the role by name or locale key (filtered to current mode to avoid collisions like Classic vs HnS "Snitch").
         // Use the same matching logic as in ChatCommandsPatch to ensure consistency between lobby and in-game.
         var allRoles = MiscUtils.AllRegisteredRoles
-            .Where(r => !r.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(r));
+            .Where(r => CustomRoleUtils.CanSpawnOnCurrentMode(r));
 
         // First try exact match (with and without spaces)
         // If exact match fails, try fuzzy matching (contains)
-        var foundRole =
-            allRoles.FirstOrDefault(r =>
-                r.GetRoleName().Equals(roleName, StringComparison.OrdinalIgnoreCase) ||
-                r.GetRoleName().Replace(" ", "").Equals(roleName.Replace(" ", ""), StringComparison.OrdinalIgnoreCase) ||
-                (r is ITownOfUsRole { IdPart: var idPart } && idPart.Equals(roleName, StringComparison.OrdinalIgnoreCase)))
-            ?? allRoles.FirstOrDefault(r =>
-                r.GetRoleName().Contains(roleName, StringComparison.OrdinalIgnoreCase) ||
-                roleName.Contains(r.GetRoleName(), StringComparison.OrdinalIgnoreCase) ||
-                (r is ITownOfUsRole { IdPart: var idPart } && (idPart.Contains(roleName, StringComparison.OrdinalIgnoreCase) ||
-                                                 roleName.Contains(idPart, StringComparison.OrdinalIgnoreCase))));
+        var foundRole = allRoles.FirstOrDefault(x => x.GetNamespace(true) == roleName);
         if (foundRole == null)
         {
             return false;

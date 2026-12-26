@@ -6,7 +6,7 @@ jobs:
   build:
     permissions:
       id-token: write  # enable GitHub OIDC token issuance for this job
-      contents: read    # allows action to read repository?
+      contents: write    # allows action to read repository?
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
@@ -65,4 +65,4 @@ jobs:
 
       - name: Push NuGet CI
         run: |
-          dotnet nuget push TownOfUs/bin/Release/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_API_KEY }} --skip-duplicate
+          dotnet nuget push TownOfUs/bin/Release/TownOfUsMira.*.nupkg --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate

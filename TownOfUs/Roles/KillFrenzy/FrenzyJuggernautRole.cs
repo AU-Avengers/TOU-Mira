@@ -1,4 +1,4 @@
-﻿using System.Text;
+﻿/*using System.Text;
 using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Patches.Stubs;
@@ -93,4 +93,4 @@ public sealed class FrenzyJuggernautRole(IntPtr cppPtr) : FrenzyRole(cppPtr), IT
             HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
         }
     }
-}
+}*/

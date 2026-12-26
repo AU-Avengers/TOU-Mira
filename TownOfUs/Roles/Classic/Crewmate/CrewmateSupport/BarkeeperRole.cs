@@ -42,8 +42,8 @@ public sealed class BarkeeperRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOf
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Barkeeper, "TouMira.Role.Crewmate.Barkeeper", 1.45f),
         Icon = TouRoleIcons.Barkeeper,
-        OptionsScreenshot = TouBanners.CrewmateRoleBanner,
-        IntroSound = TouAudio.PotionIntro
+        OptionsScreenshot = TouBanners.BarkeeperRoleBanner,
+        IntroSound = TouAudio.BarkeeperIntroSound
     };
 
     [HideFromIl2Cpp]

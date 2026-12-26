@@ -76,7 +76,7 @@ public sealed class GlitchRole(IntPtr cppPtr)
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Glitch, "TouMira.Role.Neutral.Glitch", 1.45f),
         CanUseVent = OptionGroupSingleton<GlitchOptions>.Instance.CanVent.Value is not GlitchVent.Never,
         IntroSound = TouAudio.GlitchSound,
-        OptionsScreenshot = TouBanners.NeutralRoleBanner,
+        OptionsScreenshot = TouBanners.GlitchRoleBanner,
         Icon = TouRoleIcons.Glitch,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };

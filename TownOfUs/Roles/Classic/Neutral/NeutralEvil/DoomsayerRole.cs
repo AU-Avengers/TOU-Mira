@@ -96,10 +96,14 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
     public int NumberOfGuesses { get; set; }
     public int IncorrectGuesses { get; set; }
     public bool AllGuessesCorrect { get; set; }
+    public bool IsInFinalMeeting { get; set; }
 
     [HideFromIl2Cpp] public List<PlayerControl> AllVictims { get; } = [];
 
-    public bool ContinuesGame => !Player.HasDied() && OptionGroupSingleton<DoomsayerOptions>.Instance.DoomContinuesGame && Helpers.GetAlivePlayers().Count > 1;
+    public bool ContinuesGame => !Player.HasDied()
+        && OptionGroupSingleton<DoomsayerOptions>.Instance.DoomContinuesGame
+        && Helpers.GetAlivePlayers().Count > 1
+        && !IsInFinalMeeting;
     public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<VigilanteRole>());
     public DoomableType DoomHintType => DoomableType.Insight;
     public string IdPart => "Doomsayer";
@@ -117,7 +121,7 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Doomsayer, "TouMira.Role.Neutral.Doomsayer", 1.45f),
         IntroSound = TouAudio.QuestionSound,
         Icon = TouRoleIcons.Doomsayer,
-        OptionsScreenshot = TouBanners.NeutralRoleBanner,
+        OptionsScreenshot = TouBanners.DoomsayerRoleBanner,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
 
@@ -192,7 +196,9 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
     {
         RoleBehaviourStubs.OnMeetingStart(this);
 
-        if (OptionGroupSingleton<DoomsayerOptions>.Instance.DoomsayerGuessAllAtOnce)
+        var opts = OptionGroupSingleton<DoomsayerOptions>.Instance;
+
+        if (opts.DoomsayerGuessAllAtOnce)
         {
             NumberOfGuesses = 0;
         }
@@ -206,6 +212,25 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
             IncorrectGuesses = 0;
             AllVictims.Clear();
             AllGuessesCorrect = false;
+
+            // Check if the Doomsayer has any guesses left this meeting.
+            // If not, flag this as their final meeting so ContinuesGame stops blocking game end.
+            if (!IsInFinalMeeting && opts.DoomContinuesGame)
+            {
+                var playersAlive = PlayerControl.AllPlayerControls.Count(x => !x.HasDied() && !x.IsJailed() && x != Player);
+                var guessesNeeded = playersAlive < 3 ? 2 : (int)opts.DoomsayerGuessesToWin;
+                var guessableCount = meeting.playerStates?.Count(va => !IsExempt(va)) ?? 0;
+
+                // In non-AllAtOnce mode: used up all cumulative guesses
+                bool outOfGuesses = !opts.DoomsayerGuessAllAtOnce && NumberOfGuesses >= guessesNeeded;
+                // In either mode: no guessable targets remain
+                bool noTargets = guessableCount == 0;
+
+                if (outOfGuesses || noTargets)
+                {
+                    IsInFinalMeeting = true;
+                }
+            }
         }
 
         GenerateReport();
@@ -293,10 +318,10 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
             var roles = MiscUtils.GetPotentialRoles().Where(x => (x is not IDoomable { DoomHintType: not DoomableType.Default } ||
                 x is not IUnguessable) && !x.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(x)).ToList();
 
-            var allRoles = MiscUtils.AllRoles.Where(x => (x is not IDoomable { DoomHintType: not DoomableType.Default } ||
-                x is not IUnguessable) && !x.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(x)).Where(x => x is IGuessable && !roles.Contains(x));
+            var allRoles = MiscUtils.AllRoles.Where(x => (x is IDoomable doomRole && doomRole.DoomHintType == DoomableType.Default &&
+                x is not IUnguessable || x is not IDoomable) && !x.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(x)).Where(x => x is IGuessable && !roles.Contains(x)).ToList();
 
-            if (allRoles.Any())
+            if (allRoles.Count > 0)
             {
                 foreach (var addedRole in allRoles)
                 {
@@ -314,9 +339,9 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
                 roles = MiscUtils.GetPotentialRoles().Where(x => x is IDoomable { DoomHintType: var doomHint } && doomHint == hintType &&
                     x is not IUnguessable && !x.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(x)).ToList();
 
-                allRoles = MiscUtils.AllRoles.Where(x => x is IDoomable { DoomHintType: var doomHint } && doomHint == hintType &&
-                                                               x is not IUnguessable && !x.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(x)).Where(x => x is IGuessable && !roles.Contains(x));
-                if (allRoles.Any())
+                allRoles = MiscUtils.AllRoles.Where(x => x is IDoomable doomRole && doomRole.DoomHintType == hintType &&
+                                                               x is not IUnguessable && !x.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(x)).Where(x => x is IGuessable && !roles.Contains(x)).ToList();
+                if (allRoles.Count > 0)
                 {
                     foreach (var addedRole in allRoles)
                     {
@@ -392,9 +417,16 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
         }
 
         var player = GameData.Instance.GetPlayerById(voteArea.PlayerId).Object;
+        var options = OptionGroupSingleton<DoomsayerOptions>.Instance;
+        var currentRound = HudManagerHelper.Instance.CurrentRound;
 
         var shapeMenu = GuesserMenu.Create();
-        shapeMenu.Begin(IsRoleValid, ClickRoleHandle);
+        shapeMenu.BeginWithExtra(
+            false,
+            AlignmentMatch,
+            IsRoleValid,
+            ClickRoleHandle,
+            onAlignmentClick: ClickAlignmentHandle);
 
         void ClickRoleHandle(RoleBehaviour role)
         {
@@ -419,6 +451,44 @@ public sealed class DoomsayerRole(IntPtr cppPtr)
             var victim = pickVictim ? player : Player;
 
             ClickHandler(victim, voteArea.PlayerId);
+        }
+
+        void ClickAlignmentHandle(RoleAlignment alignment)
+        {
+            var victim = GuesserMenu.IsCorrectAlignmentGuess(player, alignment) ? player : Player;
+            ClickHandler(victim, voteArea.PlayerId);
+        }
+
+        bool AlignmentMatch(RoleAlignment alignment)
+        {
+            return alignment switch
+            {
+                RoleAlignment.NeutralBenign or
+                    RoleAlignment.NeutralEvil or
+                    RoleAlignment.NeutralKilling or
+                    RoleAlignment.NeutralOutlier => IsAlignmentGuessAvailable(
+                        options.NeutralAlignmentGuessing.Value),
+                RoleAlignment.ImpostorConcealing or
+                    RoleAlignment.ImpostorKilling or
+                    RoleAlignment.ImpostorPower or
+                    RoleAlignment.ImpostorSupport => IsAlignmentGuessAvailable(
+                        options.ImpostorAlignmentGuessing.Value),
+                _ => false
+            };
+        }
+
+        bool IsAlignmentGuessAvailable(AlignmentGuessMode mode)
+        {
+            return mode switch
+            {
+                AlignmentGuessMode.After1Round => currentRound > 1,
+                AlignmentGuessMode.After2Rounds => currentRound > 2,
+                AlignmentGuessMode.After3Rounds => currentRound > 3,
+                AlignmentGuessMode.After4Rounds => currentRound > 4,
+                AlignmentGuessMode.After5Rounds => currentRound > 5,
+                AlignmentGuessMode.Always => true,
+                _ => false
+            };
         }
 
         void ClickHandler(PlayerControl victim, byte targetId)

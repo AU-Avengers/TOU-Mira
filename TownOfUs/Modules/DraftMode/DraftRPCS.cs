@@ -87,8 +87,11 @@ public static class DraftRpcs
     {
         if (!FromHost(sender)) return;
 
+        TownOfUs.Patches.DraftMode.GameStartPatch.PostDraftCountdownActive = true;
+        TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
+
         var mode = DraftRecapMode.Nothing;
-        var entries = new List<(int slot, string label, string colorHex)>();
+        var entries = new List<(int slot, string label, string colorHex, string icon)>();
         var tokens = (recapData ?? string.Empty).Split('|');
         if (int.TryParse(tokens[0], out var modeInt) && Enum.IsDefined(typeof(DraftRecapMode), modeInt))
         {
@@ -96,9 +99,9 @@ public static class DraftRpcs
             foreach (var token in tokens.Skip(1))
             {
                 var parts = token.Split(':');
-                if (parts.Length >= 3 && int.TryParse(parts[0], out var slot) && slot > 0)
+                if (parts.Length >= 4 && int.TryParse(parts[0], out var slot) && slot > 0)
                 {
-                    entries.Add((slot, parts[1], parts[2]));
+                    entries.Add((slot, parts[1], parts[2], parts[3]));
                 }
             }
         }
@@ -250,10 +253,11 @@ public sealed class DraftPickConfirmedRpc(TownOfUsPlugin plugin, uint id)
 
         DraftManager.ConfirmPick(data.Slot, data.RoleId);
 
-        if (data.Slot == DraftManager.GetSlotForPlayer(PlayerControl.LocalPlayer.PlayerId) && data.RoleId != 0)
+        if (data.Slot == DraftManager.GetSlotForPlayer(PlayerControl.LocalPlayer.PlayerId))
         {
             DraftScreenController.Hide();
-            DraftScreenController.ShowFinalPickNotification(data.RoleId);
+            if (data.RoleId != DraftRolePool.HiddenRoleId)
+                DraftScreenController.ShowFinalPickNotification(data.RoleId);
         }
     }
 }
@@ -314,7 +318,7 @@ public static class DraftNetworkHelper
         {
             Rpc<DraftPickConfirmedRpc>.Instance.SendTo(PlayerControl.LocalPlayer, pickerClient.Id,
                 new DraftPickConfirmedData { Slot = slot, RoleId = roleId, TimedOut = timedOut });
-            publicRoleId = 0;
+            publicRoleId = DraftRolePool.HiddenRoleId;
         }
 
         Rpc<DraftPickConfirmedRpc>.Instance.Send(PlayerControl.LocalPlayer,
@@ -380,8 +384,8 @@ public static class DraftNetworkHelper
         {
             var lines = entries.Select(e =>
             {
-                var label = (mode == DraftRecapMode.Role ? e.RoleName : e.TeamLabel).Replace(":", "").Replace("|", "");
-                return $"{e.SlotNumber}:{label}:{e.ColorHex}";
+                var label = e.Label.Replace(":", "").Replace("|", "");
+                return $"{e.SlotNumber}:{label}:{e.ColorHex}:{e.Icon}";
             });
             recapData += "|" + string.Join("|", lines);
         }

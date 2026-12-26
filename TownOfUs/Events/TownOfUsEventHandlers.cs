@@ -54,6 +54,7 @@ using Object = UnityEngine.Object;
 
 namespace TownOfUs.Events;
 
+[RegisterEventContainer]
 public static class TownOfUsEventHandlers
 {
     public enum LogLevel
@@ -329,11 +330,13 @@ public static class TownOfUsEventHandlers
 
         var exeButton = CustomButtonSingleton<ExeTormentButton>.Instance;
         var jestButton = CustomButtonSingleton<JesterHauntButton>.Instance;
-        var phantomButton = CustomButtonSingleton<PhantomSpookButton>.Instance;
+        var phantomButton = CustomButtonSingleton<SpectreSpookButton>.Instance;
+        var deathButton = CustomButtonSingleton<DeathReapButton>.Instance;
 
         exeButton.Show = false;
         jestButton.Show = false;
         phantomButton.Show = false;
+        deathButton.Show = false;
     }
 
     [RegisterEvent(-100)]
@@ -648,6 +651,7 @@ public static class TownOfUsEventHandlers
 
         BaseFakePlayer.ClearAll();
         VitalsBodyPatches.ClearMissingPlayers();
+        SoulCollectibleObject.ClearAll();
     }
 
     [RegisterEvent]
@@ -663,6 +667,7 @@ public static class TownOfUsEventHandlers
 
         BaseFakePlayer.ClearAll();
         VitalsBodyPatches.ClearMissingPlayers();
+        // SoulCollectibleObject.ClearAll();
     }
 
     [RegisterEvent(500)]

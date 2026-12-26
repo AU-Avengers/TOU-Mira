@@ -67,8 +67,9 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Ambassador, "TouMira.Role.Impostor.Ambassador", 1.45f),
         MaxRoleCount = 1,
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
-        Icon = TouRoleIcons.Ambassador
+        OptionsScreenshot = TouBanners.AmbassadorRoleBanner,
+        Icon = TouRoleIcons.Ambassador,
+        IntroSound = TouAudio.AmbassadorIntroSound
     };
 
     [HideFromIl2Cpp]
@@ -221,7 +222,7 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
             .Where(x => x is ISpawnChange { NoSpawn: true } || x.Role is RoleTypes.Impostor || x.IsDead || x is ITownOfUsRole
             {
                 RoleAlignment: RoleAlignment.ImpostorPower
-            }).Select(x => x.Role);
+            }).Select(x => x.Role).ToList();
         var impRoles = MiscUtils.GetRolesToAssign(ModdedRoleTeams.Impostor, x => !excluded.Contains(x.Role))
             .Select(x => x.RoleType).ToList();
 
@@ -259,7 +260,8 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
         if (!player._object.Is(RoleAlignment.ImpostorKilling) && !player._object.Is(RoleAlignment.ImpostorPower))
         {
             var curRoleList = MiscUtils.GetPotentialRoles()
-                .Where(role => impRoles.Contains((ushort)role.Role));
+                .Where(role => impRoles.Contains((ushort)role.Role))
+                .ToList();
 
             if (TutorialManager.InstanceExists)
             {
@@ -267,7 +269,8 @@ public sealed class AmbassadorRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownO
                     .Where(x => !excluded.Contains(x.Role))
                     .Select(x => (ushort)x.Role).ToList();
                 curRoleList = MiscUtils.AllRegisteredRoles
-                    .Where(role => impRoles.Contains((ushort)role.Role));
+                    .Where(role => impRoles.Contains((ushort)role.Role))
+                    .ToList();
             }
             foreach (var roleBehaviour in curRoleList)
             {

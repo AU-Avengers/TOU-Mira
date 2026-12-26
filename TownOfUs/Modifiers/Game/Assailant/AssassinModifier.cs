@@ -1,8 +1,10 @@
 ﻿using System.Globalization;
+using AmongUs.GameOptions;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
+using Reactor.Networking.Attributes;
 using Reactor.Utilities;
 using TownOfUs.Modifiers.Crewmate;
 using TownOfUs.Modules;
@@ -253,7 +255,6 @@ public class AssassinModifier : TouGameModifier, IWikiDiscoverable
         {
             var realRole = player.Data.Role;
 
-
             var pickVictim = role.Role == realRole.Role;
             if (player.TryGetModifierOfType<ICachedRole>(out var cachedMod))
             {
@@ -269,10 +270,7 @@ public class AssassinModifier : TouGameModifier, IWikiDiscoverable
             }
             var victim = pickVictim ? player : Player;
 
-            LastAttemptedVictim = player;
-            LastGuessedItem = $"{role.TeamColor.ToTextColor()}{role.GetRoleName()}</color>";
-            LastGuessedIsRole = true;
-            LastGuessedItemId = (ushort)role.Role;
+            RpcSendAssassinInfo(Player, victim, true, (ushort)role.Role);
 
             if (ClickHandler(victim) && victim == Player)
             {
@@ -285,11 +283,7 @@ public class AssassinModifier : TouGameModifier, IWikiDiscoverable
             var pickVictim = player.HasModifier(modifier.TypeId);
             var victim = pickVictim ? player : Player;
 
-            LastAttemptedVictim = player;
-            LastGuessedItem =
-                $"{MiscUtils.GetRoleColour(modifier.ModifierName.Replace(" ", string.Empty)).ToTextColor()}{modifier.ModifierName}</color>";
-            LastGuessedIsRole = false;
-            LastGuessedItemId = modifier.TypeId;
+            RpcSendAssassinInfo(Player, victim, false, modifier.TypeId);
 
             if (ClickHandler(victim) && victim == Player)
             {
@@ -359,6 +353,36 @@ public class AssassinModifier : TouGameModifier, IWikiDiscoverable
 
             shapeMenu.Close();
             return true;
+        }
+    }
+
+    [MethodRpc((uint)TownOfUsRpc.SendAssassinInfo)]
+    public static void RpcSendAssassinInfo(PlayerControl guesser, PlayerControl victim, bool guessedRole, uint itemId)
+    {
+        if (!guesser.TryGetModifier<AssassinModifier>(out var assassin))
+        {
+            return;
+        }
+
+        assassin.LastAttemptedVictim = victim;
+        assassin.LastGuessedIsRole = guessedRole;
+        assassin.LastGuessedItemId = itemId;
+        if (guessedRole)
+        {
+            var role = RoleManager.Instance.GetRole((RoleTypes)itemId);
+            if (role != null)
+            {
+                assassin.LastGuessedItem = $"{role.TeamColor.ToTextColor()}{role.GetRoleName()}</color>";
+            }
+        }
+        else
+        {
+            var modifier = ModifierManager.Modifiers.FirstOrDefault(x => x.TypeId == itemId);
+            if (modifier != null)
+            {
+                assassin.LastGuessedItem =
+                    $"{MiscUtils.GetModifierColour(modifier).ToTextColor()}{modifier.ModifierName}</color>";
+            }
         }
     }
 

@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using System.Text;
 using HarmonyLib;
+using BepInEx.Logging;
 using MiraAPI.GameOptions;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
@@ -27,7 +28,9 @@ public static class ChatPatches
     private static readonly char[] separator = [' '];
     public static string GetLobbyRulesText()
     {
-        var dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+        var dir = TownOfUsPlugin.IsMobile
+            ? ModCompatibility.StarlightPath
+            : Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
         if (string.IsNullOrEmpty(dir)) return string.Empty;
         var path = Path.Combine(dir, "LobbyRules.txt");
         if (!File.Exists(path)) return string.Empty;
@@ -141,7 +144,26 @@ public static class ChatPatches
             return false;
         }
 
-        // Adds /kick
+        // Adds /id
+        if (textRegular.StartsWith("/id", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!AmongUsClient.Instance.AmHost)
+            {
+                MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
+                    "<color=#FF6060>Only the host can use this command.</color>");
+                ClearChat(__instance);
+                return false;
+            }
+
+            var lines = string.Join("\n", PlayerControl.AllPlayerControls.ToArray()
+                .Select(p => $"<color=#000000>{p.Data?.PlayerName ?? "?"}'s ID : {GetClientId(p)}</color>"));
+            MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName, lines);
+
+            ClearChat(__instance);
+            return false;
+        }
+
+        // /kick accepts a player name or a client ID
         if (textRegular.StartsWith("/kick ", StringComparison.OrdinalIgnoreCase))
         {
             if (!AmongUsClient.Instance.AmHost)
@@ -152,30 +174,44 @@ public static class ChatPatches
                 return false;
             }
 
-            string targetName = textRegular[6..].Trim();
-            var target = PlayerControl.AllPlayerControls.FirstOrDefault(p => p.Data?.PlayerName.Equals(targetName, StringComparison.OrdinalIgnoreCase) == true);
-
-            if (target == null)
+            var targetArg = textRegular[6..].Trim();
+            PlayerControl? target;
+            if (int.TryParse(targetArg, out var clientId))
             {
-                MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
-                    $"<color=#FF0000>Player \"{targetName}\" not found.</color>");
-                ClearChat(__instance);
-                return false;
+                target = FindPlayerByClientId(clientId);
+                if (target == null)
+                {
+                    MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
+                        $"<color=#FF6060>No player with ID {targetArg}.</color>");
+                    ClearChat(__instance);
+                    return false;
+                }
+            }
+            else
+            {
+                target = PlayerControl.AllPlayerControls.FirstOrDefault(p =>
+                    p.Data?.PlayerName.Equals(targetArg, StringComparison.OrdinalIgnoreCase) == true);
+                if (target == null)
+                {
+                    MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
+                        $"<color=#FF0000>Player \"{targetArg}\" not found.</color>");
+                    ClearChat(__instance);
+                    return false;
+                }
+
+                clientId = target.OwnerId;
             }
 
             if (target.AmOwner)
             {
                 MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
-                    "<color=#FF0000>You cannot kick yourself.</color>");
+                    "<color=#FF6060>You cannot kick yourself.</color>");
                 ClearChat(__instance);
                 return false;
             }
 
-            var clientId = target.OwnerId;
             if (clientId == -1)
             {
-                MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
-                    "<color=#FF0000>Could not find player.</color>");
                 ClearChat(__instance);
                 return false;
             }
@@ -189,41 +225,55 @@ public static class ChatPatches
             return false;
         }
 
-        // Adds /ban
+        // /ban accepts a player name or a client ID
         if (textRegular.StartsWith("/ban ", StringComparison.OrdinalIgnoreCase))
         {
             if (!AmongUsClient.Instance.AmHost)
             {
                 MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
-                    "<color=#FF0000>Only the host can use this command.</color>");
+                    "<color=#FF6060>Only the host can use this command.</color>");
                 ClearChat(__instance);
                 return false;
             }
 
-            string targetName = textRegular[5..].Trim();
-            var target = PlayerControl.AllPlayerControls.FirstOrDefault(p => p.Data?.PlayerName.Equals(targetName, StringComparison.OrdinalIgnoreCase) == true);
-
-            if (target == null)
+            var targetArg = textRegular[5..].Trim();
+            PlayerControl? target;
+            if (int.TryParse(targetArg, out var clientId))
             {
-                MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
-                    $"<color=#FF0000>Player \"{targetName}\" not found.</color>");
-                ClearChat(__instance);
-                return false;
+                target = FindPlayerByClientId(clientId);
+                if (target == null)
+                {
+                    MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
+                        $"<color=#FF6060>No player with ID {targetArg}.</color>");
+                    ClearChat(__instance);
+                    return false;
+                }
+            }
+            else
+            {
+                target = PlayerControl.AllPlayerControls.FirstOrDefault(p =>
+                    p.Data?.PlayerName.Equals(targetArg, StringComparison.OrdinalIgnoreCase) == true);
+                if (target == null)
+                {
+                    MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
+                        $"<color=#FF0000>Player \"{targetArg}\" not found.</color>");
+                    ClearChat(__instance);
+                    return false;
+                }
+
+                clientId = target.OwnerId;
             }
 
             if (target.AmOwner)
             {
                 MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
-                    "<color=#FF0000>You cannot ban yourself.</color>");
+                    "<color=#FF6060>You cannot ban yourself.</color>");
                 ClearChat(__instance);
                 return false;
             }
 
-            var clientId = target.OwnerId;
             if (clientId == -1)
             {
-                MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
-                    "<color=#FF0000>Could not find player.</color>");
                 ClearChat(__instance);
                 return false;
             }
@@ -234,6 +284,44 @@ public static class ChatPatches
                 $"Banned <color=#FFA500>{target.Data.PlayerName}</color>.");
 
             ClearChat(__instance);
+            return false;
+        }
+
+        if (spaceLess.StartsWith("/", StringComparison.OrdinalIgnoreCase)
+            && summaryCommandList.Any(x => spaceLess.Contains(x, StringComparison.OrdinalIgnoreCase)))
+        {
+            systemName = $"<color=#8BFDFD>{MiraLocaleManager.Get("EndGameSummary")}</color>";
+            var title = systemName;
+            var msg = MiraLocaleManager.Get("SummaryMissingError");
+            var summary = GameHistory.EndGameSummary;
+            switch (LocalSettingsTabSingleton<TouLocalTabPractice>.Instance.SummaryMessageAppearance.Value)
+            {
+                case GameSummaryAppearance.Advanced:
+                    summary = GameHistory.EndGameSummaryAdvanced;
+                    break;
+                case GameSummaryAppearance.Simplified:
+                    summary = GameHistory.EndGameSummarySimple;
+                    break;
+            }
+            if (summary != string.Empty)
+            {
+                var factionText = string.Empty;
+                if (GameHistory.WinningFaction != string.Empty)
+                {
+                    factionText =
+                        $"<size=80%>{MiraLocaleManager.Get("EndResult").Replace("<victoryType>", GameHistory.WinningFaction)}</size>\n";
+                }
+
+                title = $"{systemName}\n<size=62%>{factionText}{summary}</size>";
+                msg = string.Empty;
+            }
+
+            MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, title, msg);
+
+            __instance.freeChatField.Clear();
+            __instance.quickChatMenu.Clear();
+            __instance.quickChatField.Clear();
+            __instance.UpdateChatMode();
             return false;
         }
 
@@ -501,7 +589,7 @@ public static class ChatPatches
                             targetPlayerName = string.Join(" ", parts.Skip(1));
                         }
 
-                        var allRoles = MiscUtils.SpawnableRoles;
+                        var allRoles = MiscUtils.SpawnableRoles.ToList();
                         var matchingRole =
                             allRoles.FirstOrDefault(role =>
                                 role.GetRoleName().Equals(roleNameInput, StringComparison.OrdinalIgnoreCase) ||
@@ -533,7 +621,7 @@ public static class ChatPatches
                                 else
                                 {
                                     targetName = targetPlayer.Data.PlayerName;
-                                    var roleIdentifier = matchingRole is ITownOfUsRole { IdPart: var idPart } ? idPart : matchingRole.GetRoleName();
+                                    var roleIdentifier = matchingRole.GetNamespace(true);
                                     RpcForcePlayerRole(PlayerControl.LocalPlayer, targetPlayer);
                                     UpCommandRequests.SetRequest(targetName, roleIdentifier);
                                     MiscUtils.AddSystemChat(PlayerControl.LocalPlayer.Data, systemName,
@@ -544,7 +632,7 @@ public static class ChatPatches
                             {
                                 // Request for self
                                 targetName = PlayerControl.LocalPlayer.Data.PlayerName;
-                                var roleIdentifier = matchingRole is ITownOfUsRole { IdPart: var idPart } ? idPart : matchingRole.GetRoleName();
+                                var roleIdentifier = matchingRole.GetNamespace(true);
                                 RpcForcePlayerRole(PlayerControl.LocalPlayer, PlayerControl.LocalPlayer);
                                 UpCommandRequests.SetRequest(targetName, roleIdentifier);
                                 TouAchievements.Cheater.Unlock();
@@ -568,8 +656,8 @@ public static class ChatPatches
             var currentGameOptions = GameOptionsManager.Instance.CurrentGameOptions;
             var roleOptions = currentGameOptions.RoleOptions;
 
-            var allRoles = MiscUtils.AllRegisteredRoles.Where(role => !role.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(role) && roleOptions.GetNumPerGame(role.Role) > 0).OrderBy(x => x.GetRoleName());
-            var ghostRoles = MiscUtils.GetRegisteredGhostRoles().Where(role => CustomRoleUtils.CanSpawnOnCurrentMode(role) && roleOptions.GetNumPerGame(role.Role) > 0).OrderBy(x => x.GetRoleName());
+            var allRoles = MiscUtils.AllRegisteredRoles.Where(role => !role.IsDead && CustomRoleUtils.CanSpawnOnCurrentMode(role) && roleOptions.GetNumPerGame(role.Role) > 0).OrderBy(x => x.GetRoleName()).ToList();
+            var ghostRoles = MiscUtils.GetRegisteredGhostRoles().Where(role => CustomRoleUtils.CanSpawnOnCurrentMode(role) && roleOptions.GetNumPerGame(role.Role) > 0).OrderBy(x => x.GetRoleName()).ToList();
 
             var crewmateRoles = new List<RoleBehaviour>();
             var impostorRoles = new List<RoleBehaviour>();
@@ -903,4 +991,50 @@ public static class ChatPatches
         chat.quickChatField.Clear();
         chat.UpdateChatMode();
     }
+
+    private static int GetClientId(PlayerControl player)
+    {
+        foreach (var client in AmongUsClient.Instance.allClients.ToArray())
+        {
+            try
+            {
+                var charProp = client.GetType().GetProperty("Character") ?? client.GetType().GetProperty("character");
+                if (charProp?.GetValue(client) is PlayerControl pc && pc.PlayerId == player.PlayerId)
+                {
+                    var idProp = client.GetType().GetProperty("Id") ?? client.GetType().GetProperty("id");
+                    if (idProp?.GetValue(client) is int id)
+                        return id;
+                }
+            }
+            catch
+            {
+                // ignored
+            }
+        }
+        return -1;
+    }
+
+    private static PlayerControl? FindPlayerByClientId(int clientId)
+        {
+            foreach (var client in AmongUsClient.Instance.allClients.ToArray())
+            {
+                try
+                {
+                    var idProp = client.GetType().GetProperty("Id") ?? client.GetType().GetProperty("id");
+                    if (idProp?.GetValue(client) is int id && id == clientId)
+                    {
+                        var charProp = client.GetType().GetProperty("Character") ?? client.GetType().GetProperty("character");
+                        if (charProp?.GetValue(client) is PlayerControl pc)
+                            return pc;
+                    }
+                }
+                catch
+                {
+                    Logger.LogError($"FindPlayerByClientId failed for ClientID {clientId}.");
+                }
+            }
+            return null;
+        }
+
+    private static readonly ManualLogSource Logger = BepInEx.Logging.Logger.CreateLogSource("Town of Us Mira");
 }

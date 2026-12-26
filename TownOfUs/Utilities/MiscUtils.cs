@@ -46,6 +46,36 @@ namespace TownOfUs.Utilities;
 
 public static class MiscUtils
 {
+    public static bool HasPlayerWon(this PlayerControl player, GameOverReason gameOverReason)
+    {
+        var didWin = player.Data.Role.DidWin(gameOverReason);
+
+        foreach (var modifier in player.GetModifiers<GameModifier>().OrderByDescending(x => x.Priority()))
+        {
+            var result = modifier.DidWin(gameOverReason);
+            if (!result.HasValue) continue;
+
+            didWin = result.Value;
+            break;
+        }
+
+        return didWin;
+    }
+    public static bool HasPlayerWon(this NetworkedPlayerInfo player, GameOverReason gameOverReason)
+    {
+        var didWin = player.Role.DidWin(gameOverReason);
+
+        foreach (var modifier in player.Object.GetModifiers<GameModifier>().OrderByDescending(x => x.Priority()))
+        {
+            var result = modifier.DidWin(gameOverReason);
+            if (!result.HasValue) continue;
+
+            didWin = result.Value;
+            break;
+        }
+
+        return didWin;
+    }
     /// <summary>
     /// Get all living players that aren't neutral benigns.
     /// </summary>
@@ -757,7 +787,7 @@ public static class MiscUtils
         var roleOptions = currentGameOptions.RoleOptions;
         var assignmentData = SpawnableRoles.Select(role =>
             new RoleManager.RoleAssignmentData(role, roleOptions.GetNumPerGame(role.Role),
-                roleOptions.GetChancePerGame(role.Role)));
+                roleOptions.GetChancePerGame(role.Role))).ToList();
 
         var roleList = assignmentData.Where(x => x is { Chance: > 0, Count: > 0, Role: ICustomRole })
             .Select(x => x.Role);
@@ -784,7 +814,38 @@ public static class MiscUtils
         return roleList;
     }
 
-    public static void AddFakeChat(NetworkedPlayerInfo basePlayer, string nameText, string message,
+    public static void CreateFakedChatWithSprite(Sprite sprite, NetworkedPlayerInfo basePlayer, string nameText,
+        string message,
+        bool showHeadsup = false, bool altColors = false, bool onLeft = true, float yOffset = 0f)
+    {
+        GetAndCreateAddFakeChat(out var pooledBubble, out var clonedBubble, basePlayer, nameText, message, showHeadsup, altColors, onLeft);
+        pooledBubble.ColorBlindName.gameObject.SetActive(false);
+        clonedBubble.ColorBlindName.gameObject.SetActive(false);
+
+        var pooledCos = pooledBubble.Player.cosmetics;
+        pooledCos.skin.gameObject.SetActive(false);
+        pooledCos.hat.gameObject.SetActive(false);
+        pooledCos.skin.gameObject.SetActive(false);
+        pooledCos.currentBodySprite.BodySprite.enabled = false;
+        var jailedPlayer = Object.Instantiate(pooledCos.visor.gameObject, pooledCos.transform);
+        jailedPlayer.GetComponent<VisorLayer>().Destroy();
+        jailedPlayer.GetComponent<SpriteRenderer>().sprite = sprite;
+        pooledCos.visor.gameObject.SetActive(false);
+        pooledCos.transform.localPosition += new Vector3(0, yOffset);
+
+        var clonedCos = clonedBubble.Player.cosmetics;
+        clonedCos.skin.gameObject.SetActive(false);
+        clonedCos.hat.gameObject.SetActive(false);
+        clonedCos.skin.gameObject.SetActive(false);
+        clonedCos.currentBodySprite.BodySprite.enabled = false;
+        var jailedPlayer2 = Object.Instantiate(clonedCos.visor.gameObject, clonedCos.transform);
+        jailedPlayer2.GetComponent<VisorLayer>().Destroy();
+        jailedPlayer2.GetComponent<SpriteRenderer>().sprite = sprite;
+        clonedCos.visor.gameObject.SetActive(false);
+        clonedCos.transform.localPosition += new Vector3(0, yOffset);
+    }
+
+    public static void GetAndCreateAddFakeChat(out ChatBubble pooledBubble, out ChatBubble clonedBubble, NetworkedPlayerInfo basePlayer, string nameText, string message,
         bool showHeadsup = false, bool altColors = false, bool onLeft = true)
     {
         if (!FakeChatHistory.IsReplaying)
@@ -792,6 +853,86 @@ public static class MiscUtils
             FakeChatHistory.Record(basePlayer, nameText, message);
         }
 
+        var chat = HudManager.Instance.Chat;
+
+        pooledBubble = chat.GetPooledBubble();
+        clonedBubble = chat.GetPooledBubble();
+        clonedBubble.gameObject.name = TeamChatPatches.PublicBubbleName;
+
+        pooledBubble.transform.SetParent(TeamChatPatches.PublicChatItems);
+        clonedBubble.transform.SetParent(TeamChatPatches.MergedChatItems);
+        pooledBubble.transform.localScale = Vector3.one;
+        clonedBubble.transform.localScale = Vector3.one;
+        if (onLeft)
+        {
+            pooledBubble.SetLeft();
+            clonedBubble.SetLeft();
+        }
+        else
+        {
+            pooledBubble.SetRight();
+            clonedBubble.SetRight();
+        }
+
+        pooledBubble.SetCosmetics(basePlayer);
+        pooledBubble.NameText.text = nameText;
+        pooledBubble.NameText.color = Color.white;
+        pooledBubble.NameText.ForceMeshUpdate(true, true);
+        pooledBubble.votedMark.enabled = false;
+        pooledBubble.Xmark.enabled = false;
+        pooledBubble.TextArea.text = message;
+        pooledBubble.TextArea.text = WikiHyperLinkPatches.CheckForTags(message, pooledBubble.TextArea);
+        pooledBubble.TextArea.ForceMeshUpdate(true, true);
+        pooledBubble.Background.size = new Vector2(5.52f,
+            0.2f + pooledBubble.NameText.GetNotDumbRenderedHeight() + pooledBubble.TextArea.GetNotDumbRenderedHeight());
+        pooledBubble.MaskArea.size = pooledBubble.Background.size - new Vector2(0, 0.03f);
+
+        clonedBubble.SetCosmetics(basePlayer);
+        clonedBubble.NameText.text = nameText;
+        clonedBubble.NameText.color = Color.white;
+        clonedBubble.NameText.ForceMeshUpdate(true, true);
+        clonedBubble.votedMark.enabled = false;
+        clonedBubble.Xmark.enabled = false;
+        clonedBubble.TextArea.text = message;
+        clonedBubble.TextArea.text = WikiHyperLinkPatches.CheckForTags(message, clonedBubble.TextArea);
+        clonedBubble.TextArea.ForceMeshUpdate(true, true);
+        clonedBubble.Background.size = new Vector2(5.52f,
+            0.2f + clonedBubble.NameText.GetNotDumbRenderedHeight() + clonedBubble.TextArea.GetNotDumbRenderedHeight());
+        clonedBubble.MaskArea.size = clonedBubble.Background.size - new Vector2(0, 0.03f);
+        if (altColors)
+        {
+            pooledBubble.Background.color = Color.black;
+            pooledBubble.TextArea.color = Color.white;
+            clonedBubble.Background.color = Color.black;
+            clonedBubble.TextArea.color = Color.white;
+        }
+
+        pooledBubble.AlignChildren();
+        clonedBubble.AlignChildren();
+        TeamChatPatches.PublicChatBubbles.Add(pooledBubble);
+        TeamChatPatches.MergedChatBubbles.Add(new TeamChatPatches.MergedBubble(clonedBubble, true));
+        TeamChatPatches.AlignAllChatBubbles(chat, ChatToCheck.Public);
+        if (chat is { IsOpenOrOpening: false, notificationRoutine: null })
+        {
+            chat.notificationRoutine = chat.StartCoroutine(chat.BounceDot());
+        }
+
+        if (showHeadsup && !chat.IsOpenOrOpening && !DraftManager.IsDraftActive)
+        {
+            SoundManager.Instance.PlaySound(chat.messageSound, false).pitch =
+                0.5f + basePlayer.Object.PlayerId / 15f;
+            chat.chatNotification.SetUpNotif(basePlayer.Object, message);
+        }
+    }
+
+    public static void AddFakeChat(NetworkedPlayerInfo basePlayer, string nameText, string message,
+        bool showHeadsup = false, bool altColors = false, bool onLeft = true)
+    {
+        if (!FakeChatHistory.IsReplaying)
+        {
+            FakeChatHistory.Record(basePlayer, nameText, message);
+        }
+        
         var chat = HudManager.Instance.Chat;
 
         var pooledBubble = chat.GetPooledBubble();
@@ -827,6 +968,98 @@ public static class MiscUtils
         pooledBubble.MaskArea.size = pooledBubble.Background.size - new Vector2(0, 0.03f);
 
         clonedBubble.SetCosmetics(basePlayer);
+        clonedBubble.NameText.text = nameText;
+        clonedBubble.NameText.color = Color.white;
+        clonedBubble.NameText.ForceMeshUpdate(true, true);
+        clonedBubble.votedMark.enabled = false;
+        clonedBubble.Xmark.enabled = false;
+        clonedBubble.TextArea.text = message;
+        clonedBubble.TextArea.text = WikiHyperLinkPatches.CheckForTags(message, clonedBubble.TextArea);
+        clonedBubble.TextArea.ForceMeshUpdate(true, true);
+        clonedBubble.Background.size = new Vector2(5.52f,
+            0.2f + clonedBubble.NameText.GetNotDumbRenderedHeight() + clonedBubble.TextArea.GetNotDumbRenderedHeight());
+        clonedBubble.MaskArea.size = clonedBubble.Background.size - new Vector2(0, 0.03f);
+        if (altColors)
+        {
+            pooledBubble.Background.color = Color.black;
+            pooledBubble.TextArea.color = Color.white;
+            clonedBubble.Background.color = Color.black;
+            clonedBubble.TextArea.color = Color.white;
+        }
+
+        pooledBubble.AlignChildren();
+        clonedBubble.AlignChildren();
+        TeamChatPatches.PublicChatBubbles.Add(pooledBubble);
+        TeamChatPatches.MergedChatBubbles.Add(new TeamChatPatches.MergedBubble(clonedBubble, true));
+        TeamChatPatches.AlignAllChatBubbles(chat, ChatToCheck.Public);
+        if (chat is { IsOpenOrOpening: false, notificationRoutine: null })
+        {
+            chat.notificationRoutine = chat.StartCoroutine(chat.BounceDot());
+        }
+
+        if (showHeadsup && !chat.IsOpenOrOpening && !DraftManager.IsDraftActive)
+        {
+            SoundManager.Instance.PlaySound(chat.messageSound, false).pitch =
+                0.5f + basePlayer.Object.PlayerId / 15f;
+            chat.chatNotification.SetUpNotif(basePlayer.Object, message);
+        }
+    }
+
+    public static void AddFakeChat(NetworkedPlayerInfo basePlayer, VisualAppearance outfit, string nameText, string message,
+        bool showHeadsup = false, bool altColors = false, bool onLeft = true)
+    {
+        if (!FakeChatHistory.IsReplaying)
+        {
+            FakeChatHistory.Record(basePlayer, nameText, message);
+        }
+        
+        var chat = HudManager.Instance.Chat;
+
+        var pooledBubble = chat.GetPooledBubble();
+        var clonedBubble = chat.GetPooledBubble();
+        clonedBubble.gameObject.name = TeamChatPatches.PublicBubbleName;
+
+        pooledBubble.transform.SetParent(TeamChatPatches.PublicChatItems);
+        clonedBubble.transform.SetParent(TeamChatPatches.MergedChatItems);
+        pooledBubble.transform.localScale = Vector3.one;
+        clonedBubble.transform.localScale = Vector3.one;
+        if (onLeft)
+        {
+            pooledBubble.SetLeft();
+            clonedBubble.SetLeft();
+        }
+        else
+        {
+            pooledBubble.SetRight();
+            clonedBubble.SetRight();
+        }
+
+        pooledBubble.playerInfo = basePlayer;
+        pooledBubble.Player.RawSetMeetingAppearance(outfit);
+        pooledBubble.Player.ToggleName(false);
+        pooledBubble.maskLayer = 51 + pooledBubble.PoolIndex;
+        pooledBubble.SetMaskLayer();
+        pooledBubble.SetColorblindText();
+
+        pooledBubble.NameText.text = nameText;
+        pooledBubble.NameText.color = Color.white;
+        pooledBubble.NameText.ForceMeshUpdate(true, true);
+        pooledBubble.votedMark.enabled = false;
+        pooledBubble.Xmark.enabled = false;
+        pooledBubble.TextArea.text = message;
+        pooledBubble.TextArea.text = WikiHyperLinkPatches.CheckForTags(message, pooledBubble.TextArea);
+        pooledBubble.TextArea.ForceMeshUpdate(true, true);
+        pooledBubble.Background.size = new Vector2(5.52f,
+            0.2f + pooledBubble.NameText.GetNotDumbRenderedHeight() + pooledBubble.TextArea.GetNotDumbRenderedHeight());
+        pooledBubble.MaskArea.size = pooledBubble.Background.size - new Vector2(0, 0.03f);
+
+        clonedBubble.playerInfo = basePlayer;
+        clonedBubble.Player.RawSetMeetingAppearance(outfit);
+        clonedBubble.Player.ToggleName(false);
+        clonedBubble.maskLayer = 51 + clonedBubble.PoolIndex;
+        clonedBubble.SetMaskLayer();
+        clonedBubble.SetColorblindText();
+
         clonedBubble.NameText.text = nameText;
         clonedBubble.NameText.color = Color.white;
         clonedBubble.NameText.ForceMeshUpdate(true, true);
@@ -1054,7 +1287,7 @@ public static class MiscUtils
         pooledBubble.NameText.ForceMeshUpdate(true, true);
         pooledBubble.votedMark.enabled = false;
         pooledBubble.Xmark.enabled = false;
-        pooledBubble.TextArea.text = message;
+        pooledBubble.TextArea.text = WikiHyperLinkPatches.CheckForTags(message, pooledBubble.TextArea);
         pooledBubble.TextArea.ForceMeshUpdate(true, true);
         pooledBubble.Background.size = new Vector2(5.52f,
             0.2f + pooledBubble.NameText.GetNotDumbRenderedHeight() + pooledBubble.TextArea.GetNotDumbRenderedHeight());
@@ -1065,7 +1298,7 @@ public static class MiscUtils
         clonedBubble.NameText.ForceMeshUpdate(true, true);
         clonedBubble.votedMark.enabled = false;
         clonedBubble.Xmark.enabled = false;
-        clonedBubble.TextArea.text = message;
+        clonedBubble.TextArea.text = WikiHyperLinkPatches.CheckForTags(message, clonedBubble.TextArea);
         clonedBubble.TextArea.ForceMeshUpdate(true, true);
         clonedBubble.Background.size = new Vector2(5.52f,
             0.2f + clonedBubble.NameText.GetNotDumbRenderedHeight() + clonedBubble.TextArea.GetNotDumbRenderedHeight());
@@ -1218,7 +1451,7 @@ public static class MiscUtils
 
         var chosenRoles = GetPossibleRoles(assignmentData);
 
-        var rolesToKeep = chosenRoles;
+        var rolesToKeep = chosenRoles.ToList();
         rolesToKeep.Shuffle();
 
         // Log.Message($"GetRolesToKeep Kept - Count: {rolesToKeep.Count}");
@@ -1317,9 +1550,10 @@ public static class MiscUtils
 
         var involved = candidates
             .Where(x => candidates.Any(y => x != y && AreRolesExclusive(x, y)))
-            .Select(x => (Role: x, Chance: roleOptions.GetChancePerGame(x.Role)));
+            .Select(x => (Role: x, Chance: roleOptions.GetChancePerGame(x.Role)))
+            .ToList();
 
-        if (!involved.Any())
+        if (involved.Count == 0)
         {
             return [];
         }
@@ -1328,7 +1562,8 @@ public static class MiscUtils
         var ordered = involved
             .OrderByDescending(x => x.Chance == 100)
             .ThenByDescending(x => HashRandom.Next(101) < x.Chance)
-            .Select(x => x.Role);
+            .Select(x => x.Role)
+            .ToList();
 
         var allowed = new List<RoleBehaviour>();
         var excluded = new HashSet<ushort>();
@@ -1358,7 +1593,8 @@ public static class MiscUtils
         var relevant = candidates
             .Where(x => x is IExclusiveRole
                         || declaredTypes.Any(t => t.IsInstanceOfType(x))
-                        || RoleExclusionRegistry.RegisteredBuckets.Any(b => b.IsEnabled() && b.Contains(x)));
+                        || RoleExclusionRegistry.RegisteredBuckets.Any(b => b.IsEnabled() && b.Contains(x)))
+            .ToList();
 
         var groups = new List<List<RoleBehaviour>>();
         var visited = new HashSet<RoleBehaviour>();
@@ -1372,7 +1608,7 @@ public static class MiscUtils
             var group = new List<RoleBehaviour> { role };
             for (var i = 0; i < group.Count; i++)
             {
-                foreach (var other in relevant.Where(x => !visited.Contains(x) && AreRolesExclusive(group[i], x)))
+                foreach (var other in relevant.Where(x => !visited.Contains(x) && AreRolesExclusive(group[i], x)).ToList())
                 {
                     visited.Add(other);
                     group.Add(other);
@@ -1505,6 +1741,26 @@ public static class MiscUtils
         }
     }
 
+    public static IEnumerator FadeOutToTarget(SpriteRenderer? rend, float finalAlpha, float delay = 0.01f, float decrease = 0.01f)
+    {
+        if (rend == null)
+        {
+            yield break;
+        }
+
+        var alphaVal = rend.color.a;
+        var tmp = rend.color;
+
+        while (alphaVal > finalAlpha)
+        {
+            alphaVal -= decrease;
+            tmp.a = alphaVal;
+            rend.color = tmp;
+
+            yield return new WaitForSeconds(delay);
+        }
+    }
+
     public static IEnumerator FadeIn(SpriteRenderer? rend, float delay = 0.01f, float increase = 0.01f)
     {
         if (rend == null)
@@ -1519,6 +1775,26 @@ public static class MiscUtils
         while (rend.color.a < 1)
         {
             tmp.a = Mathf.Min(rend.color.a + increase, 1f); // Ensure it doesn't go above 1
+            rend.color = tmp;
+
+            yield return new WaitForSeconds(delay);
+        }
+    }
+
+    public static IEnumerator FadeInToTarget(SpriteRenderer? rend, float finalAlpha, float delay = 0.01f, float increase = 0.01f)
+    {
+        if (rend == null)
+        {
+            yield break;
+        }
+
+        var tmp = rend.color;
+        tmp.a = 0;
+        rend.color = tmp;
+
+        while (rend.color.a < finalAlpha)
+        {
+            tmp.a = Mathf.Min(rend.color.a + increase, finalAlpha); // Ensure it doesn't go above 1
             rend.color = tmp;
 
             yield return new WaitForSeconds(delay);
@@ -2530,7 +2806,7 @@ public static class MiscUtils
     {
         var stringBuilder = new StringBuilder();
         stringBuilder.Append(TownOfUsPlugin.Culture, $"{MiraLocaleManager.Get("AnticheatIllegalRpcMessage").Replace("<player>", source.Data.PlayerName)}");
-        AddFakeChat(source.Data, $"<color=#D53F42>{MiraLocaleManager.Get("AnticheatChatTitle")}</color>", stringBuilder.ToString(), true, altColors: true);
+        AddFakeChat(source.Data, $"<color=#D53F42>{MiraLocaleManager.Get("AnticheatChatTitle")}</color>", stringBuilder.ToString(), true, altColors:true);
     }
 
     public static string GetRegionName(IRegionInfo? region = null, bool shorten = true)
@@ -2636,6 +2912,15 @@ public static class MiscUtils
     }
 
     public static string GetToggledRoleTmpIcon(RoleBehaviour role, bool enabled)
+    {
+        if (!enabled)
+        {
+            return string.Empty;
+        }
+        return GetRoleTmpIcon(role);
+    }
+
+    public static string GetToggledRoleTmpIcon(RoleTypes role, bool enabled)
     {
         if (!enabled)
         {

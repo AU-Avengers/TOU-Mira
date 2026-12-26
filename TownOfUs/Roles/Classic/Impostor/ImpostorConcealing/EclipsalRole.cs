@@ -24,7 +24,7 @@ public sealed class EclipsalRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITownOfU
     public CustomRoleConfiguration Configuration => new(this)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Eclipsal, "TouMira.Role.Impostor.Eclipsal", 1.45f),
-        OptionsScreenshot = TouBanners.ImpostorRoleBanner,
+        OptionsScreenshot = TouBanners.EclipsalRoleBanner,
         Icon = TouRoleIcons.Eclipsal
     };
 

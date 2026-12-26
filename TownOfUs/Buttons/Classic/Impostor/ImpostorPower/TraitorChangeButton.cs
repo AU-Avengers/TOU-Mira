@@ -24,7 +24,7 @@ public sealed class TraitorChangeButton : TownOfUsRoleButton<TraitorRole>
     public bool NoRolesAvailable;
     public override bool Enabled(RoleBehaviour? role)
     {
-        return base.Enabled(role) && !NoRolesAvailable;
+        return base.Enabled(role) && !NoRolesAvailable && OptionGroupSingleton<TraitorOptions>.Instance.TraitorCanChangeRole;
     }
 
     public override bool ZeroIsInfinite { get; set; } = true;
@@ -47,7 +47,7 @@ public sealed class TraitorChangeButton : TownOfUsRoleButton<TraitorRole>
                 .Where(x => x is ISpawnChange { NoSpawn: true } || x.Role is RoleTypes.Impostor || x.IsDead || x is ITownOfUsRole
                 {
                     RoleAlignment: RoleAlignment.ImpostorPower
-                }).Select(x => x.Role);
+                }).Select(x => x.Role).ToList();
             var impRoles = MiscUtils.GetRolesToAssign(ModdedRoleTeams.Impostor, x => !excluded.Contains(x.Role))
                 .Select(x => x.RoleType).ToList();
 

@@ -65,7 +65,7 @@ public sealed class AltruistRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfU
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Altruist, "TouMira.Role.Crewmate.Altruist", 1.45f),
         IntroSound = TouAudio.AltruistReviveSound,
-        OptionsScreenshot = TouBanners.CrewmateRoleBanner,
+        OptionsScreenshot = TouBanners.AltruistRoleBanner,
         Icon = TouRoleIcons.Altruist
     };
 

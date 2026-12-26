@@ -13,6 +13,8 @@
   <string name="ModifierAbility">Modifier Ability</string>
   <!-- Draft Mode -->
     <string name="TouDraftCancelButton">Cancel Draft</string>
+    <string name="TouStartDraftButton">Start Draft</string>
+    <string name="TouDraftNotEnoughRoles">Not enough roles enabled for Draft mode. Need at least {0} role slots, have {1}.</string>
   <string name="TouDraftCancelledNotif">Draft Mode has been cancelled by the [color=#FFBFCC][b]Host[/b][/color]!</string>
   <string name="TouDraftShuffleButton">Shuffle</string>
   <string name="TouDraftShuffledNotif">Your picks have been Reshuffled!</string>
@@ -180,6 +182,7 @@
   <string name="Violet">Violet</string>
   <string name="Denim">Denim</string>
   <string name="CottonCandy">Cotton Candy</string>
+    <string name="DryRed">Dry Red</string>
   <string name="Rainbow">Rainbow</string>
   <!-- Terms used in-game and in the wiki -->
     <string name="BackButtonText">Back</string>
@@ -288,11 +291,13 @@ Fake Tasks:</string>
   <string name="RandomImp">Random Imp</string>
   <string name="Any">Any</string>
   <string name="Random">Random</string>
+  <string name="CrewBasic">Crew Basic</string>
   <string name="CrewInvestigative">Crew Investigative</string>
   <string name="CrewKilling">Crew Killing</string>
   <string name="CrewPower">Crew Power</string>
   <string name="CrewProtective">Crew Protective</string>
   <string name="CrewSupport">Crew Support</string>
+  <string name="ImpBasic">Imp Basic</string>
   <string name="ImpConcealing">Imp Concealing</string>
   <string name="ImpKilling">Imp Killing</string>
   <string name="ImpPower">Imp Power</string>
@@ -312,11 +317,13 @@ Fake Tasks:</string>
   <string name="CommonImp.Colored">Common [color=#FF0000FF]Imp[/color]</string>
   <string name="SpecialImp.Colored">Special [color=#FF0000FF]Imp[/color]</string>
   <string name="RandomImp.Colored">Random [color=#FF0000FF]Imp[/color]</string>
+  <string name="CrewBasic.Colored">[color=#66FFFFFF]Crew[/color] Basic</string>
   <string name="CrewInvestigative.Colored">[color=#66FFFFFF]Crew[/color] Investigative</string>
   <string name="CrewKilling.Colored">[color=#66FFFFFF]Crew[/color] Killing</string>
   <string name="CrewPower.Colored">[color=#66FFFFFF]Crew[/color] Power</string>
   <string name="CrewProtective.Colored">[color=#66FFFFFF]Crew[/color] Protective</string>
   <string name="CrewSupport.Colored">[color=#66FFFFFF]Crew[/color] Support</string>
+  <string name="ImpBasic.Colored">[color=#FF0000FF]Imp[/color] Basic</string>
   <string name="ImpConcealing.Colored">[color=#FF0000FF]Imp[/color] Concealing</string>
   <string name="ImpKilling.Colored">[color=#FF0000FF]Imp[/color] Killing</string>
   <string name="ImpPower.Colored">[color=#FF0000FF]Imp[/color] Power</string>
@@ -504,7 +511,7 @@ You may disable this message through your option menu.</string>
   <string name="DiedToHunter">Sniped</string>
   <string name="DiedToSwapper">Swapped</string>
   <string name="DiedToMarshal">Tribunal</string>
-  <string name="DiedToVeteran">Attacked</string>
+  <string name="DiedToVeteran">Countered</string>
   <string name="DiedToJailor">Executed</string>
   <string name="DiedToProsecutor">Prosecuted</string>
   <string name="DiedToArsonist">Incinerated</string>
@@ -512,6 +519,7 @@ You may disable this message through your option menu.</string>
   <string name="DiedToJuggernaut">Destroyed</string>
   <string name="DiedToPestilence">Obliterated</string>
   <string name="DiedToSoulCollector">Reaped</string>
+  <string name="DiedToDeath">Condemned</string>
   <string name="DiedToMedusa">Stoned</string>
   <string name="DiedToVampire">Bit</string>
   <string name="DiedToWerewolf">Rampaged</string>
@@ -1042,7 +1050,11 @@ Once they use an ability, you may kill them.</string>
   <string name="TouOptionHunterStalkTriggeredBy">Stalk Triggered By</string>
   <string name="TouOptionHunterStalkTriggerEnumInteraction">Interactions</string>
   <string name="TouOptionHunterStalkTriggerEnumAlways">All Abilities</string>
-  <string name="TouOptionHunterRetributionOnVote">Hunter Kills Last Voter If Voted Out</string>
+  <string name="TouOptionHunterRetributionOnVote">Hunter Kills A Voter If Voted Out</string>
+  <string name="TouOptionHunterRetributionOnVoteTarget">Voter To Kill</string>
+  <string name="TouOptionHunterRetributionEnumFirst">First</string>
+  <string name="TouOptionHunterRetributionEnumLast">Last</string>
+  <string name="TouOptionHunterRetributionEnumRandom">Random</string>
   <string name="TouOptionHunterSameRoundKillPunishment">Hunter Leaves If Killing Caught Crew Same Round</string>
   <string name="TouOptionHunterHunterBodyReport">Hunter Can Report Who They've Killed</string>
   <!-- Imitator - Crewmate Support -->
@@ -1837,6 +1849,18 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Role.AmbassadorYouHaveAccepted">You have accepted your retraining into the [newRole]!</string>
   <string name="TownOfUsMira.Role.AmbassadorPlayerHasBeenRetrained">[player] has now been retrained into [newRole]!</string>
   <string name="TownOfUsMira.Role.AmbassadorNeedKills">You or the impostor you are trying to retrain must have at least [requiredKills] kills.</string>
+    <!-- Wraith - Impostor Afterlife -->
+    <!-- Wraith Wiki / Description -->
+    <string name="TownOfUsMira.Role.Wraith">Wraith</string>
+    <string name="TownOfUsMira.Role.Wraith.MedDescription">Scare the Crewmates to death beyond the grave.</string>
+    <string name="TownOfUsMira.Role.Wraith.IntroBlurb">Scare the Crewmates to death!</string>
+    <string name="TownOfUsMira.Role.Wraith.TabDescription">Scare a group of Crewmates [amount] times to kill them slowly!
+Once all impostors die, you will become clickable.</string>
+    <string name="TownOfUsMira.Role.Wraith.TabDetails">Rounds Remaining: [roundCount]
+Successful Scares: [scareCount]/[scareTotal]</string>
+    <string name="TownOfUsMira.Role.Wraith.WikiDescription">The Wraith is an Impostor Ghost that can aid their teammates after death if they are killed by means other than a vote. They will only exist for a set amount of rounds or after they scare enough players. Once a player is scared enough times, they will be consumed by fear and die at the end of some meeting.</string>
+    <string name="TownOfUsMira.Role.Wraith.Scare">Scare</string>
+    <string name="TownOfUsMira.Role.Wraith.Scare.Description">Scare a group of players to try and install enough fear to mark them for death.</string>
   <!-- Ambusher Wiki / Abilities -->
     <string name="TownOfUsMira.Role.Ambusher">Ambusher</string>
   <string name="TownOfUsMira.Role.Ambusher.IntroBlurb">Kidnap Crewmates into the shadows</string>
@@ -2128,7 +2152,7 @@ If successful, everyone is obliterated.</string>
     <string name="TownOfUsMira.Role.Traitor">Traitor</string>
   <string name="TownOfUsMira.Role.Traitor.IntroBlurb">Betray the Crewmates!</string>
   <string name="TownOfUsMira.Role.Traitor.TabDescription">Betray the crewmates with a new impostor role!</string>
-  <string name="TownOfUsMira.Role.Traitor.WikiDescription">The Traitor is an Impostor Power role that spawns after a meeting, in which the spawn conditions are suitable. The Traitor will always be a crewmate, and they may change to a few select roles.</string>
+  <string name="TownOfUsMira.Role.Traitor.WikiDescription">The Traitor is an Impostor Power role that spawns after a meeting, in which the spawn conditions are suitable. The Traitor will always be a crewmate, and they may change to a few select roles if settings permit.</string>
   <string name="TownOfUsMira.Role.TraitorChangeRole">Change Role</string>
   <string name="TownOfUsMira.Role.TraitorChangeRole.WikiDescription">The Traitor can change their role to one of the provided role cards, or gamble on the random. Once they select a role, they stay as that role until they die. However, they must still be guessed as Traitor.</string>
   <string name="TownOfUsMira.Role.TraitorRoleSelectTitle">Select a role.</string>
@@ -2138,6 +2162,7 @@ Impostor</string>
     <string name="TouOptionTraitorMinimumPeopleAlive">Minimum People Alive When Traitor Can Spawn</string>
   <string name="TouOptionTraitorTraitorWontSpawnIfNKIsAlive">Traitor Won't Spawn If NK Is Alive</string>
   <string name="TouOptionTraitorDisableExistingImpostorRoles">Disable Existing Impostor Roles</string>
+  <string name="TouOptionTraitorCanChangeRole">Traitor Can Change Role</string>
   <string name="TouOptionTraitorGuessAs">Traitor Must Be Guessed As</string>
   <string name="TouOptionTraitorGuessEnumCached">Traitor</string>
   <string name="TouOptionTraitorGuessEnumActive">New Role</string>
@@ -2523,9 +2548,55 @@ then bribe the winners!</string>
   <string name="TouOptionPlaguebearerAnnounceTransformation">Announce Pestilence Transformation</string>
   <string name="TouOptionPlaguebearerPestilenceKillCooldown">Pestilence Kill Cooldown</string>
   <string name="TouOptionPlaguebearerPestilenceCanVent">Pestilence Can Vent</string>
+    <!-- Soul Collector -->
+    <!-- Soul Collector Wiki / Abilities -->
+    <string name="TownOfUsMira.Role.SoulCollector">Soul Collector</string>
+    <string name="TownOfUsMira.Role.SoulCollector.IntroBlurb">Collect souls to become [color=#4C4C54FF]Death[/color]</string>
+    <string name="TownOfUsMira.Role.SoulCollector.MedDescription">Reap and collect souls to become Death itself.</string>
+    <string name="TownOfUsMira.Role.SoulCollector.TabDescription">Reap and collect souls of Crewmates to become [color=#4C4C54FF]Death[/color]</string>
+    <string name="TownOfUsMira.Role.SoulCollectorTabSoulCounter">Collected Souls: [count]/[total]</string>
+    <string name="TownOfUsMira.Role.SoulCollectorTabReapInfo">Players Reaped This Round:</string>
+    <string name="TownOfUsMira.Role.SoulCollector.WikiDescription">The Soul Collector is a Neutral Evil role that reaps players to eventually collect their souls and become Death. Passive Souls (if enabled) are handed out with living players being reaped. Upon getting all the required souls, Death is announced and must survive the meeting to win.</string>
+    <string name="TownOfUsMira.Role.SoulCollectorReap">Reap</string>
+    <string name="TownOfUsMira.Role.SoulCollectorReap.WikiDescription">Reap multiple players close to you to retrieve their souls later. If a certain amount of reaped players are alive, a passive soul is granted.</string>
+    <string name="TownOfUsMira.Role.SoulCollectorCollect">Collect</string>
+    <string name="TownOfUsMira.Role.SoulCollectorCollect.WikiDescription">Collect the soul out of a dead body if they were previously reaped.</string>
+    <string name="TownOfUsMira.Role.Death.Condemn">Condemn</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.ReapCooldown">Reap Cooldown</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.ReapUses">Reap Uses per Round</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.ReapRadius">Reap Radius</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.LivingReapsToGainPassiveSoul">Living Reaps to Gain Passive Soul</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.SoulsNeededToWin">Souls Needed to Win</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.CollectCooldown">Collect Cooldown</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.CollectUses">Collect Uses per Round</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.AfterWin">After Win</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumEndsGame">Ends Game</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumCondemns">Condemns Player</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumNothing">Nothing</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.RoundsNeededForArmageddon">Extra Rounds Needed for End Game</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.CanVent">Can Vent</string>
+    <string name="TownOfUsMira.Role.SoulCollector.Options.ImpVision">Has Impostor Vision</string>
+    <!-- Death -->
+    <!-- Death Wiki / Description -->
+    <string name="TownOfUsMira.Role.Death">Death</string>
+    <string name="TownOfUsMira.Role.Death.IntroBlurb">Horseman of the Apocalypse!</string>
+    <string name="TownOfUsMira.Role.Death.TabDescription">Survive long enough to collect the souls of the living.</string>
+    <string name="TownOfUsMira.Role.DeathYouAreText">You Are</string>
+    <string name="TownOfUsMira.Role.Death.WikiDescription">The Death is a Neutral Evil role that must survive one single meeting after transforming in order to win.</string>
+    <string name="TownOfUsMira.Role.DeathMessageTitle">Death Warning</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage">The dead have been strained of their souls.
+[role], Horseman of the Apocalypse, has transformed!</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.Nothing">If they survive this meeting, they will simply leave in victory.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.DrainSoul">If they survive this meeting, they will leave in victory and condemn a player of their choice.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.InstaWin">If they survive this meeting, everyone will suffer the consequences and perish.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.OneRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next meeting.</string>
+    <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">If they survive this meeting, they will leave in victory, and end the game following the next [amount] meetings.</string>
+    <string name="TownOfUsMira.Role.DeathVictoryMessage">As [role], [player], has successfully won, as they've collected enough souls!</string>
+    <string name="TownOfUsMira.Role.DeathVictoryMessageSelf">You have successfully won as [role], as you've collected enough souls!</string>
+    <string name="TownOfUsMira.Role.DeathDrainFeedback">You have one round to condemn a player of your choice to death, choose wisely.</string>
+    <string name="TownOfUsMira.Role.DeathDrainNotif">[victim] was condemned by Death!</string>
   <!-- Medusa -->
     <!-- Medusa Wiki / Abilities -->
-    <string name="TownOfUsMira.Role.SoulCollector">Soul Collector</string>
   <string name="TownOfUsMira.Role.Medusa">Medusa</string>
   <string name="TownOfUsMira.Role.Medusa.IntroBlurb">Petrify the Crewmates into stone.</string>
   <string name="TownOfUsMira.Role.Medusa.TabDescription">Stone players into permanent statues.</string>
@@ -2703,7 +2774,7 @@ vision, and vent away temporarily</string>
   <!-- Shy -->
     <!-- Shy Wiki / Description -->
     <string name="TownOfUsMira.Modifier.Shy">Shy</string>
-  <string name="TownOfUsMira.Modifier.Shy.TabDescription">You become transparent when 
+  <string name="TownOfUsMira.Modifier.Shy.TabDescription">You become transparent when
 standing still for a short duration.</string>
   <string name="TownOfUsMira.Modifier.Shy.WikiDescription">You blend in with the environment, becoming transparent when staying still.</string>
   <!-- Shy Options -->
@@ -2969,10 +3040,15 @@ when the lights are sabotaged.</string>
   <!-- Game Settings -->
     <!-- Vanilla Tweaks -->
       <string name="TownOfUsMira.Options.Groups.VanillaTweaks">Vanilla Tweaks</string>
-  <string name="TouOptionHideNamesOutOfSight">Level of Out-of-Sight Name Hiding</string>
-    <string name="TouOptionHideNamesOutOfSightEnumBasic">Basic</string>
-    <string name="TouOptionHideNamesOutOfSightEnumRoomBased">Room-Based</string>
-    <string name="TouOptionHideNamesOutOfSightEnumHarsh">Harsh</string>
+  <string name="TouOptionPlayerNameHiding">Player Name Hiding</string>
+    <string name="TouOptionPlayerNameHidingEnumBasic">Basic</string>
+    <string name="TouOptionPlayerNameHidingEnumRoomBased">Room-Based</string>
+    <string name="TouOptionPlayerNameHidingEnumHarsh">By Shadows</string>
+    <string name="TouOptionPlayerNameHidingEnumAlways">Hidden if Alive</string>
+    <string name="TouOptionHidePlayerNamesValid">Player Name Hiding Applies to</string>
+    <string name="TouOptionHidePlayerNamesValidEnumJustPlayerNames">Pure Names</string>
+    <string name="TouOptionHidePlayerNamesValidEnumToNonRevealed">Non-Revealed</string>
+    <string name="TouOptionHidePlayerNamesValidEnumToNonEveryone">Everyone</string>
   <string name="TouOptionTickCooldownsInMinigame">Continue Cooldown In Tasks and Panels</string>
   <string name="TouOptionParallelMedbay">Parallel Medbay Scans</string>
   <string name="TouOptionMedscanWalk">Walk to Medscan</string>
@@ -3053,6 +3129,15 @@ when the lights are sabotaged.</string>
   <string name="TouOptionImpsKnowRoles">Impostors Know Each Other's Roles</string>
   <string name="TouOptionImpostorChat">Impostors Get A Private Meeting Chat</string>
   <string name="TouOptionVampireChat">Vampires Get A Private Meeting Chat</string>
+  <string name="TouOptionDoomsayerNeutralAlignmentGuessing">Allow Neutral Alignment Guessing</string>
+  <string name="TouOptionDoomsayerImpostorAlignmentGuessing">Allow Impostor Alignment Guessing</string>
+  <string name="TouOptionDoomsayerAlignmentGuessOff">Off</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter1Round">After 1 Round</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter2Rounds">After 2 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter3Rounds">After 3 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter4Rounds">After 4 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter5Rounds">After 5 Rounds</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAlways">Always</string>
   <string name="TouOptionAddedMeetingDeathTimer">Voting Time Added After Meeting Death</string>
   <!-- Host-Specific Options -->
       <string name="TownOfUsMira.Options.Groups.HostSpecific">Host-Specific Options</string>
@@ -3211,18 +3296,21 @@ when the lights are sabotaged.</string>
   <string name="TouOptionCrewpostorCanAlwaysSabotage">Crewpostor Can Always Sabotage</string>
   <string name="TouOptionCrewpostorVision">Crewpostor Gets Impostor Vision</string>
   <string name="TouOptionCrewpostorShowsAsImpostor">Crewpostor Appears Like A Traitor</string>
+  <string name="TouOptionCrewpostorMinPlayers">Minimum Players When Crewpostor Can Spawn</string>
   <!-- Egotist Options -->
         <string name="TouOptionEgotistMustSurvive">Egotist Must Stay Alive To Win</string>
   <string name="TouOptionEgotistSpeedsUp">Egotist Speeds Up The Game</string>
   <string name="TouOptionEgotistRoundsToApplyEffects">Rounds Required For Speed/Cooldown Changes</string>
   <string name="TouOptionEgotistSpeedMultiplier">Speed Addition</string>
   <string name="TouOptionEgotistCooldownOffset">Cooldown Reduction</string>
+  <string name="TouOptionEgotistMinPlayers">Minimum Players When Egotist Can Spawn</string>
   <!-- Lovers Options -->
         <string name="TouOptionLoversDieAndReviveTogether">Both Lovers Die And Revive Together</string>
   <string name="TouOptionLoversKillerProbability">Loving Another Killer Probability</string>
   <string name="TouOptionLoversNeutralRoles">Neutral Roles Can Be Lovers</string>
   <string name="TouOptionLoversKillFactionTeammates">Lover Can Kill Faction Teammates</string>
   <string name="TouOptionLoversKillEachOther">Lovers Can Kill One Another</string>
+  <string name="TouOptionLoversMinPlayers">Minimum Players When Lovers Can Spawn</string>
   <!-- Assailant Modifier Options -->
       <!-- Overclocker Options -->
         <string name="TouOptionOverclockerCooldown">Overclock Cooldown</string>
@@ -3284,7 +3372,7 @@ when the lights are sabotaged.</string>
   <!-- Underdog Options -->
         <string name="TouOptionUnderdogKillCooldownBonus">Kill Cooldown Bonus</string>
   <string name="TouOptionUnderdogExtraImpsKillCooldown">Increased Kill Cooldown When 2+ Imps</string>
-  <!-- Universal Modifier Options --> 
+  <!-- Universal Modifier Options -->
 
       <!-- Satellite Options -->
         <string name="TouOptionSatelliteButtonCooldown">Button Cooldown</string>
@@ -3401,8 +3489,8 @@ when the lights are sabotaged.</string>
   <string name="TouOptionSleuthAmount">Sleuth Amount</string>
   <string name="TouOptionSleuthChance">Sleuth Chance</string>
   <!-- Modifier Previously hardcoded strings -->
-      <!-- 
-      Some of these don't even need localizing but as some of them can be seen when doing FreePlay, I translated anyway 
+      <!--
+      Some of these don't even need localizing but as some of them can be seen when doing FreePlay, I translated anyway
       -->
   <!-- Cleric Barrier -->
   <string name="TownOfUsMira.Modifier.ClericBarrierDescription">You are shielded by a Cleric!
@@ -3472,7 +3560,7 @@ You cannot be killed.</string>
   <string name="TownOfUsMira.Role.MonarchKnightChosen">You chose to knight [player]. They will be knighted in [seconds] second(s)!</string>
   <string name="TownOfUsMira.Role.MonarchKnighting">Knighting</string>
   <string name="TownOfUsMira.Role.InquisitorHereticPerished">A Heretic has perished!</string>
-  <string name="TownOfUsMira.Role.InquisitorWrongTarget">[player] was not a heretic! 
+  <string name="TownOfUsMira.Role.InquisitorWrongTarget">[player] was not a heretic!
 You can no longer vanquish players.</string>
   <string name="TownOfUsMira.Role.InquisitorCorrectTarget">[player] was a heretic!</string>
   <string name="TownOfUsMira.Role.InquisitorWonSelf">You have successfully won as the [role], as all Heretics have perished!</string>
@@ -3580,6 +3668,8 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.HeatOfTheBattle.Description">Ignite 5 or more players at once.</string>
   <string name="TownOfUsMira.Achievement.Anomaly.Name">Anomaly</string>
   <string name="TownOfUsMira.Achievement.Anomaly.Description">Get hacked as the Glitch.</string>
+  <string name="TownOfUsMira.Achievement.WhiteHat.Name">White Hat</string>
+  <string name="TownOfUsMira.Achievement.WhiteHat.Description">Eliminate a Crewpostor / Traitor.</string>
   <string name="TownOfUsMira.Achievement.Ballistic.Name">Ballistic</string>
   <string name="TownOfUsMira.Achievement.Ballistic.Description">Get a zero-second cooldown.</string>
   <string name="TownOfUsMira.Achievement.CommonCold.Name">Common Cold</string>
@@ -3634,8 +3724,8 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.Spotless.Description">Clean 3 bodies in a single game.</string>
   <string name="TownOfUsMira.Achievement.SubwaySystem.Name">Subway System</string>
   <string name="TownOfUsMira.Achievement.SubwaySystem.Description">Place 5 vents in a single game as Miner.</string>
-  <string name="TownOfUsMira.Achievement.Detonation.Name">Detonation</string>
-  <string name="TownOfUsMira.Achievement.Detonation.Description">Complete a Hex Bomb.</string>
+  <string name="TownOfUsMira.Achievement.Detonation.Name">Primed Detonation</string>
+  <string name="TownOfUsMira.Achievement.Detonation.Description">Trigger a Hex Bomb with at least 3 non impostors alive.</string>
   <string name="TownOfUsMira.Achievement.AreYouStupid.Name">Are you stupid?</string>
   <string name="TownOfUsMira.Achievement.AreYouStupid.Description">Kill the player you were pursuing.</string>
   <string name="TownOfUsMira.Achievement.FailedAmbush.Name">Failed Ambush</string>
@@ -3645,7 +3735,7 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.Hitman.Name">Hitman</string>
   <string name="TownOfUsMira.Achievement.Hitman.Description">Correctly guess 2 players in a single meeting as Assassin.</string>
   <string name="TownOfUsMira.Achievement.PatientZero.Name">Patient Zero</string>
-  <string name="TownOfUsMira.Achievement.PatientZero.Description">Infect 5 players in a single round as Plaguebearer.</string>
+  <string name="TownOfUsMira.Achievement.PatientZero.Description">Directly infect 10 players across sessions as Plaguebearer.</string>
   <string name="TownOfUsMira.Achievement.FullMoon.Name">Full Moon</string>
   <string name="TownOfUsMira.Achievement.FullMoon.Description">Kill 15 players across sessions as Werewolf.</string>
   <string name="TownOfUsMira.Achievement.Hangman.Name">Hangman</string>
@@ -3655,7 +3745,7 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.FinalAct.Name">The Final Act</string>
   <string name="TownOfUsMira.Achievement.FinalAct.Description">Get ejected when three or less players remain.</string>
   <string name="TownOfUsMira.Achievement.Nosferatu.Name">Nosferatu</string>
-  <string name="TownOfUsMira.Achievement.Nosferatu.Description">Bite 3 players in a single game.</string>
+  <string name="TownOfUsMira.Achievement.Nosferatu.Description">Bite 15 players across sessions as Vampire.</string>
   <string name="TownOfUsMira.Achievement.ButItRefused.Name">But it refused.</string>
   <string name="TownOfUsMira.Achievement.ButItRefused.Description">Get revived alongside your lover.</string>
   <string name="TownOfUsMira.Achievement.YoureSafeWithMe.Name">You're Safe with Me</string>
@@ -3812,8 +3902,6 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.RoleEater.Description">Guess every role you need within 3 rounds.</string>
   <string name="TownOfUsMira.Achievement.Fireproof.Name">Fireproof</string>
   <string name="TownOfUsMira.Achievement.Fireproof.Description">Try to ignite a protected player.</string>
-  <string name="TownOfUsMira.Achievement.Carrier.Name">Carrier</string>
-  <string name="TownOfUsMira.Achievement.Carrier.Description">Win as Plaguebearer without ever transforming into Pestilence.</string>
   <string name="TownOfUsMira.Achievement.BadStaringContest.Name">Bad Staring Contest</string>
   <string name="TownOfUsMira.Achievement.BadStaringContest.Description">Get killed through Stone Gaze.</string>
   <string name="TownOfUsMira.Achievement.ChangeOfHeart.Name">Change of Heart</string>
@@ -3828,6 +3916,14 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.AllBarkNoBite.Description">End a Rampage without killing anyone.</string>
   <string name="TownOfUsMira.Achievement.BlindFaith.Name">Blind Faith</string>
   <string name="TownOfUsMira.Achievement.BlindFaith.Description">Observe a player, then guess them as a role that wasn't even listed.</string>
+    <string name="TownOfUsMira.Achievement.DeathWish.Name">Death Wish</string>
+    <string name="TownOfUsMira.Achievement.DeathWish.Description">Reap at least 3 players at once in the first round.</string>
+    <string name="TownOfUsMira.Achievement.EarlyHarvest.Name">Early Harvest</string>
+    <string name="TownOfUsMira.Achievement.EarlyHarvest.Description">Reap all players at once before or on round 3.</string>
+    <string name="TownOfUsMira.Achievement.Gravedigger.Name">Gravedigger</string>
+    <string name="TownOfUsMira.Achievement.Gravedigger.Description">Manually collect at least 2 souls in a single round.</string>
+    <string name="TownOfUsMira.Achievement.TheFinalCountdown.Name">The Final Countdown</string>
+    <string name="TownOfUsMira.Achievement.TheFinalCountdown.Description">Win as Death within 3 rounds.</string>
 <!-- Fault was here -->
 <!-- Chat strigns -->
   <string name="TouBlackmailedChatNotice">You have been blackmailed.</string>
@@ -3882,7 +3978,6 @@ This change is permanent.</string>
   <string name="TouDraftKickReason">You were kicked because you tried to join mid-draft. Please try again when lobby is open</string>
   <string name="TownOfUsMira.Role.JailorAllowVoice">Allow Voice</string>
 
-  
 <!-- Random uncategorized strings (I gave up with the comments)-->
   <string name="TouGameTimerTime">Time</string>
   <string name="TouAutoRejoinCountdown">Rejoining in [seconds]</string>
@@ -4043,5 +4138,5 @@ No one can interact with you.</string>
   <string name="TouRoleGroupCrewmate">Crewmate Roles</string>
   <string name="TouRoleGroupNeutral">Neutral Roles</string>
   <string name="TouRoleGroupImpostor">Impostor Roles</string>
-  
+
 </resources>
