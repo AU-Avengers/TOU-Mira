@@ -526,11 +526,23 @@ public sealed class HudManagerHelper(nint cppPtr) : MonoBehaviour(cppPtr)
 
         if (HudManager.Instance.TaskPanel)
         {
-            var tabText = HudManager.Instance.TaskPanel.tab.transform.FindChild("TabText_TMP")
-                .GetComponent<TextMeshPro>();
-            tabText.SetText($"{HudManagerPatches.StoredTasksText} {PlayerControl.LocalPlayer.TaskInfo()}");
+            if (!TabTextTmp)
+            {
+                TabTextTmp = HudManager.Instance.TaskPanel.tab.transform.FindChild("TabText_TMP")
+                    .GetComponent<TextMeshPro>();
+            }
+
+            if (TabTextTmp)
+            {
+                var newTabText = $"{HudManagerPatches.StoredTasksText} {PlayerControl.LocalPlayer.TaskInfo()}";
+                if (TabTextTmp.text != newTabText)
+                {
+                    TabTextTmp.SetText(newTabText);
+                }
+            }
         }
     }
+    public static TextMeshPro TabTextTmp;
 
     private static bool _couldSeeRole;
     internal static (Color PlayerColor, string PlayerName) GetRoleNameText(PlayerControl player, bool isImpFfa, PostmortemOptions taskOpt, string roleNameSize, bool roleOnTop, bool colorPlayerNames, bool localDead, bool localGhost, bool localImp, bool localVamp, bool useMiraApiChecks, bool inMeeting, bool isVisible = true, bool removeCod = false)
