@@ -70,8 +70,7 @@ public static class LobbyBehaviourPatches
         // Clear Time Lord snapshot data to prevent stale positions from previous games
         TimeLordRewindSystem.Reset();
         MiraAPI.Utilities.Extensions.ClearGarbageCollector();
-        FakePlayer.ClearAll();
-        StonedPlayer.ClearAll(true);
+        BaseFakePlayer.ClearAll();
         SoulCollectibleObject.ClearAll(true);
         if (TutorialManager.InstanceExists)
         {
