@@ -1,4 +1,5 @@
 ﻿using MiraAPI.GameOptions.OptionTypes;
+using MiraAPI.Utilities;
 using TownOfUs.Modifiers.Game.Alliance;
 using UnityEngine;
 
@@ -22,4 +23,8 @@ public sealed class CrewpostorOptions : AbstractTouModifierOptionGroup<Crewposto
 
     public ModdedToggleOption ShowsAsImpostor { get; set; } =
         new("TouOptionCrewpostorShowsAsImpostor", false);
+
+    public ModdedNumberOption CrewpostorMinPlayers { get; set; } =
+        new("TouOptionCrewpostorMinPlayers", 4f, 2f, 15f, 1f,
+            MiraNumberSuffixes.None, "0.#");
 }

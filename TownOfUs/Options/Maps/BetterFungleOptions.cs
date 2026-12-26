@@ -64,7 +64,7 @@ public sealed class BetterFungleOptions : AbstractOptionGroup
         };
 
 
-    public ModdedEnumOption<MapDoorType> FungleDoorType { get; set; } = new("TownOfUsMira.BetterMaps.Option.FungleDoorType", MapDoorType.Fungle,
+    public ModdedEnumOption<MapDoorType> FungleDoorType { get; set; } = new("TownOfUsMira.BetterMaps.Option.FungleDoorType", MapDoorType.Fungle, string.Empty, null,
     [
         "TownOfUsMira.BetterMaps.Option.DoorsEnumSkeld", "TownOfUsMira.BetterMaps.Option.DoorsEnumPolus", "TownOfUsMira.BetterMaps.Option.DoorsEnumAirship",
         "TownOfUsMira.BetterMaps.Option.DoorsEnumFungle", "TownOfUsMira.BetterMaps.Option.DoorsEnumSubmerged", "TownOfUsMira.BetterMaps.Option.DoorsEnumNoDoors",

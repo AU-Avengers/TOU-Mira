@@ -83,7 +83,8 @@ public static class DraftManager
         var state = GetStateForSlot(slot);
         if (state == null) return;
 
-        if (!AmongUsClient.Instance.AmHost && (roleId != 0 || !state.HasPicked))
+        var isHiddenPick = roleId == DraftRolePool.HiddenRoleId;
+        if (!AmongUsClient.Instance.AmHost && (!isHiddenPick || !state.HasPicked))
         {
             state.ChosenRoleId = roleId;
         }
@@ -94,8 +95,12 @@ public static class DraftManager
         state.PendingPickRoleId = 0;
         state.PendingPickTurnNumber = -1;
 
-        if (PlayerControl.LocalPlayer != null && state.PlayerId == PlayerControl.LocalPlayer.PlayerId && roleId != 0)
+        if (PlayerControl.LocalPlayer != null &&
+            state.PlayerId == PlayerControl.LocalPlayer.PlayerId &&
+            !isHiddenPick)
+        {
             DraftStatusOverlay.NotifyLocalPlayerPicked(roleId);
+        }
 
         DraftSidebarManager.InvalidateCache();
         DraftStatusOverlay.Refresh();
@@ -150,10 +155,9 @@ public static class DraftManager
     public static void Reset(bool cancelledBeforeCompletion)
     {
         IsDraftActive = false;
-        DraftApplier.Clear();
         if (cancelledBeforeCompletion)
         {
-            DraftApplier.PendingDraftStates.Clear();
+            DraftApplier.Clear();
         }
 
         SlotStates.Clear();
@@ -166,7 +170,7 @@ public static class DraftManager
         DraftStatusOverlay.SetState(OverlayState.Hidden);
         DraftSidebarManager.InvalidateCache();
 
-        GameStartManager.Instance?.ResetStartState();
+        TownOfUs.Patches.CancelCountdownStart.SafeGameStartManager?.ResetStartState();
     }
 
     public static bool IsDraftablePlayer(PlayerControl? player)
@@ -186,12 +190,12 @@ public static class DraftManager
     }
 }
 
-public class RecapEntry(int slotNumber, string roleName, string teamLabel = null!, string colorHex = null!)
+public class RecapEntry(int slotNumber, string label, string colorHex, string icon)
 {
     public int SlotNumber { get; } = slotNumber;
-    public string RoleName { get; } = roleName;
-    public string TeamLabel { get; } = teamLabel ?? "Unknown";
-    public string ColorHex { get; } = colorHex ?? "FFFFFF";
+    public string Label { get; } = label;
+    public string ColorHex { get; } = colorHex;
+    public string Icon { get; } = icon;
 }
 
 public class DraftSlotState

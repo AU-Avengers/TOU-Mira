@@ -290,6 +290,7 @@ public sealed class HaunterRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
         dangerLevel2 = Mathf.Clamp01((veryScaryMusicDistance - num) / veryScaryMusicDistance);
         ImpostorMeter.SetDangerValue(dangerLevel1, dangerLevel2);
     } */
+    [HideFromIl2Cpp]
     private IEnumerator SetTutorialCollider(PlayerControl player)
     {
         yield return new WaitForSeconds(0.01f);

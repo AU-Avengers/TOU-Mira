@@ -224,7 +224,7 @@ public sealed class SpectreRole(IntPtr cppPtr)
             }
         }
     }
-    
+
 
     public string IdPart => "Spectre";
     public override string RoleName => MiraLocaleManager.Get($"TownOfUsMira.Role.{IdPart}");
@@ -296,6 +296,7 @@ public sealed class SpectreRole(IntPtr cppPtr)
         MiscUtils.AdjustGhostTasks(player);
     }
 
+    [HideFromIl2Cpp]
     private IEnumerator SetTutorialCollider(PlayerControl player)
     {
         yield return new WaitForSeconds(0.01f);
@@ -396,7 +397,7 @@ public sealed class SpectreRole(IntPtr cppPtr)
                     }
                 }
 
-                var spookButton = CustomButtonSingleton<PhantomSpookButton>.Instance;
+                var spookButton = CustomButtonSingleton<SpectreSpookButton>.Instance;
                 spookButton.Show = false;
             }
 
@@ -435,7 +436,7 @@ public sealed class SpectreRole(IntPtr cppPtr)
 
                 if (Player.AmOwner)
                 {
-                    var spookButton = CustomButtonSingleton<PhantomSpookButton>.Instance;
+                    var spookButton = CustomButtonSingleton<SpectreSpookButton>.Instance;
                     spookButton.Show = true;
                     spookButton.SetActive(true, this);
                 }

@@ -4,12 +4,14 @@ using MiraAPI.Events.Vanilla.Gameplay;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Modifiers;
+using TownOfUs.Achievements;
 using TownOfUs.Modifiers.Impostor.Herbalist;
 using TownOfUs.Options;
 using TownOfUs.Roles.Impostor;
 
 namespace TownOfUs.Events.Impostor;
 
+[RegisterEventContainer]
 public static class HerbalistEvents
 {
     [RegisterEvent(-800)]
@@ -53,6 +55,24 @@ public static class HerbalistEvents
         }
     }
 
+    [RegisterEvent(-800)]
+    public static void AfterMurderEventHandler(AfterMurderEvent @event)
+    {
+        if (PlayerControl.LocalPlayer.Data.Role is not HerbalistRole)
+        {
+            return;
+        }
+        // All-Knowing: every living non-impostor other than the local player is exposed.
+        var alive = PlayerControl.AllPlayerControls.ToArray()
+            .Where(x => !x.AmOwner && !x.HasDied() && !x.Data.Disconnected).ToList();
+        var nonImpOthers = alive.Count(x => !x.IsImpostorAligned());
+        var unexposedNonImpOthers = alive.Count(x =>
+            !x.IsImpostorAligned() && !x.HasModifier<HerbalistExposedModifier>());
+        if (unexposedNonImpOthers == 0 && nonImpOthers >= 2)
+        {
+            TouAchievements.AllKnowing.Unlock();
+        }
+    }
     private static bool CheckForClericBarrier(MiraCancelableEvent @event, PlayerControl target,
         PlayerControl source)
     {

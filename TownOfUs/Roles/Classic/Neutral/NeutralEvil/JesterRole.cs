@@ -21,12 +21,13 @@ public sealed class JesterRole(IntPtr cppPtr)
 {
     public void AnnounceKill(PlayerControl source, PlayerControl victim)
     {
-        var text = !OptionGroupSingleton<JesterOptions>.Instance.JestAnnounceWin
+        var anonWin = !OptionGroupSingleton<JesterOptions>.Instance.JestAnnounceWin;
+        var text = anonWin
             ? MiraLocaleManager.Get("TownOfUsMira.Role.AnonymousVictoryKillNotif").Replace("<source>", source.Data.PlayerName)
             : MiraLocaleManager.Get("TownOfUsMira.Role.JesterHauntNotif");
         var notif = Helpers.CreateAndShowNotification(
             $"<b>{text.Replace("<victim>", victim.Data.PlayerName)}</b>",
-            Color.white, new Vector3(0f, 2f, -20f), spr: TouRoleIcons.Jester);
+            Color.white, new Vector3(0f, 2f, -20f), spr: anonWin ? TouRoleIcons.Neutral : TouRoleIcons.Jester);
         notif.AdjustNotification();
         notif.alphaTimer = 5f;
     }

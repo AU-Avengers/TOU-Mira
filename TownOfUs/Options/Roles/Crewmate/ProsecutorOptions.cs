@@ -10,7 +10,7 @@ public sealed class ProsecutorOptions : AbstractRoleOptionGroup<ProsecutorRole>
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Prosecutor", "Prosecutor");
 
     public ModdedEnumOption<BadProsecuteResult> WrongfulProsecutionResult { get; } =
-        new("TouOptionProsecutorWrongfulProsecutionResult", BadProsecuteResult.EjectPros,
+        new("TouOptionProsecutorWrongfulProsecutionResult", BadProsecuteResult.EjectPros, string.Empty, null,
             ["TouOptionProsecutorWrongProsEnumPros", "TouOptionProsecutorWrongProsEnumTarget", "TouOptionProsecutorWrongProsEnumProsTarget"]);
 
     [ModdedNumberOption("TouOptionProsecutorMaxProsecutions", 1, 5)]

@@ -178,6 +178,7 @@ public static class AchievementsAPIHelper
     /// </summary>
     public static void Unlock(this AchievementSpec achievement, bool needsToMeetRequirements = true)
     {
+        Info($"Attempted to grant {achievement.Name}!");
         if (!IsLoaded || !CanAchievementsBeGranted && needsToMeetRequirements)
         {
             return;
@@ -253,6 +254,7 @@ public static class AchievementsAPIHelper
     /// <param name="showOnUI">Whether to show a toast/progress popup.</param>
     public static void Increment(this AchievementSpec achievement, int amount = 1, bool showOnUI = true)
     {
+        Info($"Attempted to increment {achievement.Name} by {amount}!");
         if (!IsLoaded)
         {
             return;

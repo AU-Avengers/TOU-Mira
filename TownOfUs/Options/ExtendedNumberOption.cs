@@ -87,15 +87,20 @@ public class AmountChanceOption : ExtendedNumberOption
         string zeroBehavior = "#",
         string negativeBehavior = "#",
         MiraNumberSuffixes suffixType = MiraNumberSuffixes.None,
-        string? formatString = null,
+        string? formatString = "0",
         Color? color = null,
         LoadableAsset<Sprite>? asset = null,
         string assetName = "",
         float assetScale = 1,
         bool includeInPreset = true) : base(title, defaultValue, min, max, increment, zeroBehavior, negativeBehavior,
-        suffixType, formatString, color, asset, assetName, assetScale, false, includeInPreset)
+        suffixType, formatString, color, asset, assetName, assetScale, increment > 1, includeInPreset)
     {
 
+    }
+
+    protected override void ShowNotif()
+    {
+        // nothing!
     }
 
     /// <inheritdoc />

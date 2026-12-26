@@ -129,7 +129,7 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Fairy, "TouMira.Role.Neutral.Fairy", 1.45f),
         Icon = TouRoleIcons.Fairy,
         IntroSound = TouAudio.GuardianAngelSound,
-        OptionsScreenshot = TouBanners.NeutralRoleBanner,
+        OptionsScreenshot = TouBanners.FairyRoleBanner,
         GhostRole = RoleId.GetType<NeutralGhostRole>()
     };
 
@@ -218,8 +218,7 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
             return false;
         }
 
-        return gaMod.Player.Data.Role.DidWin(gameOverReason) ||
-               gaMod.Player.HasModifier<GameModifier>(x => x.DidWin(gameOverReason) == true);
+        return gaMod.Player.HasPlayerWon(gameOverReason);
     }
 
     public static bool FairySeesRoleVisibilityFlag(PlayerControl player)

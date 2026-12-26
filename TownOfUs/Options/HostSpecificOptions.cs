@@ -22,7 +22,7 @@ public sealed class HostSpecificOptions : AbstractOptionGroup
         new("TouOptionMultiplayerFreeplay", false, false);
 
     public ModdedEnumOption<LoggingLevel> BetaLoggingLevel { get; set; } =
-        new("TouOptionBetaLoggingLevel", LoggingLevel.LogForEveryonePostGame,
+        new("TouOptionBetaLoggingLevel", LoggingLevel.LogForEveryonePostGame, string.Empty, null,
             [
                 "TouOptionBetaLoggingLevelEnumNoLogging",
                 "TouOptionBetaLoggingLevelEnumLogForHost",
@@ -90,7 +90,7 @@ public sealed class HostSpecificOptions : AbstractOptionGroup
     /*private static IEnumerator CoSetAprilFools()
     {
         yield return new WaitForSeconds(0.05f);
-        
+
         foreach (var player in PlayerControl.AllPlayerControls)
         {
             player.MyPhysics.SetForcedBodyType(player.BodyType);

@@ -24,7 +24,7 @@ public sealed class TraitorChangeButton : TownOfUsRoleButton<TraitorRole>
     public bool NoRolesAvailable;
     public override bool Enabled(RoleBehaviour? role)
     {
-        return base.Enabled(role) && !NoRolesAvailable;
+        return base.Enabled(role) && !NoRolesAvailable && OptionGroupSingleton<TraitorOptions>.Instance.TraitorCanChangeRole;
     }
 
     public override bool ZeroIsInfinite { get; set; } = true;
