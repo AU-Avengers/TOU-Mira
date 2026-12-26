@@ -2152,7 +2152,7 @@ If successful, everyone is obliterated.</string>
     <string name="TownOfUsMira.Role.Traitor">Traitor</string>
   <string name="TownOfUsMira.Role.Traitor.IntroBlurb">Betray the Crewmates!</string>
   <string name="TownOfUsMira.Role.Traitor.TabDescription">Betray the crewmates with a new impostor role!</string>
-  <string name="TownOfUsMira.Role.Traitor.WikiDescription">The Traitor is an Impostor Power role that spawns after a meeting, in which the spawn conditions are suitable. The Traitor will always be a crewmate, and they may change to a few select roles.</string>
+  <string name="TownOfUsMira.Role.Traitor.WikiDescription">The Traitor is an Impostor Power role that spawns after a meeting, in which the spawn conditions are suitable. The Traitor will always be a crewmate, and they may change to a few select roles if settings permit.</string>
   <string name="TownOfUsMira.Role.TraitorChangeRole">Change Role</string>
   <string name="TownOfUsMira.Role.TraitorChangeRole.WikiDescription">The Traitor can change their role to one of the provided role cards, or gamble on the random. Once they select a role, they stay as that role until they die. However, they must still be guessed as Traitor.</string>
   <string name="TownOfUsMira.Role.TraitorRoleSelectTitle">Select a role.</string>
@@ -2162,6 +2162,7 @@ Impostor</string>
     <string name="TouOptionTraitorMinimumPeopleAlive">Minimum People Alive When Traitor Can Spawn</string>
   <string name="TouOptionTraitorTraitorWontSpawnIfNKIsAlive">Traitor Won't Spawn If NK Is Alive</string>
   <string name="TouOptionTraitorDisableExistingImpostorRoles">Disable Existing Impostor Roles</string>
+  <string name="TouOptionTraitorCanChangeRole">Traitor Can Change Role</string>
   <string name="TouOptionTraitorGuessAs">Traitor Must Be Guessed As</string>
   <string name="TouOptionTraitorGuessEnumCached">Traitor</string>
   <string name="TouOptionTraitorGuessEnumActive">New Role</string>
