@@ -186,6 +186,72 @@ public sealed class HudManagerHelper(nint cppPtr) : MonoBehaviour(cppPtr)
         VentButtonDisabledSprite = HudManager.Instance.ImpostorVentButton.CreateDeathDisabledSprite();
         SabotageButtonDisabledSprite = HudManager.Instance.SabotageButton.CreateDeathDisabledSprite();
     }
+
+    public static void TweakLocalGhostAppearance()
+    {
+        if (!PlayerControl.LocalPlayer.Data.IsDead)
+        {
+            return;
+        }
+
+        if (MeetingHud.Instance)
+        {
+            return;
+        }
+
+        foreach (var player in PlayerControl.AllPlayerControls)
+        {
+            if (player.AmOwner)
+            {
+                continue;
+            }
+
+            if (!player.Data.IsDead)
+            {
+                continue;
+            }
+
+            switch (player.Data.Role)
+            {
+                case IGhostRole { Caught: false }:
+                    continue;
+            }
+
+            var show = LocalSettingsTabSingleton<TouLocalTabPreferences>.Instance.DeadSeeGhostsToggle.Value;
+            var bodyForms = player.gameObject.transform.GetChild(2).gameObject;
+
+            foreach (var form in bodyForms.GetAllChildren())
+            {
+                if (form.activeSelf)
+                {
+                    form.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, show ? 1f : 0f);
+                }
+            }
+
+            if (player.cosmetics.HasPetEquipped())
+            {
+                player.cosmetics.CurrentPet.Visible = show;
+            }
+
+            player.cosmetics.gameObject.SetActive(show);
+            player.gameObject.transform.GetChild(4).gameObject.SetActive(show);
+        }
+
+        if (OptionGroupSingleton<SentryOptions>.Instance.DeployedCamerasVisibility is SentryDeployedCamerasVisibility.AfterMeeting)
+        {
+            foreach (var cameraPair in SentryRole.Cameras)
+            {
+                if (cameraPair.Key == null || cameraPair.Key.gameObject == null)
+                {
+                    continue;
+                }
+
+                cameraPair.Key.gameObject.SetActive(true);
+                var spriteRenderer = cameraPair.Key.gameObject.GetComponent<SpriteRenderer>();
+                spriteRenderer?.color = Color.white;
+            }
+        }
+    }
     public void FixedUpdate()
     {
         if (!HudManager.InstanceExists || !PlayerControl.LocalPlayer || !PlayerControl.LocalPlayer.Data)
@@ -209,14 +275,7 @@ public sealed class HudManagerHelper(nint cppPtr) : MonoBehaviour(cppPtr)
             return;
         }
 
-        if (!PlayerControl.LocalPlayer.Data.Role ||
-            !ShipStatus.Instance ||
-            (AmongUsClient.Instance.GameState != InnerNetClient.GameStates.Started &&
-             !TutorialManager.InstanceExists))
-        {
-            return;
-        }
-
+        TweakLocalGhostAppearance();
         UpdateCamouflageComms();
         UpdateRoleNameText();
 
@@ -521,11 +580,23 @@ public sealed class HudManagerHelper(nint cppPtr) : MonoBehaviour(cppPtr)
 
         if (HudManager.Instance.TaskPanel)
         {
-            var tabText = HudManager.Instance.TaskPanel.tab.transform.FindChild("TabText_TMP")
-                .GetComponent<TextMeshPro>();
-            tabText.SetText($"{HudManagerPatches.StoredTasksText} {PlayerControl.LocalPlayer.TaskInfo()}");
+            if (!TabTextTmp)
+            {
+                TabTextTmp = HudManager.Instance.TaskPanel.tab.transform.FindChild("TabText_TMP")
+                    .GetComponent<TextMeshPro>();
+            }
+
+            if (TabTextTmp)
+            {
+                var newTabText = $"{HudManagerPatches.StoredTasksText} {PlayerControl.LocalPlayer.TaskInfo()}";
+                if (TabTextTmp.text != newTabText)
+                {
+                    TabTextTmp.SetText(newTabText);
+                }
+            }
         }
     }
+    public static TextMeshPro TabTextTmp;
 
     private static bool _couldSeeRole;
     internal static (Color PlayerColor, string PlayerName) GetRoleNameText(PlayerControl player, bool isImpFfa, PostmortemOptions taskOpt, string roleNameSize, bool roleOnTop, bool colorPlayerNames, bool localDead, bool localGhost, bool localImp, bool localVamp, bool useMiraApiChecks, bool inMeeting, bool isVisible = true, bool removeCod = false)

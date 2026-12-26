@@ -119,6 +119,10 @@ public static class TimeLordRewindSystem
 
     private static readonly Dictionary<byte, BodyPosBuffer> HostBodyPosHistory = [];
     private static List<ScheduledBodyPos>? _hostBodyPlacements;
+    private const float BodySearchInterval = 0.25f;
+    private static DeadBody[] _trackedBodies = [];
+    public static DeadBody[] GetTrackedBodies() => _trackedBodies;
+    private static float _nextBodySearchTime;
 
     private readonly record struct HostTaskCompletion(byte PlayerId, uint TaskId, DateTime TimeUtc, int TaskStep);
 
@@ -183,6 +187,8 @@ public static class TimeLordRewindSystem
         _localBodyRestores = null;
         _hostBodyPlacements = null;
         HostBodyPosHistory.Clear();
+        _trackedBodies = [];
+        _nextBodySearchTime = 0f;
         _popsPerTick = 0f;
         _popAccumulator = 0f;
         _popsRemaining = 0;
@@ -1213,6 +1219,11 @@ public static class TimeLordRewindSystem
         TimeLordRole.RpcRewindRevive(victim);
     }
 
+    public static void RefreshBodyList()
+    {
+        _nextBodySearchTime = Time.time + BodySearchInterval;
+        _trackedBodies = Object.FindObjectsOfType<DeadBody>();
+    }
     public static void RecordHostBodyPositions()
     {
         if (!AmongUsClient.Instance || !AmongUsClient.Instance.AmHost)
@@ -1237,9 +1248,16 @@ public static class TimeLordRewindSystem
         var cap = Math.Clamp(samplesNeeded, 64, MaxSnapshotSamples);
 
         var seen = new HashSet<byte>();
-        foreach (var body in Object.FindObjectsOfType<DeadBody>())
+
+        // i hate that dead bodies aren't stored anywhere in a list, but this'll have to do. - Atony
+        if (Time.time >= _nextBodySearchTime)
         {
-            if (body == null)
+            RefreshBodyList();
+        }
+
+        foreach (var body in _trackedBodies)
+        {
+            if (body == null || !body.gameObject.activeInHierarchy)
             {
                 continue;
             }

@@ -2885,7 +2885,7 @@ public static class MiscUtils
 
     public static string GetMaskedRoleTmpIcon(RoleTypes role)
     {
-        return GetRoleTmpIcon(RoleManager.Instance.GetRole(role));
+        return GetMaskedRoleTmpIcon(RoleManager.Instance.GetRole(role));
     }
 
     public static string GetMaskedRoleTmpIcon(ICustomRole role)

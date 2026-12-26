@@ -93,39 +93,20 @@ public sealed class HypnotistHysteriaModifier(PlayerBodyTypes bodyType, int appe
     {
         base.FixedUpdate();
 
-        if (VanillaSystemCheckPatches.ShroomSabotageSystem && VanillaSystemCheckPatches.ShroomSabotageSystem.IsActive)
-        {
-            Player.RawSetAppearance(this);
-            Player.cosmetics.ToggleNameVisible(false);
-        }
+        Player.CheckMixUpAppearance(this);
     }
 
     public override void OnDeactivate()
     {
         Player.MyPhysics.SetForcedBodyType(PlayerBodyTypes.Normal);
 
-        if (VanillaSystemCheckPatches.ShroomSabotageSystem && VanillaSystemCheckPatches.ShroomSabotageSystem.IsActive)
+        if (!HudManagerPatches.CamouflageCommsEnabled)
         {
-            MushroomMixUp(VanillaSystemCheckPatches.ShroomSabotageSystem, Player);
-        }
-        if (HudManagerPatches.CamouflageCommsEnabled)
-        {
-            return;
+            Player.RawSetAppearance(Player.GetDefaultModifiedAppearance());
+            Player.cosmetics.ToggleNameVisible(true);
         }
 
-        Player.RawSetAppearance(Player.GetDefaultModifiedAppearance());
-        Player.cosmetics.ToggleNameVisible(true);
-    }
-
-    public static void MushroomMixUp(MushroomMixupSabotageSystem instance, PlayerControl player)
-    {
-        if (player != null && !player.Data.IsDead && instance.currentMixups.ContainsKey(player.PlayerId))
-        {
-            var condensedOutfit = instance.currentMixups[player.PlayerId];
-            var playerOutfit = instance.ConvertToPlayerOutfit(condensedOutfit);
-            playerOutfit.NamePlateId = player.Data.DefaultOutfit.NamePlateId;
-
-            player.MixUpOutfit(playerOutfit);
-        }
+        // Has to run last, otherwise the default appearance would undo the mix-up.
+        Player.ResetMushroomMixUpOutfit();
     }
 }

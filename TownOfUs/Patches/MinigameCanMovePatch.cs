@@ -32,7 +32,7 @@ public static class MinigameCanMovePatch
         // Only allows Scientist Vitals to allow you to move, not just vitals on the map
         if (PlayerControl.LocalPlayer.HasModifier<ScientistModifier>() &&
             CustomButtonSingleton<ScientistButton>.Instance.EffectActive &&
-            Minigame.Instance is VitalsMinigame && OptionGroupSingleton<ScientistOptions>.Instance.MoveWithMenu)
+            Minigame.Instance && Minigame.Instance.TryCast<VitalsMinigame>() != null && OptionGroupSingleton<ScientistOptions>.Instance.MoveWithMenu)
         {
             __result = __instance.moveable;
             return false;

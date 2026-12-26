@@ -67,7 +67,7 @@ public static class ControlledPlayerInteractionPatches
     [HarmonyPostfix]
     public static void PetButtonCanPetPrefix(PlayerControl __instance)
     {
-        if (LobbyBehaviour.Instance)
+        if (!__instance.AmOwner || LobbyBehaviour.Instance)
         {
             return;
         }
