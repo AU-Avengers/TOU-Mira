@@ -44,7 +44,7 @@ public sealed class DeputyRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
             else
             {
                 DeputyKillAnimation.CreateKillAnimation(source.Data, target.Data, source.Data.DefaultOutfit.ColorId);
-                source.AddModifier<DeputyRevealedModifier>(RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<DeputyRole>()));
+                source.AddModifier<DeputyRevealedModifier>(RoleId.GetRole<DeputyRole>());
                 MeetingMenu.Instances.Do(x => x.HideSingle(source.PlayerId));
             }
             Coroutines.Start(CoStopShot());
