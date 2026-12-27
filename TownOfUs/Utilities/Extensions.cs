@@ -907,6 +907,21 @@ public static class Extensions
         return hackedSprite;
     }
 
+    public static GameObject CreateDisabledButtonSprite(this ActionButton button, Sprite sprite)
+    {
+        var hackedSprite = new GameObject("DisabledSprite");
+        hackedSprite.transform.SetParent(button.transform);
+        hackedSprite.transform.localPosition = new Vector3(0, 0, -10f);
+        hackedSprite.gameObject.layer = button.gameObject.layer;
+
+        var render = hackedSprite.AddComponent<SpriteRenderer>();
+        render.sprite = sprite;
+
+        hackedSprite.SetActive(false);
+
+        return hackedSprite;
+    }
+
     public static void SetHackActive(this GameObject hackedSprite, bool isActive)
     {
         if (hackedSprite && hackedSprite.gameObject)
