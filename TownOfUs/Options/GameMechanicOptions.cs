@@ -19,6 +19,7 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
     public bool CrewKillersContinue { get; set; } = true;
 
     [ModdedToggleOption("TouOptionAnonymousShields")]
+    [ModdedOptionSharedWith(typeof(TownOfUs.Roles.Crewmate.MedicRole), typeof(TownOfUs.Roles.Crewmate.WardenRole), typeof(TownOfUs.Roles.Crewmate.ClericRole), typeof(TownOfUs.Roles.Crewmate.MirrorcasterRole) )]
     public bool AnonymousShields { get; set; } = false;
 
     public ModdedEnumOption<BodyVitalsMode> CleanedBodiesAppearance { get; set; } =
