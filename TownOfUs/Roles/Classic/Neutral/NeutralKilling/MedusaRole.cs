@@ -66,7 +66,7 @@ public sealed class MedusaRole(IntPtr cppPtr)
     public CustomRoleConfiguration Configuration => new(this)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Medusa, "TouMira.Role.Neutral.Medusa", 1.45f),
-        CanUseVent = OptionGroupSingleton<MedusaOptions>.Instance.CanVent,
+        GetsVentData = OptionGroupSingleton<MedusaOptions>.Instance.CanVent,
         IntroSound = TouAudio.PhantomIntroSound,
         Icon = TouRoleIcons.Medusa,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
@@ -87,27 +87,10 @@ public sealed class MedusaRole(IntPtr cppPtr)
         return scCount >= MiscUtils.GetImpactfulLivingPlayers().Count - scCount;
     }
 
-
-
-    public override void Initialize(PlayerControl player)
-    {
-        RoleBehaviourStubs.Initialize(this, player);
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.MedusaVentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Medusa);
-        }
-    }
-
     public override void Deinitialize(PlayerControl targetPlayer)
     {
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
-        }
     }
 
     public override bool DidWin(GameOverReason gameOverReason)

@@ -61,7 +61,7 @@ public sealed class PestilenceRole(IntPtr cppPtr)
     public CustomRoleConfiguration Configuration => new(this)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Pestilence, "TouMira.Role.Neutral.Pestilence", 1.45f),
-        CanUseVent = OptionGroupSingleton<PlaguebearerOptions>.Instance.CanVent,
+        GetsVentData = OptionGroupSingleton<PlaguebearerOptions>.Instance.CanVent,
         HideSettings = true,
         CanModifyChance = false,
         DefaultChance = 0,
@@ -132,12 +132,6 @@ public sealed class PestilenceRole(IntPtr cppPtr)
             Player.AddModifier<InvulnerabilityModifier>(true, true, false);
         }
 
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.PestVentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Pestilence);
-        }
-
         Announced = !OptionGroupSingleton<PlaguebearerOptions>.Instance.AnnouncePest;
 
         if (MeetingHud.Instance)
@@ -151,12 +145,6 @@ public sealed class PestilenceRole(IntPtr cppPtr)
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
         Player.TryRemoveModifier<InvulnerabilityModifier>();
-
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
-        }
     }
 
     public override void OnMeetingStart()
