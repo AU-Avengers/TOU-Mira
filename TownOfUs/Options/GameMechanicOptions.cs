@@ -2,6 +2,7 @@
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
+using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Options;
@@ -52,7 +53,10 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
             2f, 1f, 15f, 1f, MiraNumberSuffixes.None, "0.#");
 
     public ModdedToggleOption GhostwalkerFixSabos { get; set; } =
-        new("TouOptionGhostwalkerFixSabos", false);
+        new("TouOptionGhostwalkerFixSabos", false)
+        {
+        SharedWith = [typeof(SpectreRole), typeof(TownOfUs.Roles.Crewmate.HaunterRole)],
+        };
 
     public ModdedEnumOption<GhostwalkerVentMode> GhostwalkerVentSpawn { get; set; } =
         new("TouOptionGhostwalkerVentSpawn", GhostwalkerVentMode.Crewmates, string.Empty, null,
@@ -61,7 +65,9 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
                 "TouOptionGhostwalkerVentSpawnEnumCrewmates",
                 "TouOptionGhostwalkerVentSpawnEnumEvils",
                 "TouOptionGhostwalkerVentSpawnEnumAll"
-            ]);
+            ]){
+        SharedWith = [typeof(SpectreRole), typeof(TownOfUs.Roles.Crewmate.HaunterRole)],
+        };
 
     [ModdedNumberOption("TouOptionTempSaveCdReset", 0f, 15f, 0.5f,
         MiraNumberSuffixes.Seconds, "0.#")]

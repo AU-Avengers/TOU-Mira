@@ -1,6 +1,7 @@
 [submodule "GitSubmodules/MiraAPI"]
 	path = GitSubmodules/MiraAPI
-	url = https://github.com/All-Of-Us-Mods/MiraAPI
+	url = https://github.com/idkimneil/MiraAPI
+	branch = devving
 [submodule "GitSubmodules/Achievements-API"]
 	path = GitSubmodules/Achievements-API
 	url = https://github.com/am-clonec/AchievementsAPI
