@@ -16,6 +16,7 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
     public bool HideNamesOutOfSight { get; set; } = true;*/
 
     [ModdedToggleOption("TouOptionCrewKillersContinue")]
+    [ModdedOptionSharedWith(typeof(TownOfUs.Roles.Crewmate.JailorRole), typeof(TownOfUs.Roles.Crewmate.SwapperRole), typeof(TownOfUs.Roles.Crewmate.PoliticianRole), typeof(TownOfUs.Roles.Crewmate.ProsecutorRole), typeof(TownOfUs.Roles.Crewmate.TimeLordRole))]
     public bool CrewKillersContinue { get; set; } = true;
 
     [ModdedToggleOption("TouOptionAnonymousShields")]
