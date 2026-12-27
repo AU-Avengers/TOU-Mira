@@ -12,6 +12,7 @@ public sealed class RoleExclusionOptions : AbstractOptionGroup
     public override Func<bool> GroupVisible => () => RoleOptions.IsClassicRoleAssignment;
 
     [ModdedToggleOption("TouOptionExclusiveCleaningRoles")]
+    [ModdedOptionSharedWith(typeof(TownOfUs.Roles.Impostor.JanitorRole), typeof(TownOfUs.Roles.Neutral.ChefRole), typeof(ViperRole))]
     public bool CleaningRoles { get; set; } = false;
 
     [ModdedToggleOption("TouOptionExclusiveFramingRoles")]

@@ -8,6 +8,7 @@ namespace TownOfUs.Options;
 public sealed class RoleblockOptions : AbstractOptionGroup
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.RoleblockMechanics");
+    public override Color GroupColor => TownOfUsColors.Barkeeper;
     public override LoadableAsset<Sprite> Sprite => TouRoleIcons.Barkeeper;
     public override MenuCategory ParentMenu => MenuCategory.Roles;
     public override IReadOnlyList<Type> SharedWith =>

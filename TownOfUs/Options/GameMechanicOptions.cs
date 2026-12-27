@@ -2,7 +2,6 @@
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Roles.Neutral;
 using UnityEngine;
 
 namespace TownOfUs.Options;
@@ -28,7 +27,10 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
                 "TouOptionCleanedBodiesAppearanceEnumMissing",
                 "TouOptionCleanedBodiesAppearanceEnumDead",
                 "TouOptionCleanedBodiesAppearanceEnumDisconnected"
-            ]);
+            ])
+            {
+                SharedWith = [typeof(TownOfUs.Roles.Impostor.JanitorRole), typeof(TownOfUs.Roles.Neutral.ChefRole), typeof(ViperRole)]
+            };
 
     public ModdedEnumOption<KillColor> KillAnimationBackgroundColor { get; set; } =
         new("TouOptionKillAnimationBackgroundColor", KillColor.Red, string.Empty, null,
@@ -55,7 +57,7 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
     public ModdedToggleOption GhostwalkerFixSabos { get; set; } =
         new("TouOptionGhostwalkerFixSabos", false)
         {
-        SharedWith = [typeof(SpectreRole), typeof(TownOfUs.Roles.Crewmate.HaunterRole)],
+        SharedWith = [typeof(TownOfUs.Roles.Neutral.SpectreRole), typeof(TownOfUs.Roles.Crewmate.HaunterRole)],
         };
 
     public ModdedEnumOption<GhostwalkerVentMode> GhostwalkerVentSpawn { get; set; } =
@@ -66,7 +68,7 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
                 "TouOptionGhostwalkerVentSpawnEnumEvils",
                 "TouOptionGhostwalkerVentSpawnEnumAll"
             ]){
-        SharedWith = [typeof(SpectreRole), typeof(TownOfUs.Roles.Crewmate.HaunterRole)],
+        SharedWith = [typeof(TownOfUs.Roles.Neutral.SpectreRole), typeof(TownOfUs.Roles.Crewmate.HaunterRole)],
         };
 
     [ModdedNumberOption("TouOptionTempSaveCdReset", 0f, 15f, 0.5f,
