@@ -105,7 +105,7 @@ public sealed class ExecutionerRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownO
         }
     }
 
-    public RoleBehaviour CrewVariant => RoleManager.Instance.GetRole((RoleTypes)RoleId.Get<SnitchRole>());
+    public RoleBehaviour CrewVariant => RoleId.GetRole<SnitchRole>();
     public DoomableType DoomHintType => DoomableType.Trickster;
     public string IdPart => "Executioner";
     public string RoleDescription => TargetString(true);
@@ -166,7 +166,7 @@ public sealed class ExecutionerRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownO
         IntroSound = TouAudio.DiscoveredSound,
         Icon = TouRoleIcons.Executioner,
         OptionsScreenshot = TouBanners.ExecutionerRoleBanner,
-        GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
+        GhostRole = RoleId.GetType<NeutralGhostRole>()
     };
 
 
