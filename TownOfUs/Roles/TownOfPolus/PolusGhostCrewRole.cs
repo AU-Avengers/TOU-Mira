@@ -11,6 +11,7 @@ namespace TownOfUs.Roles.TownOfPolus;
 
 public class PolusGhostCrewRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITownOfUsRole
 {
+    public bool CanSpawnOnCurrentMode() => false;
     RoleOptionsGroup ICustomRole.RoleOptionsGroup => TouRoleGroups.TownOfPolusCrewmate;
     public string IdPrefix => "TownOfUsMira.TownOfPolus.Role";
     public virtual string IdPart => "Crewmate";
@@ -62,7 +63,7 @@ public class PolusGhostCrewRole(IntPtr cppPtr) : CrewmateGhostRole(cppPtr), ITow
         DefaultChance = 0,
         CanModifyChance = false,
         ShowInFreeplay = false,
-        AssociatedGameMode = typeof(TownOfPolusMode),
+        AssociatedGameMode = GetType(),
         FreeplayFolder = "Town of Polus",
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(PolusGgAssets.IconCrewmate, "TownOfPolus.Role.Crewmate.Crewmate", 1.45f),
         Icon = PolusGgAssets.IconCrewmate
