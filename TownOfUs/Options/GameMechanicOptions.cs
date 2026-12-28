@@ -16,9 +16,11 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
     public bool HideNamesOutOfSight { get; set; } = true;*/
 
     [ModdedToggleOption("TouOptionCrewKillersContinue")]
+    [ModdedOptionSharedWith(typeof(TownOfUs.Roles.Crewmate.JailorRole), typeof(TownOfUs.Roles.Crewmate.SwapperRole), typeof(TownOfUs.Roles.Crewmate.PoliticianRole), typeof(TownOfUs.Roles.Crewmate.ProsecutorRole), typeof(TownOfUs.Roles.Crewmate.TimeLordRole))]
     public bool CrewKillersContinue { get; set; } = true;
 
     [ModdedToggleOption("TouOptionAnonymousShields")]
+    [ModdedOptionSharedWith(typeof(TownOfUs.Roles.Crewmate.MedicRole), typeof(TownOfUs.Roles.Crewmate.WardenRole), typeof(TownOfUs.Roles.Crewmate.ClericRole), typeof(TownOfUs.Roles.Crewmate.MirrorcasterRole) )]
     public bool AnonymousShields { get; set; } = false;
 
     public ModdedEnumOption<BodyVitalsMode> CleanedBodiesAppearance { get; set; } =
@@ -27,7 +29,10 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
                 "TouOptionCleanedBodiesAppearanceEnumMissing",
                 "TouOptionCleanedBodiesAppearanceEnumDead",
                 "TouOptionCleanedBodiesAppearanceEnumDisconnected"
-            ]);
+            ])
+            {
+                SharedWith = [typeof(TownOfUs.Roles.Impostor.JanitorRole), typeof(TownOfUs.Roles.Neutral.ChefRole), typeof(ViperRole)]
+            };
 
     public ModdedEnumOption<KillColor> KillAnimationBackgroundColor { get; set; } =
         new("TouOptionKillAnimationBackgroundColor", KillColor.Red, string.Empty, null,
@@ -52,7 +57,10 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
             2f, 1f, 15f, 1f, MiraNumberSuffixes.None, "0.#");
 
     public ModdedToggleOption GhostwalkerFixSabos { get; set; } =
-        new("TouOptionGhostwalkerFixSabos", false);
+        new("TouOptionGhostwalkerFixSabos", false)
+        {
+        SharedWith = [typeof(TownOfUs.Roles.Neutral.SpectreRole), typeof(TownOfUs.Roles.Crewmate.HaunterRole)],
+        };
 
     public ModdedEnumOption<GhostwalkerVentMode> GhostwalkerVentSpawn { get; set; } =
         new("TouOptionGhostwalkerVentSpawn", GhostwalkerVentMode.Crewmates, string.Empty, null,
@@ -61,7 +69,9 @@ public sealed class GameMechanicOptions : AbstractOptionGroup
                 "TouOptionGhostwalkerVentSpawnEnumCrewmates",
                 "TouOptionGhostwalkerVentSpawnEnumEvils",
                 "TouOptionGhostwalkerVentSpawnEnumAll"
-            ]);
+            ]){
+        SharedWith = [typeof(TownOfUs.Roles.Neutral.SpectreRole), typeof(TownOfUs.Roles.Crewmate.HaunterRole)],
+        };
 
     [ModdedNumberOption("TouOptionTempSaveCdReset", 0f, 15f, 0.5f,
         MiraNumberSuffixes.Seconds, "0.#")]

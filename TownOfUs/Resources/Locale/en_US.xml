@@ -1050,7 +1050,11 @@ Once they use an ability, you may kill them.</string>
   <string name="TouOptionHunterStalkTriggeredBy">Stalk Triggered By</string>
   <string name="TouOptionHunterStalkTriggerEnumInteraction">Interactions</string>
   <string name="TouOptionHunterStalkTriggerEnumAlways">All Abilities</string>
-  <string name="TouOptionHunterRetributionOnVote">Hunter Kills Last Voter If Voted Out</string>
+  <string name="TouOptionHunterRetributionOnVote">Hunter Kills A Voter If Voted Out</string>
+  <string name="TouOptionHunterRetributionOnVoteTarget">Voter To Kill</string>
+  <string name="TouOptionHunterRetributionEnumFirst">First</string>
+  <string name="TouOptionHunterRetributionEnumLast">Last</string>
+  <string name="TouOptionHunterRetributionEnumRandom">Random</string>
   <string name="TouOptionHunterSameRoundKillPunishment">Hunter Leaves If Killing Caught Crew Same Round</string>
   <string name="TouOptionHunterHunterBodyReport">Hunter Can Report Who They've Killed</string>
   <!-- Imitator - Crewmate Support -->
@@ -2148,7 +2152,7 @@ If successful, everyone is obliterated.</string>
     <string name="TownOfUsMira.Role.Traitor">Traitor</string>
   <string name="TownOfUsMira.Role.Traitor.IntroBlurb">Betray the Crewmates!</string>
   <string name="TownOfUsMira.Role.Traitor.TabDescription">Betray the crewmates with a new impostor role!</string>
-  <string name="TownOfUsMira.Role.Traitor.WikiDescription">The Traitor is an Impostor Power role that spawns after a meeting, in which the spawn conditions are suitable. The Traitor will always be a crewmate, and they may change to a few select roles.</string>
+  <string name="TownOfUsMira.Role.Traitor.WikiDescription">The Traitor is an Impostor Power role that spawns after a meeting, in which the spawn conditions are suitable. The Traitor will always be a crewmate, and they may change to a few select roles if settings permit.</string>
   <string name="TownOfUsMira.Role.TraitorChangeRole">Change Role</string>
   <string name="TownOfUsMira.Role.TraitorChangeRole.WikiDescription">The Traitor can change their role to one of the provided role cards, or gamble on the random. Once they select a role, they stay as that role until they die. However, they must still be guessed as Traitor.</string>
   <string name="TownOfUsMira.Role.TraitorRoleSelectTitle">Select a role.</string>
@@ -2158,6 +2162,7 @@ Impostor</string>
     <string name="TouOptionTraitorMinimumPeopleAlive">Minimum People Alive When Traitor Can Spawn</string>
   <string name="TouOptionTraitorTraitorWontSpawnIfNKIsAlive">Traitor Won't Spawn If NK Is Alive</string>
   <string name="TouOptionTraitorDisableExistingImpostorRoles">Disable Existing Impostor Roles</string>
+  <string name="TouOptionTraitorCanChangeRole">Traitor Can Change Role</string>
   <string name="TouOptionTraitorGuessAs">Traitor Must Be Guessed As</string>
   <string name="TouOptionTraitorGuessEnumCached">Traitor</string>
   <string name="TouOptionTraitorGuessEnumActive">New Role</string>
@@ -2769,7 +2774,7 @@ vision, and vent away temporarily</string>
   <!-- Shy -->
     <!-- Shy Wiki / Description -->
     <string name="TownOfUsMira.Modifier.Shy">Shy</string>
-  <string name="TownOfUsMira.Modifier.Shy.TabDescription">You become transparent when 
+  <string name="TownOfUsMira.Modifier.Shy.TabDescription">You become transparent when
 standing still for a short duration.</string>
   <string name="TownOfUsMira.Modifier.Shy.WikiDescription">You blend in with the environment, becoming transparent when staying still.</string>
   <!-- Shy Options -->
@@ -3291,18 +3296,21 @@ when the lights are sabotaged.</string>
   <string name="TouOptionCrewpostorCanAlwaysSabotage">Crewpostor Can Always Sabotage</string>
   <string name="TouOptionCrewpostorVision">Crewpostor Gets Impostor Vision</string>
   <string name="TouOptionCrewpostorShowsAsImpostor">Crewpostor Appears Like A Traitor</string>
+  <string name="TouOptionCrewpostorMinPlayers">Minimum Players When Crewpostor Can Spawn</string>
   <!-- Egotist Options -->
         <string name="TouOptionEgotistMustSurvive">Egotist Must Stay Alive To Win</string>
   <string name="TouOptionEgotistSpeedsUp">Egotist Speeds Up The Game</string>
   <string name="TouOptionEgotistRoundsToApplyEffects">Rounds Required For Speed/Cooldown Changes</string>
   <string name="TouOptionEgotistSpeedMultiplier">Speed Addition</string>
   <string name="TouOptionEgotistCooldownOffset">Cooldown Reduction</string>
+  <string name="TouOptionEgotistMinPlayers">Minimum Players When Egotist Can Spawn</string>
   <!-- Lovers Options -->
         <string name="TouOptionLoversDieAndReviveTogether">Both Lovers Die And Revive Together</string>
   <string name="TouOptionLoversKillerProbability">Loving Another Killer Probability</string>
   <string name="TouOptionLoversNeutralRoles">Neutral Roles Can Be Lovers</string>
   <string name="TouOptionLoversKillFactionTeammates">Lover Can Kill Faction Teammates</string>
   <string name="TouOptionLoversKillEachOther">Lovers Can Kill One Another</string>
+  <string name="TouOptionLoversMinPlayers">Minimum Players When Lovers Can Spawn</string>
   <!-- Assailant Modifier Options -->
       <!-- Overclocker Options -->
         <string name="TouOptionOverclockerCooldown">Overclock Cooldown</string>
@@ -3364,7 +3372,7 @@ when the lights are sabotaged.</string>
   <!-- Underdog Options -->
         <string name="TouOptionUnderdogKillCooldownBonus">Kill Cooldown Bonus</string>
   <string name="TouOptionUnderdogExtraImpsKillCooldown">Increased Kill Cooldown When 2+ Imps</string>
-  <!-- Universal Modifier Options --> 
+  <!-- Universal Modifier Options -->
 
       <!-- Satellite Options -->
         <string name="TouOptionSatelliteButtonCooldown">Button Cooldown</string>
@@ -3481,8 +3489,8 @@ when the lights are sabotaged.</string>
   <string name="TouOptionSleuthAmount">Sleuth Amount</string>
   <string name="TouOptionSleuthChance">Sleuth Chance</string>
   <!-- Modifier Previously hardcoded strings -->
-      <!-- 
-      Some of these don't even need localizing but as some of them can be seen when doing FreePlay, I translated anyway 
+      <!--
+      Some of these don't even need localizing but as some of them can be seen when doing FreePlay, I translated anyway
       -->
   <!-- Cleric Barrier -->
   <string name="TownOfUsMira.Modifier.ClericBarrierDescription">You are shielded by a Cleric!
@@ -3552,7 +3560,7 @@ You cannot be killed.</string>
   <string name="TownOfUsMira.Role.MonarchKnightChosen">You chose to knight [player]. They will be knighted in [seconds] second(s)!</string>
   <string name="TownOfUsMira.Role.MonarchKnighting">Knighting</string>
   <string name="TownOfUsMira.Role.InquisitorHereticPerished">A Heretic has perished!</string>
-  <string name="TownOfUsMira.Role.InquisitorWrongTarget">[player] was not a heretic! 
+  <string name="TownOfUsMira.Role.InquisitorWrongTarget">[player] was not a heretic!
 You can no longer vanquish players.</string>
   <string name="TownOfUsMira.Role.InquisitorCorrectTarget">[player] was a heretic!</string>
   <string name="TownOfUsMira.Role.InquisitorWonSelf">You have successfully won as the [role], as all Heretics have perished!</string>
@@ -3660,6 +3668,8 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.HeatOfTheBattle.Description">Ignite 5 or more players at once.</string>
   <string name="TownOfUsMira.Achievement.Anomaly.Name">Anomaly</string>
   <string name="TownOfUsMira.Achievement.Anomaly.Description">Get hacked as the Glitch.</string>
+  <string name="TownOfUsMira.Achievement.WhiteHat.Name">White Hat</string>
+  <string name="TownOfUsMira.Achievement.WhiteHat.Description">Eliminate a Crewpostor / Traitor.</string>
   <string name="TownOfUsMira.Achievement.Ballistic.Name">Ballistic</string>
   <string name="TownOfUsMira.Achievement.Ballistic.Description">Get a zero-second cooldown.</string>
   <string name="TownOfUsMira.Achievement.CommonCold.Name">Common Cold</string>
@@ -3714,8 +3724,8 @@ This change is permanent.</string>
   <string name="TownOfUsMira.Achievement.Spotless.Description">Clean 3 bodies in a single game.</string>
   <string name="TownOfUsMira.Achievement.SubwaySystem.Name">Subway System</string>
   <string name="TownOfUsMira.Achievement.SubwaySystem.Description">Place 5 vents in a single game as Miner.</string>
-  <string name="TownOfUsMira.Achievement.Detonation.Name">Detonation</string>
-  <string name="TownOfUsMira.Achievement.Detonation.Description">Complete a Hex Bomb.</string>
+  <string name="TownOfUsMira.Achievement.Detonation.Name">Primed Detonation</string>
+  <string name="TownOfUsMira.Achievement.Detonation.Description">Trigger a Hex Bomb with at least 3 non impostors alive.</string>
   <string name="TownOfUsMira.Achievement.AreYouStupid.Name">Are you stupid?</string>
   <string name="TownOfUsMira.Achievement.AreYouStupid.Description">Kill the player you were pursuing.</string>
   <string name="TownOfUsMira.Achievement.FailedAmbush.Name">Failed Ambush</string>
@@ -3968,7 +3978,6 @@ This change is permanent.</string>
   <string name="TouDraftKickReason">You were kicked because you tried to join mid-draft. Please try again when lobby is open</string>
   <string name="TownOfUsMira.Role.JailorAllowVoice">Allow Voice</string>
 
-  
 <!-- Random uncategorized strings (I gave up with the comments)-->
   <string name="TouGameTimerTime">Time</string>
   <string name="TouAutoRejoinCountdown">Rejoining in [seconds]</string>
@@ -4129,5 +4138,5 @@ No one can interact with you.</string>
   <string name="TouRoleGroupCrewmate">Crewmate Roles</string>
   <string name="TouRoleGroupNeutral">Neutral Roles</string>
   <string name="TouRoleGroupImpostor">Impostor Roles</string>
-  
+
 </resources>

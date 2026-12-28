@@ -26,4 +26,7 @@ public sealed class LoversOptions : AbstractTouModifierOptionGroup<LoverModifier
 
     [ModdedToggleOption("TouOptionLoversKillEachOther")]
     public bool LoversKillEachOther { get; set; } = true;
+
+    [ModdedNumberOption("TouOptionLoversMinPlayers", 2, 15, 1, MiraNumberSuffixes.None, "0.#")]
+    public float LoversMinPlayers { get; set; } = 4;
 }

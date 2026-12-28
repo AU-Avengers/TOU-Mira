@@ -36,4 +36,13 @@ public abstract class ConcealedModifier : TimedModifier
             RemoveSelf();
         }
     }
+
+    public override void OnActivate()
+    {
+        base.OnActivate();
+        if (!CarriesIntoMeetings && MeetingHud.Instance)
+        {
+            RemoveSelf();
+        }
+    }
 }

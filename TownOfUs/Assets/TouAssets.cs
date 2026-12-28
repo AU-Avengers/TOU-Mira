@@ -145,6 +145,12 @@ public static class TouAssets
     public static LoadableAsset<Sprite> FirstRoundLockSprite { get; } =
         new LoadableResourceAsset($"{ShortPath}.RoundOneLock.png", TownOfUsPlugin.TouAssembly);
 
+    public static LoadableAsset<Sprite> RampageLockSprite { get; } =
+        new LoadableResourceAsset($"{ShortPath}.RampageLock.png", TownOfUsPlugin.TouAssembly);
+
+    public static LoadableAsset<Sprite> RoleblockLockSprite { get; } =
+        new LoadableResourceAsset($"{ShortPath}.RoleblockLock.png", TownOfUsPlugin.TouAssembly);
+
     public static readonly LoadableAsset<GameObject> RoleSelectionGame =
         new LoadableBundleAsset<GameObject>("SelectRoleGame", MainBundle);
 

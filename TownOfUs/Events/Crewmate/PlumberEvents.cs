@@ -6,7 +6,9 @@ using MiraAPI.Events.Vanilla.Usables;
 using MiraAPI.GameOptions;
 using MiraAPI.Hud;
 using MiraAPI.Roles;
+using TownOfUs.Buttons;
 using TownOfUs.Buttons.Crewmate;
+using TownOfUs.Events.TouEvents;
 using TownOfUs.Options.Roles.Crewmate;
 using TownOfUs.Roles.Crewmate;
 
@@ -55,6 +57,29 @@ public static class PlumberEvents
         if (PlumberRole.VentsBlocked.ContainsKey(vent.Id) || PlumberRole.VentFlushSet.Contains(vent.Id))
         {
             @event.Cancel();
+        }
+    }
+
+    [RegisterEvent]
+    public static void PlumberFlushJesterHandler(TouAbilityEvent @event)
+    {
+        if (@event.AbilityType is not AbilityType.PlumberFlush)
+        {
+            return;
+        }
+
+        if (!PlayerControl.LocalPlayer.inVent)
+        {
+            return;
+        }
+
+        foreach (var ventButton in CustomButtonManager.Buttons.Where(x => x is IVentButton))
+        {
+            if (ventButton.EffectActive || !ventButton.HasEffect)
+            {
+                ventButton.EffectActive = false;
+                ventButton.Timer = ventButton.Cooldown;
+            }
         }
     }
 

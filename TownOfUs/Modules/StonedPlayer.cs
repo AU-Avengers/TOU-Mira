@@ -331,14 +331,25 @@ public sealed class StonedPlayer(IntPtr cppPtr) : MonoBehaviour(cppPtr)
 
     public void Camo()
     {
-        InCamo = true;
-        if (!_cosmeticsLayer || ProgressStage > StoneStage.Frozen) return;
+        if (!_cosmeticsLayer)
+        {
+            return;
+        }
+        if (ProgressStage > StoneStage.Frozen)
+        {
+            InCamo = true;
+            return;
+        }
 
-        _cosmeticsLayer.SetHat(string.Empty, _cosmicInfo.ColorInfo);
-        _cosmeticsLayer.SetVisor(string.Empty, _cosmicInfo.ColorInfo);
-        _cosmeticsLayer.SetSkin(string.Empty, _cosmicInfo.ColorInfo);
+        if (!InCamo)
+        {
+            InCamo = true;
+            _cosmeticsLayer.SetHat(string.Empty, _cosmicInfo.ColorInfo);
+            _cosmeticsLayer.SetVisor(string.Empty, _cosmicInfo.ColorInfo);
+            _cosmeticsLayer.SetSkin(string.Empty, _cosmicInfo.ColorInfo);
 
-        PlayerMaterial.SetColors(Color.grey, _cosmeticsLayer.currentBodySprite.BodySprite);
+            PlayerMaterial.SetColors(Color.grey, _cosmeticsLayer.currentBodySprite.BodySprite);
+        }
 
         _nameTextMaster.color = Color.clear;
         _colorBindText.color = Color.clear;

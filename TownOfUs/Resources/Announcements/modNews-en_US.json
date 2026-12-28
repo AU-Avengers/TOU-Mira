@@ -1522,6 +1522,62 @@
         "\n- Added Nameplates and Visor support via Corsac Cosmetics, requiring it for all future releases.",
         "\n- Removed Classic Mode for Players. Innersloth's changes have made it unfeasible to try getting it to work again."
       ]
+    },
+    {
+      "Date": "2026-12-27T12:51:00Z",
+      "Number": "100050",
+      "ShortTitle": "TOU: Mira v1.8.1",
+      "Title": "Final Update of 2026",
+      "SubTitle": "Happy Holidays from the team!",
+      "Text": [
+        "<b>This update fixes some minor issues and adds some new functionality and visual improvements.</b>",
+        "\n\nPlease enjoy this update and let us know of any new issues that may appear, as this WILL be the final update for 2026.",
+        "\n\n★ <link=https://github.com/AU-Avengers/TOU-Mira/releases/tag/1.8.1>TOU Mira v1.8.1 Download</link> ★ <link=https://au-avengers.github.io/docs.toum.gg/>Mod Guide & Details</link> ★",
+
+        "\n\n\r<size=105%>Crewmate Role Bugfixes:</size>",
+        "\n- Hunter correctly kills the voter they're supposed to on Retribution.",
+
+        "\n\n\r<size=105%>Neutral Role Bugfixes:</size>",
+        "\n- Fairy no longer wins if Deadly Quota or some other Alliance modifier prevents their target from winning.",
+        "\n- Death no longer wins if they're ejected in time.",
+
+        "\n\n\r<size=105%>Impostor Role Bugfixes:</size>",
+        "\n- Traitor appears in the wiki once again.",
+
+        "\n\n\r<size=105%>Feature Bugfixes:</size>",
+        "\n- Spectator no longer breaks the meeting menu.",
+        "\n- Spectator no longer \"contributes\" to the task total.",
+        "\n- Roles from unfinished gamemodes no longer appear in the original Mira Wiki.",
+        "\n- Fixed \"Game Timer Options\" appearing under the \"Main\" game settings.",
+
+        "\n\n\r<size=105%>Backend Changes:</size>",
+        "\n- Reduced checks for Stoned or Fake players running during Camo Comms.",
+        "\n- Fixed potential desync causing Swooper and similar roles affecting players in the meeting.",
+        "\n- Time Lord checks for bodies less frequently, reducing wasted checks.",
+        "\n- Task List object is fetched and stored instead of being checked constantly.",
+        "\n- Stopped ghost visibility checks running on all players instead of the local player.",
+
+        "\n\n\r<size=105%>Achievement Changes:</size>",
+        "\n- Added \"White Hat\" achievement for Glitch.",
+        "\n- Spellslinger's Detonation's achievement is now granted based on living hexed count.",
+        "\n- Herbalist's \"All-Knowing\" achievement is given properly.",
+        "\n- Many achievements have gotten additional artwork.",
+
+        "\n\n\r<size=105%>Unlisted Additions (from v1.8.0)</size>",
+        "\n- Doomsayer can guess Neutral and Impostor alignments after a set amount of rounds.",
+        "\n- Added Melt Animation by <link=https://github.com/soyFault>@soyFault</link>",
+        "\n- Added more intro sounds for roles.",
+        "\n- Added more outfits for feedback messages on roles.",
+
+        "\n\n\r<size=105%>Additions:</size>",
+        "\n- Draft Mode now supports Basic Crew and Impostor.",
+        "\n- Added \"Minimum Players\" constraint for Alliance Modifiers.",
+        "\n- Traitor can now have role switching be disabled.",
+
+        "\n\n\r<size=105%>Improvements:</size>",
+        "\n- Added lock symbols for Werewolf Rampage and Roleblock.",
+        "\n- Roles with related settings like Roleblocks or Mutual Exclusivity are displayed below main role options and in their wiki entries."
+      ]
     }
   ]
 }

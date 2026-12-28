@@ -339,6 +339,49 @@ public static class AppearanceExtensions
         }
     }
 
+    private static bool IsMushroomMixUpActive => VanillaSystemCheckPatches.ShroomSabotageSystem &&
+                                                 VanillaSystemCheckPatches.ShroomSabotageSystem.IsActive;
+
+    /// <summary>
+    /// Fixes a player's outfit if Mushroom Mix Up is active.
+    /// </summary>
+    public static void ResetMushroomMixUpOutfit(this PlayerControl player)
+    {
+        if (!IsMushroomMixUpActive || player == null || player.Data.IsDead)
+        {
+            return;
+        }
+
+        var system = VanillaSystemCheckPatches.ShroomSabotageSystem;
+        if (!system.currentMixups.ContainsKey(player.PlayerId))
+        {
+            return;
+        }
+
+        var playerOutfit = system.ConvertToPlayerOutfit(system.currentMixups[player.PlayerId]);
+        playerOutfit.NamePlateId = player.Data.DefaultOutfit.NamePlateId;
+
+        player.MixUpOutfit(playerOutfit);
+    }
+
+    /// <summary>
+    /// Fixes forced outfits when Mushroom Mix Up changes it.
+    /// </summary>
+    public static void CheckMixUpAppearance(this PlayerControl player, IVisualAppearance appearance)
+    {
+        if (!IsMushroomMixUpActive)
+        {
+            return;
+        }
+
+        if (player.GetAppearanceType() == TownOfUsAppearances.MushroomMixUp)
+        {
+            player.RawSetAppearance(appearance);
+        }
+
+        player.cosmetics.ToggleNameVisible(false);
+    }
+
     public static TownOfUsAppearances GetAppearanceType(this PlayerControl player)
     {
         return (TownOfUsAppearances)player.CurrentOutfitType;

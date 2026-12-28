@@ -49,7 +49,7 @@ public sealed class JuggernautRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
     public CustomRoleConfiguration Configuration => new(this)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Juggernaut, "TouMira.Role.Neutral.Juggernaut", 1.45f),
-        CanUseVent = OptionGroupSingleton<JuggernautOptions>.Instance.CanVent,
+        GetsVentData = OptionGroupSingleton<JuggernautOptions>.Instance.CanVent,
         IntroSound = TouAudio.WarlockIntroSound,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
         Icon = TouRoleIcons.Juggernaut,
@@ -79,25 +79,10 @@ public sealed class JuggernautRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOf
         return juggCount >= MiscUtils.GetImpactfulLivingPlayers().Count - juggCount;
     }
 
-    public override void Initialize(PlayerControl player)
-    {
-        RoleBehaviourStubs.Initialize(this, player);
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.JuggVentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Juggernaut);
-        }
-    }
-
     public override void Deinitialize(PlayerControl targetPlayer)
     {
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
-        }
     }
 
     public override bool DidWin(GameOverReason gameOverReason)

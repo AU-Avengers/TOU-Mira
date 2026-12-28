@@ -40,4 +40,8 @@ public sealed class EgotistOptions : AbstractTouModifierOptionGroup<EgotistModif
         {
             Visible = () => OptionGroupSingleton<EgotistOptions>.Instance.EgotistSpeedsUp
         };
+
+    public ModdedNumberOption EgotistMinPlayers { get; set; } =
+        new("TouOptionEgotistMinPlayers", 4f, 2f, 15f, 1f,
+            MiraNumberSuffixes.None, "0.#");
 }

@@ -11,23 +11,32 @@ public static class HideSpecVoteAreas
     [HarmonyPatch(nameof(MeetingHud.Update))]
     public static void Postfix(MeetingHud __instance)
     {
-        if (SpectatorRole.TrackedSpectators.Count == 0 || __instance.playerStates.Length == 0)
+        if (SpectatorRole.TrackedSpectators.Count == 0 || __instance.playerStates == null ||
+            __instance.playerStates.Length == 0 || !GameData.Instance)
         {
             return;
         }
         if (_spectatorAreas.Count == 0)
         {
-            _spectatorAreas = __instance.playerStates.Where(x => GameData.Instance.GetPlayerById(x.PlayerId)
-                .Role is SpectatorRole).ToList();
+            _spectatorAreas = __instance.playerStates
+                .Where(x => x && GameData.Instance.GetPlayerById(x.PlayerId)?.Role is SpectatorRole)
+                .ToList();
         }
         foreach (var voteArea in _spectatorAreas)
         {
-            if (!voteArea.gameObject.active)
+            if (!voteArea || !voteArea.gameObject.active)
             {
                 continue;
             }
             voteArea.gameObject.SetActive(false);
         }
+    }
+
+    [HarmonyPatch(nameof(MeetingHud.OnDestroy))]
+    [HarmonyPostfix]
+    public static void OnDestroyPostfix()
+    {
+        _spectatorAreas.Clear();
     }
 
     [HarmonyPatch(nameof(MeetingHud.SortButtons))]

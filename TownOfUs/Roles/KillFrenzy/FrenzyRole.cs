@@ -1,4 +1,4 @@
-﻿using Il2CppSystem.Text;
+﻿/*using Il2CppSystem.Text;
 using MiraAPI.Patches.Stubs;
 
 namespace TownOfUs.Roles.KillFrenzy;
@@ -39,4 +39,4 @@ public abstract class FrenzyRole(IntPtr cppPtr) : RoleBehaviour(cppPtr)
     {
         // remove default task hint
     }
-}
+}*/

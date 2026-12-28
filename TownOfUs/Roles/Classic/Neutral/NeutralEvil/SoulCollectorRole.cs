@@ -175,7 +175,7 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
         Icon = TouRoleIcons.SoulCollector,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
         MaxRoleCount = 1,
-        CanUseVent = OptionGroupSingleton<SoulCollectorOptions>.Instance.CanVent,
+        GetsVentData = OptionGroupSingleton<SoulCollectorOptions>.Instance.CanVent,
         GhostRole = (RoleTypes)RoleId.Get<NeutralGhostRole>()
     };
     public bool ContinuesGame => (NumberOfSouls + 1) >= (int)OptionGroupSingleton<SoulCollectorOptions>.Instance.SoulsNeededToWin.Value;
@@ -264,12 +264,6 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
     {
         RoleBehaviourStubs.Initialize(this, player);
 
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.ReaperVentSprite.LoadAsset();
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.SoulCollector);
-        }
-
         var genOpt = OptionGroupSingleton<GeneralOptions>.Instance;
 
         var body = FindObjectsOfType<DeadBody>().FirstOrDefault(x =>
@@ -291,11 +285,6 @@ public sealed class SoulCollectorRole(IntPtr cppPtr)
     {
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite.LoadAsset();
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
-        }
         if (PlayerScythe)
         {
             PlayerScythe.Destroy();

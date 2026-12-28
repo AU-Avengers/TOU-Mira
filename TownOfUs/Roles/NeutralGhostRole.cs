@@ -14,6 +14,8 @@ namespace TownOfUs.Roles.Neutral;
 public class NeutralGhostRole(IntPtr cppPtr) : RoleBehaviour(cppPtr), ITownOfUsRole
 {
     public bool? ForceShowRoleOnWiki => false;
+    public bool CanSpawnOnCurrentMode() => false;
+
     public override void SpawnTaskHeader(PlayerControl playerControl)
     {
         if (!playerControl.AmOwner)
@@ -52,6 +54,7 @@ public class NeutralGhostRole(IntPtr cppPtr) : RoleBehaviour(cppPtr), ITownOfUsR
     {
         TasksCountForProgress = false,
         HideSettings = true,
+        AssociatedGameMode = GetType(),
         RoleHintType = Player != null && Player.GetRoleWhenAlive() is ICustomRole { Configuration.RoleHintType: var hintType }
             ? hintType
             : RoleHintType.None

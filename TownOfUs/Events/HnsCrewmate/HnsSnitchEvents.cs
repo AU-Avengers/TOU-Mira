@@ -25,7 +25,7 @@ public static class HnsSnitchEvents
                 Color color = Palette.PlayerColors[player.GetDefaultAppearance().ColorId];
                 player.AddModifier<HnsSnitchArrowModifier>(PlayerControl.LocalPlayer, color, 0f);
             }
-            var normalPlayerTask = @event.Task as NormalPlayerTask;
+            var normalPlayerTask = @event.Task?.TryCast<NormalPlayerTask>();
 
             if (normalPlayerTask != null)
             {

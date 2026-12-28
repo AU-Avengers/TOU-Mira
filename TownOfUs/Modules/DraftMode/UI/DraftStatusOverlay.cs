@@ -530,6 +530,8 @@ namespace TownOfUs.Modules.DraftMode
 
         private void OpenWiki(ushort roleId)
         {
+            if (DraftRolePool.IsVanillaRole(roleId)) return;
+
             try
             {
                 var r = DraftUiManager.ResolveRole(roleId);

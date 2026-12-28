@@ -1,6 +1,9 @@
 using MiraAPI.GameOptions;
+using MiraAPI.Hud;
 using MiraAPI.Modifiers;
 using MiraAPI.Utilities;
+using Reactor.Utilities.Extensions;
+using TownOfUs.Buttons;
 using TownOfUs.Options;
 using UnityEngine;
 
@@ -22,10 +25,45 @@ public sealed class RoleblockedModifier(PlayerControl roleblocker, bool invertCo
     public bool Hangover => hangover;
     public override bool AutoStart => true;
     public PlayerControl Roleblocker = roleblocker;
+    private List<GameObject> CustomButtonBlockedSprites { get; } = [];
+    private GameObject ReportButtonBlockedSprite { get; set; }
+    private GameObject KillButtonBlockedSprite { get; set; }
+    private GameObject VentButtonBlockedSprite { get; set; }
+    private GameObject UseButtonBlockedSprite { get; set; }
+    private GameObject SabotageButtonBlockedSprite { get; set; }
 
     public override string GetDescription()
     {
         return MiraLocaleManager.Get("TownOfUsMira.Modifier.RoleblockedDescription");
+    }
+
+    public override void OnActivate()
+    {
+        base.OnActivate();
+        if (Player.AmOwner)
+        {
+            ReportButtonBlockedSprite = !CanUseConsoles ? HudManager.Instance.ReportButton.CreateDisabledButtonSprite(TouAssets.RoleblockLockSprite) : null!;
+            ReportButtonBlockedSprite?.SetHackActive(true);
+            KillButtonBlockedSprite = HudManager.Instance.KillButton.CreateDisabledButtonSprite(TouAssets.RoleblockLockSprite);
+            KillButtonBlockedSprite.SetHackActive(true);
+            VentButtonBlockedSprite = HudManager.Instance.ImpostorVentButton.CreateDisabledButtonSprite(TouAssets.RoleblockLockSprite);
+            VentButtonBlockedSprite.SetHackActive(true);
+            UseButtonBlockedSprite = !CanUseConsoles ? HudManager.Instance.UseButton.CreateDisabledButtonSprite(TouAssets.RoleblockLockSprite) : null!;
+            UseButtonBlockedSprite?.SetHackActive(true);
+            SabotageButtonBlockedSprite = !CanUseConsoles ? HudManager.Instance.SabotageButton.CreateDisabledButtonSprite(TouAssets.RoleblockLockSprite) : null!;
+            SabotageButtonBlockedSprite?.SetHackActive(true);
+            foreach (var button in CustomButtonManager.Buttons)
+            {
+                if (button is FakeVentButton)
+                {
+                    continue;
+                }
+
+                var sprite = button!.Button!.CreateDisabledButtonSprite(TouAssets.RoleblockLockSprite);
+                CustomButtonBlockedSprites.Add(sprite);
+                sprite.SetHackActive(true);
+            }
+        }
     }
 
     public override void OnDeactivate()
@@ -46,6 +84,19 @@ public sealed class RoleblockedModifier(PlayerControl roleblocker, bool invertCo
             {
                 var autoStart = MeetingHud.Instance == null && ExileController.Instance == null;
                 Player.AddModifier<HangoverModifier>(HangoverDuration, autoStart);
+            }
+        }
+
+        if (Player.AmOwner)
+        {
+            ReportButtonBlockedSprite?.Destroy();
+            KillButtonBlockedSprite?.Destroy();
+            VentButtonBlockedSprite?.Destroy();
+            UseButtonBlockedSprite?.Destroy();
+            SabotageButtonBlockedSprite?.Destroy();
+            foreach (var sprite in CustomButtonBlockedSprites)
+            {
+                sprite.Destroy();
             }
         }
     }

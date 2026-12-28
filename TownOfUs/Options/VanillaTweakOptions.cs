@@ -63,7 +63,9 @@ public sealed class VanillaTweakOptions : AbstractOptionGroup
         {
             Visible = () =>
                 OptionGroupSingleton<VanillaTweakOptions>.Instance.ShowPetsMode.Value
-                is not PetVisibility.WhenAlive
+                is not PetVisibility.WhenAlive,
+            SharedWith = [typeof(TownOfUs.Roles.Impostor.JanitorRole), typeof(TownOfUs.Roles.Neutral.ChefRole), typeof(ViperRole)]
+
         };
 
     public bool CanPauseCooldown => !TickCooldownsInMinigame &&

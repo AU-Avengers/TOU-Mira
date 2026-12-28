@@ -638,6 +638,7 @@ public abstract class TownOfUsKillRoleButton<TRole, TTarget> : TownOfUsRoleButto
     }
 }
 
+public interface IVentButton;
 /// <summary>
 /// Base class for role buttons with Vent targets that do not use <see cref="VentButton"/> 
 /// or <see cref="HudManager.ImpostorVentButton"/> as a base.
@@ -645,9 +646,8 @@ public abstract class TownOfUsKillRoleButton<TRole, TTarget> : TownOfUsRoleButto
 /// Utilizies the vanilla system for getting its Vent targets, as well as handling outlines.
 /// </summary>
 [MiraIgnore]
-public abstract class TownOfUsVentRoleButton<TRole> : TownOfUsRoleButton<TRole, Vent> where TRole : RoleBehaviour
+public abstract class TownOfUsVentRoleButton<TRole> : TownOfUsRoleButton<TRole, Vent>, IVentButton where TRole : RoleBehaviour
 {
-
     public GameObject DisableSprite;
     public override void CreateButton(Transform parent)
     {
@@ -723,7 +723,7 @@ public abstract class TownOfUsVentRoleButton<TRole> : TownOfUsRoleButton<TRole, 
 /// Utilizies the vanilla system for getting its Vent targets, as well as handling outlines.
 /// </summary>
 [MiraIgnore]
-public abstract class TownOfUsVentButton : TownOfUsTargetButton<Vent>
+public abstract class TownOfUsVentButton : TownOfUsTargetButton<Vent>, IVentButton
 {
     public GameObject DisableSprite;
     public override void CreateButton(Transform parent)

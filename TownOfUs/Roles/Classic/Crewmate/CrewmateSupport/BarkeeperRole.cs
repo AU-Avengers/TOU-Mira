@@ -80,10 +80,10 @@ public sealed class BarkeeperRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOf
     public static void RpcRoleblock(PlayerControl player, PlayerControl target)
     {
         var options = OptionGroupSingleton<RoleblockOptions>.Instance;
-        var roleblockDuration = options.RoleblockDuration;
-        var hangoverDuration = options.HangoverDuration;
-        var applyHangover = options.Hangover;
-        var invertControls = options.InvertControlsOfRoleblocked;
+        var roleblockDuration = options.RoleblockDuration.Value;
+        var hangoverDuration = options.HangoverDuration.Value;
+        var applyHangover = options.Hangover.Value;
+        var invertControls = options.InvertControlsOfRoleblocked.Value;
         var targetName = target.CachedPlayerData.PlayerName;
         var rbText = MiraLocaleManager.Get("TownOfUsMira.Role.BarkeeperRoleblocked").Replace("<player>", targetName);
         var poisonPlayer = false;
