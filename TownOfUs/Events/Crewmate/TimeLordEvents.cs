@@ -82,6 +82,18 @@ public static class TimeLordEvents
     }
 
     [RegisterEvent]
+    public static void AfterMurderEventHandler(AfterMurderEvent @event)
+    {
+        if (MeetingHud.Instance || ExileController.Instance)
+        {
+            return;
+        }
+
+        // Should cover most cases where bodies are created i think? - Atony
+        TimeLordRewindSystem.RefreshBodyList();
+    }
+
+    [RegisterEvent]
     public static void CompleteTaskEvent(CompleteTaskEvent @event)
     {
         if (@event.Task && @event.Player)

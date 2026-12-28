@@ -5,7 +5,6 @@ using Il2CppInterop.Runtime.Attributes;
 using InnerNet;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
-using MiraAPI.Modifiers.Types;
 using MiraAPI.Patches.Stubs;
 using MiraAPI.Roles;
 using MiraAPI.Utilities;
@@ -218,8 +217,7 @@ public sealed class FairyRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRol
             return false;
         }
 
-        return gaMod.Player.Data.Role.DidWin(gameOverReason) ||
-               gaMod.Player.HasModifier<GameModifier>(x => x.DidWin(gameOverReason) == true);
+        return gaMod.Player.HasPlayerWon(gameOverReason);
     }
 
     public static bool FairySeesRoleVisibilityFlag(PlayerControl player)

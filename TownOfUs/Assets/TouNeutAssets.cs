@@ -116,8 +116,11 @@ public static class TouNeutAssets
     public static LoadableAsset<Sprite> RampageSprite { get; } =
         new LoadableBundleSubAsset("RampageButton", TouAssets.AbilityHolder);
 
+    /*public static LoadableAsset<Sprite> WerewolfKillSprite { get; } =
+        new LoadableBundleSubAsset("WolfKillButton", TouAssets.AbilityHolder);*/
+
     public static LoadableAsset<Sprite> WerewolfKillSprite { get; } =
-        new LoadableBundleSubAsset("WolfKillButton", TouAssets.AbilityHolder);
+        new LoadableResourceAsset("TownOfUs.Resources.WolfKillButton.png", TownOfUsPlugin.TouAssembly);
 
     public static LoadableAsset<Sprite> WerewolfVentSprite { get; } =
         new LoadableBundleSubAsset("WolfVentButton", TouAssets.AbilityHolder);

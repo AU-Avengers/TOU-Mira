@@ -182,8 +182,8 @@ public sealed class FakePlayer : IDisposable
 
     public void Camo()
     {
+        if (InCamo || !_cosmeticsLayer) return;
         InCamo = true;
-        if (!_cosmeticsLayer) return;
 
         _cosmeticsLayer.SetHat(string.Empty, _cosmicInfo.ColorInfo);
         _cosmeticsLayer.SetVisor(string.Empty, _cosmicInfo.ColorInfo);

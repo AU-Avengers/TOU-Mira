@@ -33,6 +33,7 @@ public abstract class DisguisedModifier(PlayerControl target) : ConcealedModifie
         {
             Player.AddModifier<FirstDeadShieldDisguiseVisual>(Target);
         }
+        base.OnActivate();
     }
 
     public override void OnDeactivate()

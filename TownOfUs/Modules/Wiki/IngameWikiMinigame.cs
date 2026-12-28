@@ -900,7 +900,8 @@ public sealed class IngameWikiMinigame(nint cppPtr) : Minigame(cppPtr)
             if (_roleList.Count == 0)
             {
                 _roleList = MiscUtils.AllRegisteredRoles.Excluding(role =>
-                    !SoftWikiEntries.RoleEntries.ContainsKey(role) && role is not IWikiDiscoverable { IsHiddenFromList: false }).ToList();
+                    !SoftWikiEntries.RoleEntries.ContainsKey(role) && role is not IWikiDiscoverable ||
+                    role is IWikiDiscoverable wikiMod && wikiMod.IsHiddenFromList).ToList();
             }
 
             var roles = _roleList.OrderBy(x => x, comparer);

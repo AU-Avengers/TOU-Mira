@@ -1,4 +1,3 @@
-using MiraAPI.GameModes;
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
@@ -7,7 +6,7 @@ using UnityEngine;
 
 namespace TownOfUs.Options;
 
-public sealed class GameTimerOptions : AbstractOptionGroup<ClassicMode>
+public sealed class GameTimerOptions : AbstractOptionGroup
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.GameTimer");
     public override LoadableAsset<Sprite> Sprite => TouAssets.TimerImpSprite;
