@@ -14,7 +14,7 @@ public static class SentryCameraMinigameUtilities
             return;
         }
 
-        if (minigame is SurveillanceMinigame skeld)
+        if (minigame.TryCast<SurveillanceMinigame>() is { } skeld)
         {
             AddSentryCamerasToSkeld(skeld, ship);
             return;

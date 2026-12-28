@@ -20,10 +20,20 @@ public sealed class WerewolfKillButton : TownOfUsKillRoleButton<WerewolfRole, Pl
     {
         SetTimer(Cooldown * multiplier);
     }
+    public GameObject RampageLockedButton { get; set; }
+
+    public override void CreateButton(Transform parent)
+    {
+        base.CreateButton(parent);
+        RampageLockedButton = Button!.CreateDisabledButtonSprite(TouAssets.RampageLockSprite);
+    }
 
     public override bool CanUse()
     {
-        return base.CanUse() && Role.Rampaging;
+        var onRampage = Role && Role.Rampaging;
+        RampageLockedButton.SetActive(!onRampage);
+
+        return onRampage && base.CanUse();
     }
 
     protected override void OnClick()

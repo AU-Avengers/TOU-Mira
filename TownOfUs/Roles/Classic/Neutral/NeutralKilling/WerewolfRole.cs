@@ -69,7 +69,7 @@ public sealed class WerewolfRole(IntPtr cppPtr)
     public CustomRoleConfiguration Configuration => new(this)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Werewolf, "TouMira.Role.Neutral.Werewolf", 1.45f),
-        CanUseVent = OptionGroupSingleton<WerewolfOptions>.Instance.CanVent /* && (Rampaging || Player.inVent)*/,
+        GetsVentData = OptionGroupSingleton<WerewolfOptions>.Instance.CanVent /* && (Rampaging || Player.inVent)*/,
         IntroSound = TouAudio.WerewolfRampageSound,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
         Icon = TouRoleIcons.Werewolf,
@@ -107,11 +107,6 @@ public sealed class WerewolfRole(IntPtr cppPtr)
         if (Player.AmOwner)
         {
             OffsetButtons();
-            if (!LegacyAssets.IsLegacy)
-            {
-                HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.WerewolfVentSprite;
-                HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Werewolf);
-            }
         }
     }
 
@@ -119,11 +114,6 @@ public sealed class WerewolfRole(IntPtr cppPtr)
     {
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
-        }
     }
 
     public override bool CanUse(IUsable usable)

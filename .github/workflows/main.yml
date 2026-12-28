@@ -169,6 +169,13 @@ jobs:
           curl -L -o AchievementsAPI.dll https://github.com/am-clonec/AchievementsAPI/releases/download/${ACHIEVEMENTS_API_VER}/AchievementsAPI.dll
           cp AchievementsAPI.dll BepInEx/BepInEx/plugins/AchievementsAPI.dll
 
+      - name: Download and copy Error Sniffer (for better error logging)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          ERROR_SNIFFER_VER=0.1.0
+          curl -L -o AuErrorSniffer.dll https://github.com/AtonyGit/AuErrorSniffer/releases/download/${ERROR_SNIFFER_VER}/AuErrorSniffer.dll
+          cp AuErrorSniffer.dll BepInEx/BepInEx/plugins/AuErrorSniffer.dll
+
       - name: Download and copy Corsac Cosmetics
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -238,6 +245,11 @@ jobs:
         with:
           draft: true
           files: |
+            BepInEx/BepInEx/plugins/Reactor.dll
+            BepInEx/BepInEx/plugins/MiraAPI.dll
+            BepInEx/BepInEx/plugins/AchievementsAPI.dll
+            BepInEx/BepInEx/plugins/CorsacCosmetics.dll
+            BepInEx/BepInEx/plugins/AuErrorSniffer.dll
             TownOfUs/bin/Publish/TownOfUsMira.dll
             TownOfUs/bin/Publish/TownOfUsMira-Android.dll
             TownOfUs/bin/Publish/TownOfUsMira-iOS.dll

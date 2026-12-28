@@ -28,6 +28,7 @@ public static class MapLadderCooldownPatch
         [HarmonyPostfix]
         public static void Postfix()
         {
+            ShipStatusFixedUpdatePatch.HasAppliedCooldown = false;
             ApplyLadderCooldown();
         }
     }
@@ -35,15 +36,15 @@ public static class MapLadderCooldownPatch
     [HarmonyPatch(typeof(ShipStatus), nameof(ShipStatus.FixedUpdate))]
     public static class ShipStatusFixedUpdatePatch
     {
-        private static bool _hasAppliedCooldown;
+        internal static bool HasAppliedCooldown;
 
         [HarmonyPostfix]
         public static void Postfix()
         {
-            if (!_hasAppliedCooldown)
+            if (!HasAppliedCooldown)
             {
                 ApplyLadderCooldown();
-                _hasAppliedCooldown = true;
+                HasAppliedCooldown = true;
             }
         }
     }

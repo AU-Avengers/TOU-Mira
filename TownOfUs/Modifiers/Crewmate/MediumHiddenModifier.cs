@@ -54,11 +54,7 @@ public sealed class MediumHiddenModifier : ConcealedModifier, IVisualAppearance
     {
         base.FixedUpdate();
 
-        if (VanillaSystemCheckPatches.ShroomSabotageSystem && VanillaSystemCheckPatches.ShroomSabotageSystem.IsActive)
-        {
-            Player.RawSetAppearance(this);
-            Player.cosmetics.ToggleNameVisible(false);
-        }
+        Player.CheckMixUpAppearance(this);
     }
 
     public override void OnDeactivate()
@@ -83,21 +79,6 @@ public sealed class MediumHiddenModifier : ConcealedModifier, IVisualAppearance
             Player.cosmetics.ToggleNameVisible(false);
         }
 
-        if (VanillaSystemCheckPatches.ShroomSabotageSystem && VanillaSystemCheckPatches.ShroomSabotageSystem.IsActive)
-        {
-            MushroomMixUp(VanillaSystemCheckPatches.ShroomSabotageSystem, Player);
-        }
-    }
-
-    public static void MushroomMixUp(MushroomMixupSabotageSystem instance, PlayerControl player)
-    {
-        if (player != null && !player.Data.IsDead && instance.currentMixups.ContainsKey(player.PlayerId))
-        {
-            var condensedOutfit = instance.currentMixups[player.PlayerId];
-            var playerOutfit = instance.ConvertToPlayerOutfit(condensedOutfit);
-            playerOutfit.NamePlateId = player.Data.DefaultOutfit.NamePlateId;
-
-            player.MixUpOutfit(playerOutfit);
-        }
+        Player.ResetMushroomMixUpOutfit();
     }
 }

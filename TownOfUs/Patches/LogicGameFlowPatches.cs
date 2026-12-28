@@ -104,7 +104,7 @@ public static class LogicGameFlowPatches
         __instance.CompletedTasks = 0;
         for (var i = 0; i < __instance.AllPlayers.Count; i++)
         {
-            var playerInfo = __instance.AllPlayers.ToArray()[i];
+            var playerInfo = __instance.AllPlayers[i];
             if (playerInfo == null || playerInfo.Disconnected || playerInfo.Tasks == null)
             {
                 continue;
@@ -154,7 +154,7 @@ public static class LogicGameFlowPatches
                 for (var j = 0; j < playerInfo.Tasks.Count; j++)
                 {
                     __instance.TotalTasks++;
-                    var task = playerInfo.Tasks.ToArray()[j];
+                    var task = playerInfo.Tasks[j];
                     if (task != null && task.Complete)
                     {
                         __instance.CompletedTasks++;
@@ -249,6 +249,8 @@ public static class LogicGameFlowPatches
                 Error($"Game ended from Sabotage!");
                 __instance.EndGameForSabotage();
                 sabo.ClearSabotage();
+
+                return false;
             }
         }
 
@@ -302,7 +304,10 @@ public static class LogicGameFlowPatches
             CustomGameOver.Trigger<DrawGameOver>([
                 randomPlayer != null ? randomPlayer.Data : PlayerControl.LocalPlayer.Data
             ]);
+
+            return false;
         }
+
         var playerCounts = GetPlayerCounts();
         int item = playerCounts.Item1;
         int item2 = playerCounts.Item2;
@@ -351,9 +356,10 @@ public static class LogicGameFlowPatches
     }
     public static ValueTuple<int, int> GetPlayerCounts()
     {
-        var nonBenignNeuts = MiscUtils.GetImpactfulLivingPlayers().Count(x => x.IsNeutral());
-        var impostors = MiscUtils.GetImpactfulLivingPlayers().Count(x => x.IsImpostorAligned());
-        var crewmates = MiscUtils.GetImpactfulLivingPlayers().Count - (nonBenignNeuts + impostors);
+        var livingPlayers = MiscUtils.GetImpactfulLivingPlayers();
+        var nonBenignNeuts = livingPlayers.Count(x => x.IsNeutral());
+        var impostors = livingPlayers.Count(x => x.IsImpostorAligned());
+        var crewmates = livingPlayers.Count - (nonBenignNeuts + impostors);
         var benigns = Helpers.GetAlivePlayers().Count - (nonBenignNeuts + impostors + crewmates);
         var checkBenign = impostors > 0 && (crewmates > 0 || nonBenignNeuts > 0);
         if (checkBenign)

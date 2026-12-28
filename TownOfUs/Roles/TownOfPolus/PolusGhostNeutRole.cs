@@ -11,6 +11,7 @@ namespace TownOfUs.Roles.TownOfPolus;
 
 public class PolusGhostNeutRole(IntPtr cppPtr) : RoleBehaviour(cppPtr), ITownOfUsRole
 {
+    public bool CanSpawnOnCurrentMode() => false;
     RoleOptionsGroup ICustomRole.RoleOptionsGroup => TouRoleGroups.TownOfPolusNeutral;
     public string IdPrefix => "TownOfUsMira.TownOfPolus.Role";
     public virtual string IdPart => "Neutral";
@@ -64,7 +65,7 @@ public class PolusGhostNeutRole(IntPtr cppPtr) : RoleBehaviour(cppPtr), ITownOfU
         DefaultChance = 0,
         CanModifyChance = false,
         ShowInFreeplay = false,
-        AssociatedGameMode = typeof(TownOfPolusMode),
+        AssociatedGameMode = GetType(),
         FreeplayFolder = "Town of Polus",
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(PolusGgAssets.IconNeutralAlign, "TownOfPolus.Role.Neutral.Neutral", 1.45f),
         Icon = PolusGgAssets.IconNeutralAlign

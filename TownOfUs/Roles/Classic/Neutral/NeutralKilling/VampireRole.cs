@@ -75,7 +75,7 @@ public sealed class VampireRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsR
     public CustomRoleConfiguration Configuration => new(this)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Vampire, "TouMira.Role.Neutral.Vampire", 1.45f),
-        CanUseVent = OptionGroupSingleton<VampireOptions>.Instance.CanVent,
+        GetsVentData = OptionGroupSingleton<VampireOptions>.Instance.CanVent,
         IntroSound = TouAudio.VampIntroSound,
         OptionsScreenshot = TouBanners.NeutralRoleBanner,
         Icon = TouRoleIcons.Vampire,
@@ -100,11 +100,6 @@ public sealed class VampireRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsR
     public override void Initialize(PlayerControl player)
     {
         RoleBehaviourStubs.Initialize(this, player);
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.VampVentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Vampire);
-        }
 
         if (!Player.HasModifier<BasicGhostModifier>())
         {
@@ -116,11 +111,6 @@ public sealed class VampireRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsR
     {
         RoleBehaviourStubs.Deinitialize(this, targetPlayer);
         TouRoleUtils.ClearTaskHeader(Player);
-        if (Player.AmOwner && !LegacyAssets.IsLegacy)
-        {
-            HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite;
-            HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
-        }
     }
 
     public override bool CanUse(IUsable usable)

@@ -63,6 +63,10 @@ public sealed class EgotistModifier : AllianceGameModifier, IWikiDiscoverable
 
     public override int GetAssignmentChance()
     {
+        if (PlayerControl.AllPlayerControls.Count < (int)OptionGroupSingleton<EgotistOptions>.Instance.EgotistMinPlayers.Value)
+        {
+            return 0;
+        }
         return OptionGroupSingleton<AllianceModifierOptions>.Instance.EgotistChance;
     }
 

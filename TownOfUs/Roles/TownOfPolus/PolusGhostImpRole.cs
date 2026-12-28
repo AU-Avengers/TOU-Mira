@@ -11,6 +11,7 @@ namespace TownOfUs.Roles.TownOfPolus;
 
 public class PolusGhostImpRole(IntPtr cppPtr) : ImpostorGhostRole(cppPtr), ITownOfUsRole
 {
+    public bool CanSpawnOnCurrentMode() => false;
     RoleOptionsGroup ICustomRole.RoleOptionsGroup => TouRoleGroups.TownOfPolusImpostor;
     public string IdPrefix => "TownOfUsMira.TownOfPolus.Role";
     public virtual string IdPart => "Impostor";
@@ -65,7 +66,7 @@ public class PolusGhostImpRole(IntPtr cppPtr) : ImpostorGhostRole(cppPtr), ITown
         CanModifyChance = false,
         ShowInFreeplay = false,
         CanUseVent = false,
-        AssociatedGameMode = typeof(TownOfPolusMode),
+        AssociatedGameMode = GetType(),
         FreeplayFolder = "Town of Polus",
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(PolusGgAssets.IconImpostor, "TownOfPolus.Role.Impostor.Impostor", 1.45f),
         Icon = PolusGgAssets.IconImpostor

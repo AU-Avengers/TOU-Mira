@@ -74,7 +74,7 @@ public sealed class GlitchRole(IntPtr cppPtr)
     public CustomRoleConfiguration Configuration => new(this)
     {
         IconTmp = TmpSpriteUtils.CreateSpriteAsset(TouRoleIcons.Glitch, "TouMira.Role.Neutral.Glitch", 1.45f),
-        CanUseVent = OptionGroupSingleton<GlitchOptions>.Instance.CanVent.Value is not GlitchVent.Never,
+        GetsVentData = OptionGroupSingleton<GlitchOptions>.Instance.CanVent.Value is not GlitchVent.Never,
         IntroSound = TouAudio.GlitchSound,
         OptionsScreenshot = TouBanners.GlitchRoleBanner,
         Icon = TouRoleIcons.Glitch,
@@ -125,11 +125,6 @@ public sealed class GlitchRole(IntPtr cppPtr)
         if (Player.AmOwner)
         {
             OffsetButtons();
-            if (!LegacyAssets.IsLegacy)
-            {
-                HudManager.Instance.ImpostorVentButton.graphic.sprite = TouNeutAssets.GlitchVentSprite;
-                HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Glitch);
-            }
             CustomButtonSingleton<FakeVentButton>.Instance.Show = false;
         }
     }
@@ -140,11 +135,6 @@ public sealed class GlitchRole(IntPtr cppPtr)
         TouRoleUtils.ClearTaskHeader(Player);
         if (Player.AmOwner)
         {
-            if (!LegacyAssets.IsLegacy)
-            {
-                HudManager.Instance.ImpostorVentButton.graphic.sprite = TouAssets.VentSprite;
-                HudManager.Instance.ImpostorVentButton.buttonLabelText.SetOutlineColor(TownOfUsColors.Impostor);
-            }
             CustomButtonSingleton<FakeVentButton>.Instance.Show = true;
         }
     }

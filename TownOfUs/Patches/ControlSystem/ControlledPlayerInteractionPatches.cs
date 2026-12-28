@@ -36,7 +36,7 @@ public static class ControlledPlayerInteractionPatches
     [HarmonyPrefix]
     public static bool PetButtonCanPetPrefix(PlayerControl __instance, ref bool __result)
     {
-        if (LobbyBehaviour.Instance)
+        if (!__instance.AmOwner || LobbyBehaviour.Instance)
         {
             return true;
         }
