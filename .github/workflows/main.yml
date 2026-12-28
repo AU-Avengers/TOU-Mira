@@ -187,7 +187,7 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
           IL2_PATCH_VER=v1.0.0
-          curl -L -o Il2CppInteropGcFix.dll https://github.com/AU-Avengers/Il2CppInteropGcFix/releases/download/${ACHIEVEMENTS_API_VER}/Il2CppInteropGcFix.dll
+          curl -L -o Il2CppInteropGcFix.dll https://github.com/AU-Avengers/Il2CppInteropGcFix/releases/download/${IL2_PATCH_VER}/Il2CppInteropGcFix.dll
           cp Il2CppInteropGcFix.dll BepInEx/BepInEx/patchers/Il2CppInteropGcFix.dll
 
       - name: Replace BepInEx Configuration Files
