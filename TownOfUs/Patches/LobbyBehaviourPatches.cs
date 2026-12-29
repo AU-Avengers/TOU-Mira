@@ -1,7 +1,9 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using HarmonyLib;
 using MiraAPI.Modifiers;
+using MiraAPI.Modifiers.Types;
 using TownOfUs.Events;
+using TownOfUs.Interfaces;
 using TownOfUs.Events.Impostor;
 using TownOfUs.Events.Modifiers;
 using TownOfUs.Modifiers;
@@ -27,7 +29,6 @@ public static class LobbyBehaviourPatches
     public static void LobbyStartPatch()
     {
         ProsecutorRole.HasProsecutedBefore = false;
-        PuppeteerEvents.CanPuppeteerMove = true;
         ParasiteEvents.NextKillFromParasite = false;
         LoverEvents.NextKillFromLovers = false;
         NoisemakerModifier.ActiveNoisemakerTriggers.Clear();
@@ -49,6 +50,16 @@ public static class LobbyBehaviourPatches
             {
                 Error($"LobbyStart failed for role {role.GetType().Name}: {e}");
             }
+
+            if (touRole is ITownOfUsLocalControlRole controlRole)
+            {
+                controlRole.State.ClearAll();
+            }
+        }
+
+        foreach (var controlMod in ModifierUtils.GetActiveModifiers<TimedModifier>(x => x is IControlledModifier))
+        {
+            controlMod.RemoveSelf();
         }
 
         // Hacky fix, I know. - Atony
