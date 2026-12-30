@@ -152,6 +152,21 @@ public static class DraftManager
 
     public static bool IsPlayerDisconnected(byte playerId) => IsPlayerGone(playerId) || IsBot(playerId);
 
+
+    public static void PruneDisconnectedSlots()
+    {
+        foreach (var state in SlotStates.Where(s => IsPlayerImmediatelyGone(s.PlayerId)).ToList())
+        {
+            Remove(state.SlotNumber);
+        }
+    }
+
+    private static bool IsPlayerImmediatelyGone(byte playerId)
+    {
+        var player = MiscUtils.PlayerById(playerId);
+        return player == null || player.Data == null || player.Data.Disconnected;
+    }
+
     public static void Reset(bool cancelledBeforeCompletion)
     {
         IsDraftActive = false;
