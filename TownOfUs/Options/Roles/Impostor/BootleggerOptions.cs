@@ -1,12 +1,11 @@
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Roles.Impostor;
 
 namespace TownOfUs.Options.Roles.Impostor;
 
-public sealed class BootleggerOptions : AbstractRoleOptionGroup<BootleggerRole>, IWikiOptionsSummaryProvider
+public sealed class BootleggerOptions : AbstractRoleOptionGroup<BootleggerRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Bootlegger", "Bootlegger");
 
@@ -29,18 +28,24 @@ public sealed class BootleggerOptions : AbstractRoleOptionGroup<BootleggerRole>,
             Visible = () => OptionGroupSingleton<BootleggerOptions>.Instance.PoisonRoleblockTrigger.Value is PoisonTrigger.OnDurationEnd
         };
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
         {
-            RoleblockDelayMin.StringName,
-            RoleblockDelayMax.StringName,
+            [RoleblockDelayMin.StringName] = new(
+                new HashSet<StringNames>
+                {
+                    RoleblockDelayMax.StringName,
+                },
+                GetWikiOptionSummaryLines),
         };
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         string[] array =
         [
-            MiraLocaleManager.Get("TouOptionBarkeeperRoleblockDelaySummarized").Replace("<min>", RoleblockDelayMin.Value.ToString(TownOfUsPlugin.Culture)).Replace("<max>", RoleblockDelayMax.Value.ToString(TownOfUsPlugin.Culture))
+            MiraLocaleManager.Get("TouOptionBarkeeperRoleblockDelaySummarized")
+                .Replace("<min>", RoleblockDelayMin.Value.ToString(TownOfUsPlugin.Culture))
+                .Replace("<max>", RoleblockDelayMax.Value.ToString(TownOfUsPlugin.Culture))
         ];
         return array;
     }

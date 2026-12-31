@@ -11,7 +11,6 @@ using Reactor.Utilities.Attributes;
 using Reactor.Utilities.Extensions;
 using System.Text;
 using TMPro;
-using TownOfUs.Interfaces;
 using TownOfUs.Modifiers;
 using TownOfUs.Modifiers.Game;
 using TownOfUs.Modifiers.Game.Assailant;
@@ -427,62 +426,51 @@ public sealed class IngameWikiMinigame(nint cppPtr) : Minigame(cppPtr)
         }
         else
         {
-            var mainOptionGroups =
-                AccessTools.Field(typeof(ModdedOptionsManager), "Groups").GetValue(null) as List<AbstractOptionGroup>;
             foreach (var optionsCategory in newTerms.OptionGroups)
             {
-                var options = mainOptionGroups?.FirstOrDefault(x => x == optionsCategory)?.Children;
-                IWikiOptionsSummaryProvider? summaryProvider = null;
-                IReadOnlySet<StringNames>? hiddenKeys = null;
-                try
-                {
-                    var optionGroups =
-                        AccessTools.Field(typeof(ModdedOptionsManager), "Groups").GetValue(null) as
-                            List<AbstractOptionGroup>;
-                    summaryProvider =
-                        optionGroups?.FirstOrDefault(x => x == optionsCategory) as IWikiOptionsSummaryProvider;
-                    hiddenKeys = summaryProvider?.WikiHiddenOptionKeys;
-                }
-                catch
-                {
-                    summaryProvider = null;
-                    hiddenKeys = null;
-                }
-
-                if (options == null || !optionsCategory.GroupVisible())
+                if (optionsCategory.Children == null || !optionsCategory.GroupVisible())
                 {
                     continue;
+                }
+
+                var summaryGroups = (optionsCategory as IWikiSummaryProvider)?.SummaryGroups;
+                HashSet<StringNames>? hiddenKeys = null;
+                if (summaryGroups is { Count: > 0 })
+                {
+                    hiddenKeys = [];
+                    foreach (var group in summaryGroups.Values)
+                    {
+                        hiddenKeys.UnionWith(group.HiddenKeys);
+                    }
+                    hiddenKeys.UnionWith(summaryGroups.Keys);
                 }
 
                 sBuilder.AppendLine(GetCategoryHeader(optionsCategory.GroupName, isFirst));
                 isFirst = false;
 
-                var insertedSummary = false;
-                foreach (var option in options)
+                foreach (var option in optionsCategory.Children)
                 {
-                    if (!insertedSummary && summaryProvider != null && hiddenKeys != null)
-                    {
-                        StringNames? key = option?.StringName;
-                        if (key.HasValue && hiddenKeys.Contains(key.Value))
-                        {
-                            foreach (var line in summaryProvider.GetWikiOptionSummaryLines())
-                            {
-                                if (!string.IsNullOrWhiteSpace(line))
-                                {
-                                    sBuilder.AppendLine(line);
-                                }
-                            }
-
-                            insertedSummary = true;
-                        }
-                    }
-
                     if (option == null || !option.Visible())
                         continue;
 
-                    sBuilder.Append(TranslationController.Instance.GetString(option.StringName))
-                        .Append(": ")
-                        .AppendLine(option.GetDisplayValue());
+                    if (summaryGroups == null || !summaryGroups.TryGetValue(option.StringName, out var summaryGroup))
+                    {
+                        if (hiddenKeys != null && hiddenKeys.Contains(option.StringName))
+                            continue;
+
+                        sBuilder.Append(TranslationController.Instance.GetString(option.StringName))
+                            .Append(": ")
+                            .AppendLine(option.GetDisplayValue());
+                        continue;
+                    }
+
+                    foreach (var line in summaryGroup.SummaryLines())
+                    {
+                        if (!string.IsNullOrWhiteSpace(line))
+                        {
+                            sBuilder.AppendLine(line);
+                        }
+                    }
                 }
             }
         }

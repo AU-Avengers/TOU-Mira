@@ -5,14 +5,13 @@ using MiraAPI.GameModes;
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.GameModes;
 using TownOfUs.Patches;
 using UnityEngine;
 
 namespace TownOfUs.Options;
 
-public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvider
+public sealed class RoleOptions : AbstractOptionGroup, IWikiSummaryProvider
 {
     public override Func<bool> GroupVisible => () => IsClassicRoleAssignment;
     internal static string[] OptionStrings =
@@ -303,27 +302,32 @@ public sealed class RoleOptions : AbstractOptionGroup, IWikiOptionsSummaryProvid
             ConfigName = i => $"Slot{i + 1}"
         };
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>(Slots.Select(slot => slot.StringName))
-        {
-            // These are hidden because role list text already handles this
-            MaxNeutralBenign.StringName,
-            MinNeutralBenign.StringName,
-            MaxNeutralEvil.StringName,
-            MinNeutralEvil.StringName,
-            MaxNeutralKiller.StringName,
-            MinNeutralKiller.StringName,
-            MaxNeutralOutlier.StringName,
-            MinNeutralOutlier.StringName
-        };
-
     private const string WikiHeaderOpenTag = "<color=#FFD700>";
     private const float WikiCharWidthPercent = 3.2f;
     private const float WikiRowsAtFullSize = 7.5f;
     private const float WikiSecondColumnStartPercent = 52f;
     private const int WikiTwoColumnThreshold = 6;
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
+        {
+            [Slots.Select(slot => slot.StringName).FirstOrDefault(MaxNeutralBenign.StringName)] = new( // My best guess
+                new HashSet<StringNames>(Slots.Select(slot => slot.StringName))
+                {
+                    // These are hidden because role list text already handles this
+                    MaxNeutralBenign.StringName,
+                    MinNeutralBenign.StringName,
+                    MaxNeutralEvil.StringName,
+                    MinNeutralEvil.StringName,
+                    MaxNeutralKiller.StringName,
+                    MinNeutralKiller.StringName,
+                    MaxNeutralOutlier.StringName,
+                    MinNeutralOutlier.StringName
+                },
+                GetWikiOptionSummaryLines),
+        };
+
+    private string[] GetWikiOptionSummaryLines()
     {
         if (CurrentRoleDistribution() == RoleDistribution.Vanilla) { return []; }
 

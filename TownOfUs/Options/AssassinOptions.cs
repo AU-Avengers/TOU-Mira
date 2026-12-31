@@ -2,12 +2,11 @@ using HarmonyLib;
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Modifiers.Game.Assailant;
 
 namespace TownOfUs.Options;
 
-public sealed class AssassinOptions : AbstractTouModifierOptionGroup<AssassinModifier>, IWikiOptionsSummaryProvider
+public sealed class AssassinOptions : AbstractTouModifierOptionGroup<AssassinModifier>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Options.Groups.Assassin");
     public override uint GroupPriority => 7;
@@ -120,38 +119,42 @@ public sealed class AssassinOptions : AbstractTouModifierOptionGroup<AssassinMod
 
     public ModdedToggleOption AssassinGuessAlliances { get; } =
         new("TouOptionAssassinGuessAlliances", true);
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
         {
-            NumberOfImpostorAssassins.StringName,
-            ImpAssassinChance.StringName,
-            NumberOfNeutralAssassins.StringName,
-            NeutAssassinChance.StringName,
+            [NumberOfImpostorAssassins.StringName] = new(
+                new HashSet<StringNames>
+                {
+                    ImpAssassinChance.StringName,
+                    NumberOfNeutralAssassins.StringName,
+                    NeutAssassinChance.StringName,
 
-            NeutAssassinKills.StringName,
-            NeutAssassinMultiKill.StringName,
-            ImpAssassinKills.StringName,
-            ImpAssassinMultiKill.StringName,
+                    NeutAssassinKills.StringName,
+                    NeutAssassinMultiKill.StringName,
+                    ImpAssassinKills.StringName,
+                    ImpAssassinMultiKill.StringName,
 
-            // GuessVanillaRoles.StringName,
-            AssassinCrewmateGuess.StringName,
-            AssassinGuessInvest.StringName,
+                    // GuessVanillaRoles.StringName,
+                    AssassinCrewmateGuess.StringName,
+                    AssassinGuessInvest.StringName,
 
-            AssassinGuessNeutralBenign.StringName,
-            AssassinGuessNeutralEvil.StringName,
-            AssassinGuessNeutralKilling.StringName,
-            AssassinGuessNeutralOutlier.StringName,
+                    AssassinGuessNeutralBenign.StringName,
+                    AssassinGuessNeutralEvil.StringName,
+                    AssassinGuessNeutralKilling.StringName,
+                    AssassinGuessNeutralOutlier.StringName,
 
-            AssassinGuessImpostors.StringName,
+                    AssassinGuessImpostors.StringName,
 
-            AssassinGuessCrewModifiers.StringName,
-            AssassinGuessNonCrewModifiers.StringName,
-            AssassinGuessImpostorModifiers.StringName,
-            AssassinGuessUtilityModifiers.StringName,
-            AssassinGuessAlliances.StringName,
+                    AssassinGuessCrewModifiers.StringName,
+                    AssassinGuessNonCrewModifiers.StringName,
+                    AssassinGuessImpostorModifiers.StringName,
+                    AssassinGuessUtilityModifiers.StringName,
+                    AssassinGuessAlliances.StringName,
+                },
+                GetWikiOptionSummaryLines),
         };
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         var all = MiraLocaleManager.Get("TouOptionAssassinAll");
         var none = MiraLocaleManager.Get("TouOptionAssassinNone");

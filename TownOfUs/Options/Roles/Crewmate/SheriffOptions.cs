@@ -2,12 +2,11 @@
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Options.Roles.Crewmate;
 
-public sealed class SheriffOptions : AbstractRoleOptionGroup<SheriffRole>, IWikiOptionsSummaryProvider
+public sealed class SheriffOptions : AbstractRoleOptionGroup<SheriffRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Sheriff", "Sheriff");
 
@@ -27,16 +26,20 @@ public sealed class SheriffOptions : AbstractRoleOptionGroup<SheriffRole>, IWiki
     [ModdedEnumOption<MisfireOptions>("TouOptionSheriffMisfireKills", "", null, ["TouOptionSheriffKillEnumSheriff", "TouOptionSheriffKillEnumTarget", "TouOptionSheriffKillEnumBoth", "TouOptionSheriffKillEnumNobody"])]
     public MisfireOptions MisfireType { get; set; } = MisfireOptions.Sheriff;
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
         {
-            ShootNeutralBenign.StringName,
-            ShootNeutralEvil.StringName,
-            ShootNeutralKiller.StringName,
-            ShootNeutralOutlier.StringName,
+            [ShootNeutralBenign.StringName] = new(
+                new HashSet<StringNames>
+                {
+                    ShootNeutralEvil.StringName,
+                    ShootNeutralKiller.StringName,
+                    ShootNeutralOutlier.StringName,
+                },
+                GetWikiOptionSummaryLines),
         };
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         var title = MiraLocaleManager.Get("TouOptionSheriffValidNeutralShots");
         var nbValid = ShootNeutralBenign;

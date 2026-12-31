@@ -2,12 +2,11 @@
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Roles.Neutral;
 
 namespace TownOfUs.Options.Roles.Neutral;
 
-public sealed class JesterOptions : AbstractRoleOptionGroup<JesterRole>, IWikiOptionsSummaryProvider
+public sealed class JesterOptions : AbstractRoleOptionGroup<JesterRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Jester", "Jester");
 
@@ -57,18 +56,17 @@ public sealed class JesterOptions : AbstractRoleOptionGroup<JesterRole>, IWikiOp
             Visible = () => OptionGroupSingleton<JesterOptions>.Instance.JestWin is not JestWinOptions.EndsGame
         };
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
         {
-            ScatterOn.StringName,
-            CanPoke.StringName,
-            CanVent.StringName,
+            [ScatterOn.StringName] = new(
+                new HashSet<StringNames>
+                {
+                    CanPoke.StringName,
+                    CanVent.StringName,
+                },
+                null),
         };
-
-    public IEnumerable<string> GetWikiOptionSummaryLines()
-    {
-        return [];
-    }
 }
 
 public enum JestWinOptions
