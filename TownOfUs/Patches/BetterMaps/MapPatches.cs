@@ -28,6 +28,16 @@ public static class MapPatches
     [HarmonyPatch(typeof(GameStartManager), nameof(GameStartManager.ReallyBegin))]
     public static void SetNewMapPrefix()
     {
+        if (DraftMode.GameStartPatch.SkipIntercept)
+        {
+            return;
+        }
+
+        ApplySelectedMap();
+    }
+
+    internal static void ApplySelectedMap()
+    {
         var map = GetSelectedMap();
         RpcSetMap(PlayerControl.LocalPlayer, map);
     }

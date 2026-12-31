@@ -746,6 +746,7 @@ public static class DraftEngine
         TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
 
         manager.ResetStartState();
+        TownOfUs.Patches.BetterMaps.MapPatches.ApplySelectedMap();
         manager.MinPlayers = 1;
         manager.startState = GameStartManager.StartingStates.Countdown;
 
