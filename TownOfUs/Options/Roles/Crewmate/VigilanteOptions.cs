@@ -2,12 +2,11 @@ using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Options.Roles.Crewmate;
 
-public sealed class VigilanteOptions : AbstractRoleOptionGroup<VigilanteRole>, IWikiOptionsSummaryProvider
+public sealed class VigilanteOptions : AbstractRoleOptionGroup<VigilanteRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Vigilante", "Vigilante");
 
@@ -34,16 +33,20 @@ public sealed class VigilanteOptions : AbstractRoleOptionGroup<VigilanteRole>, I
     [ModdedNumberOption("TouOptionVigilanteSafeShotsAvailable", 0f, 3f, 1f, MiraNumberSuffixes.None, "0")]
     public float MultiShots { get; set; } = 3;
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
         {
-            VigilanteGuessNeutralBenign.StringName,
-            VigilanteGuessNeutralEvil.StringName,
-            VigilanteGuessNeutralKilling.StringName,
-            VigilanteGuessNeutralOutlier.StringName,
+            [VigilanteGuessNeutralBenign.StringName] = new(
+                new HashSet<StringNames>
+                {
+                    VigilanteGuessNeutralEvil.StringName,
+                    VigilanteGuessNeutralKilling.StringName,
+                    VigilanteGuessNeutralOutlier.StringName,
+                },
+                GetWikiOptionSummaryLines),
         };
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         var title = MiraLocaleManager.Get("TouOptionVigilanteGuessableNeutrals");
         var nbValid = VigilanteGuessNeutralBenign;

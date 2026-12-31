@@ -2,12 +2,11 @@ using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Options.Roles.Crewmate;
 
-public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiOptionsSummaryProvider
+public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Sentry", "Sentry");
 
@@ -85,25 +84,25 @@ public sealed class SentryOptions : AbstractRoleOptionGroup<SentryRole>, IWikiOp
     // This was randomly throwing an EntryPointNotFoundException, and changing it this way fixed it.
     // Still have no idea how or why it started happening.
     // - Az
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups
     {
         get
         {
-            var keys = new HashSet<StringNames>
-            {
-                BlindspotsCount.StringName
-            };
+            var keys = new HashSet<StringNames>();
 
             for (int i = 0; i < BlindspotsRooms.Count; i++)
             {
                 keys.Add(BlindspotsRooms[i].StringName);
             }
 
-            return keys;
+            return new Dictionary<StringNames, WikiSummaryGroup>
+            {
+                [BlindspotsCount.StringName] = new(keys, GetWikiOptionSummaryLines),
+            };
         }
     }
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         var count = (int)BlindspotsCount.Value;
         var title = TranslationController.Instance

@@ -53,9 +53,6 @@ public partial class TownOfUsPlugin : BasePlugin, IMiraPlugin
     /// <inheritdoc/>
     public bool DebugMode => IsDevBuild;
 
-    /// <inheritdoc/>
-    public bool ForceRegisterEvents => false;
-
     /// <summary>
     ///     Determines if the current build is a beta build. Beta builds are dev builds but should have restricted features like /up command.
     /// </summary>

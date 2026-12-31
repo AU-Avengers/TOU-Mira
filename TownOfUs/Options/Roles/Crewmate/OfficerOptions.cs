@@ -1,12 +1,11 @@
 ﻿using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Options.Roles.Crewmate;
 
-public sealed class OfficerOptions : AbstractRoleOptionGroup<OfficerRole>, IWikiOptionsSummaryProvider
+public sealed class OfficerOptions : AbstractRoleOptionGroup<OfficerRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Officer", "Officer");
 
@@ -44,16 +43,20 @@ public sealed class OfficerOptions : AbstractRoleOptionGroup<OfficerRole>, IWiki
     public ModdedNumberOption RoundsPunished { get; set; } = new("TouOptionOfficerRoundPunishment", 1f, 1f, 5f, 1f,
         MiraNumberSuffixes.None);
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
         {
-            ShootCooldown.StringName,
-            LoadCooldown.StringName,
-            MaxBulletsTotal.StringName,
-            MaxBulletsAtOnce.StringName
+            [ShootCooldown.StringName] = new(
+                new HashSet<StringNames>
+                {
+                    LoadCooldown.StringName,
+                    MaxBulletsTotal.StringName,
+                    MaxBulletsAtOnce.StringName
+                },
+                GetWikiOptionSummaryLines),
         };
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         var bullets = MiraLocaleManager.Get("TouOptionOfficerBulletsSummary");
         int maxBullets = MaxBulletsTotal;

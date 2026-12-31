@@ -1,12 +1,11 @@
 using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Roles.Crewmate;
 
 namespace TownOfUs.Options.Roles.Crewmate;
 
-public sealed class BarkeeperOptions : AbstractRoleOptionGroup<BarkeeperRole>, IWikiOptionsSummaryProvider
+public sealed class BarkeeperOptions : AbstractRoleOptionGroup<BarkeeperRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Barkeeper", "Barkeeper");
 
@@ -37,17 +36,21 @@ public sealed class BarkeeperOptions : AbstractRoleOptionGroup<BarkeeperRole>, I
     public ModdedNumberOption SpillEffectDebuffMultiplier { get; } =
         new("TouOptionBarkeeperSpillEffectDebuffMultiplier", 0.8f, 0.25f, 0.95f, 0.05f, MiraNumberSuffixes.Multiplier);
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
         {
-            RoleblockDelayMin.StringName,
-            RoleblockDelayMax.StringName,
-            SpillEffectDuration.StringName,
-            SpillEffectBuffMultiplier.StringName,
-            SpillEffectDebuffMultiplier.StringName,
+            [RoleblockDelayMin.StringName] = new(
+                new HashSet<StringNames>
+                {
+                    RoleblockDelayMax.StringName,
+                    SpillEffectDuration.StringName,
+                    SpillEffectBuffMultiplier.StringName,
+                    SpillEffectDebuffMultiplier.StringName,
+                },
+                GetWikiOptionSummaryLines),
         };
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         string[] array =
         [

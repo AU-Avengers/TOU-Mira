@@ -261,7 +261,7 @@ public static class HunterEvents
                     target = huntVictims.Value[0];
                     break;
                 case RetributionVoteTarget.First:
-                    target = huntVictims.Value.Last();
+                    target = huntVictims.Value[^1];
                     break;
                 default:
                     target = huntVictims.Value.RandomSnapshot();

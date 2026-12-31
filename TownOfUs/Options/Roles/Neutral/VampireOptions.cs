@@ -2,12 +2,11 @@ using MiraAPI.GameOptions;
 using MiraAPI.GameOptions.Attributes;
 using MiraAPI.GameOptions.OptionTypes;
 using MiraAPI.Utilities;
-using TownOfUs.Interfaces;
 using TownOfUs.Roles.Neutral;
 
 namespace TownOfUs.Options.Roles.Neutral;
 
-public sealed class VampireOptions : AbstractRoleOptionGroup<VampireRole>, IWikiOptionsSummaryProvider
+public sealed class VampireOptions : AbstractRoleOptionGroup<VampireRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Vampire", "Vampire");
 
@@ -33,15 +32,19 @@ public sealed class VampireOptions : AbstractRoleOptionGroup<VampireRole>, IWiki
     [ModdedToggleOption("TouOptionVampireCanVent")]
     public bool CanVent { get; set; } = true;
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
-        new HashSet<StringNames>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
+        new Dictionary<StringNames, WikiSummaryGroup>
         {
-            ConvertNeutralBenign.StringName,
-            ConvertNeutralEvil.StringName,
-            ConvertNeutralOutlier.StringName,
+            [ConvertNeutralBenign.StringName] = new(
+                new HashSet<StringNames>
+                {
+                    ConvertNeutralEvil.StringName,
+                    ConvertNeutralOutlier.StringName,
+                },
+                GetWikiOptionSummaryLines),
         };
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         var title = MiraLocaleManager.Get("TouOptionVampireValidNeutralConversions");
         var nbValid = ConvertNeutralBenign;
