@@ -151,7 +151,7 @@ vers le joueur le plus proche.</string>
   <string name="RandomCrew">Coéquipier Aléatoire</string>
   <string name="RandomNeutral">Neutre Aléatoire</string>
   <string name="NonImp">Non-Imposteur</string>
-  <string name="DiedToDisconnect">Déconnecté(e)</string>
+  <string name="DiedToDisconnect">Déconnecté</string>
   <string name="YouAreA">Tu es un</string>
   <string name="YouAreAn">Tu es un</string>
   <string name="YouAreThe">Tu es le</string>
@@ -160,10 +160,10 @@ vers le joueur le plus proche.</string>
   <string name="YouWereThe">Tu étais le</string>
   <string name="YouWere">Tu étais</string>
   <string name="DiedByString">[cod] Par [player]</string>
-  <string name="DiedToEjection">Éjecté(e)</string>
-  <string name="DiedToKiller">Tué(e)</string>
+  <string name="DiedToEjection">Éjecté</string>
+  <string name="DiedToKiller">Tué</string>
   <string name="DiedToPunishment">Puni(e)</string>
-  <string name="DiedToWinning">Victorieux·se</string>
+  <string name="DiedToWinning">Victorieux</string>
   <string name="TertiaryAbility">Capacité Tertiaire (Capacité de Hack)</string>
   <string name="ReverseSkeldMapName">dlekS</string>
   <string name="ReverseSkeldMapTooltip">ehT dlekS : le vaisseau de taille moyenne que vous connaissez et (potentiellement) appréciez, mais à l'envers !</string>
@@ -276,7 +276,7 @@ vers le joueur le plus proche.</string>
   <string name="EndSumLeftSide">Côté gauche</string>
   <string name="EndSumSplit">Divisé</string>
   <string name="EndSumHidden">Caché</string>
-  <string name="GrenadierFlashColor">Couleur du flash du Grenadier</string>
+  <string name="GrenadierFlashColor">Couleur de l'éblouissement du Grenadier</string>
   <string name="FlashWhite">Blanc</string>
   <string name="FlashLightGray">Gris clair</string>
   <string name="FlashGray">Gris</string>
@@ -346,7 +346,7 @@ vers le joueur le plus proche.</string>
   <string name="TermsImpRoleAlignmentsInfo">• Les rôles [color=#FF0000]Dissimulations[/color] ont la capacité de [color=#FF8B95]tuer[/color] tout en trompant les autres ou en se cachant pendant leurs actes. • Les rôles [color=#FF0000]Tueurs[/color] possèdent des capacités de [color=#FF8B95]meurtre[/color] améliorées ou modifiées, leur permettant de [color=#FF8B95]tuer[/color] plus efficacement. • Les rôles [color=#FF0000]Puissants[/color] disposent de capacités considérées comme bien plus puissantes que n'offrent les autres rôles, conférant aux [color=#FF0000]Imposteurs[/color] un net avantage. • Les rôles [color=#FF0000]Support[/color] peuvent aider à cacher les corps ou à faciliter les [color=#FF8B95]meurtres[/color].</string>
   <string name="SetRoleList">Définir la liste des rôles</string>
   <string name="Any">N'importe lequel</string>
-  <string name="TermsRoleBucketsInfo">Les catégories de rôles (Role List Buckets) ne sont pertinentes que lorsque le paramètre « Définir la liste des rôles » est utilisé pour l'attribution des rôles. • Les [color=#8CFFFF]Coéquipiers[/color] communs contiennent des rôles Investigatifs, Protecteurs et Supports. • Les [color=#FF0000]Imposteurs[/color] communs contiennent des rôles Dissimulations et Supports. • Les [color=#8A8A8A]Neutres[/color] communs contiennent des rôles Bénins et Malfaisants. • Les [color=#8CFFFF]Coéquipiers[/color] spéciaux contiennent des rôles Tueurs et Puissants. • Les [color=#FF0000]Imposteurs[/color] spéciaux contiennent des rôles Tueurs et Puissants. • Les [color=#8A8A8A]Neutres[/color] spéciaux contiennent des rôles Tueurs et des rôles Marginaux. • Les [color=#8A8A8A]Neutres[/color] Wildcard contiennent des rôles Bénins, Malfaisants et Marginaux. • Les catégories Non-[color=#FF0000]Imposteur[/color] contiennent tous les rôles [color=#8A8A8A]neutres[/color] et [color=#8CFFFF]coéquipiers[/color]. • Les catégories aléatoires génèrent n'importe quel rôle de la faction concernée (comme [color=#8CFFFF]Coéquipier[/color] aléatoire). • La catégorie « N'importe lequel » permet à n'importe quel rôle activé d'apparaître.</string>
+  <string name="TermsRoleBucketsInfo">Les catégories de rôles (Role List Buckets) ne sont pertinentes que lorsque le paramètre « Définir la liste des rôles » est utilisé pour l'attribution des rôles. • Les [color=#8CFFFF]Coéquipiers[/color] communs contiennent des rôles Investigatifs, Protecteurs et Supports. • Les [color=#FF0000]Imposteurs[/color] communs contiennent des rôles Dissimulations et Supports. • Les [color=#8A8A8A]Neutres[/color] communs contiennent des rôles Bénins et Malfaisants. • Les [color=#8CFFFF]Coéquipiers[/color] spéciaux contiennent des rôles Tueurs et Puissants. • Les [color=#FF0000]Imposteurs[/color] spéciaux contiennent des rôles Tueurs et Puissants. • Les [color=#8A8A8A]Neutres[/color] spéciaux contiennent des rôles Tueurs et des rôles Marginaux. • Les [color=#8A8A8A]Neutres[/color] Chaotiques contiennent des rôles Bénins, Malfaisants et Marginaux. • Les catégories Non-[color=#FF0000]Imposteur[/color] contiennent tous les rôles [color=#8A8A8A]neutres[/color] et [color=#8CFFFF]coéquipiers[/color]. • Les catégories aléatoires génèrent n'importe quel rôle de la faction concernée (comme [color=#8CFFFF]Coéquipier[/color] aléatoire). • La catégorie « N'importe lequel » permet à n'importe quel rôle activé d'apparaître.</string>
   <string name="TermsCommonSlangInfo">Le jargon courant est généralement créé par les communautés de TOU et TOS pour transmettre rapidement des informations, et souvent en anglais. • HC signifie Hard-Cleared, ce qui indique qu'un joueur est indubitablement innocent. • Glorphing est un terme utilisé lorsqu'un joueur prend l'apparence d'un autre joueur, que ce soit via un [color=#00FF00]Glitch[/color], un [color=#FF0000]Change-Forme[/color], un [color=#FF0000]Métamorphe[/color] ou tout autre rôle similaire. • Ghostwalkers est un terme utilisé pour désigner des rôles comme le [color=#D4D4D4]Hanteur[/color] et le [color=#662961]Spectre[/color], afin de les différencier des rôles de fantômes standards. • Sidebars désigne le fait qu'un joueur soit mis à l'écart en privé dans un salon avec chat vocal de proximité pour discuter de sujets confidentiels.</string>
   <string name="NeutralBasicTaskHeader">Complétez votre objectif.</string>
   <string name="NeutralBasicDeadTaskHeader">Vous êtes mort. Prenez une tisane et profitez du bazar.</string>
@@ -384,7 +384,7 @@ Fausses tâches :</string>
   <string name="CrewmateObstinate">Coéquipier Obstiné</string>
   <string name="NeutralObstinate">Neutre Obstiné</string>
   <string name="SpecialNeutral">Neutre Spécial</string>
-  <string name="WildcardNeutral">Neutre Wildcard</string>
+  <string name="WildcardNeutral">Neutre Chaotique</string>
   <string name="SpecialImp">Imposteur Spécial</string>
   <string name="RandomImp">Imposteur Aléatoire</string>
   <string name="Random">Aléatoire</string>
@@ -479,7 +479,7 @@ Fausses tâches :</string>
   <string name="SetNameSimilarError">Un autre joueur porte un pseudonyme trop similaire à [name] ! Veuillez choisir un autre pseudonyme.</string>
   <string name="SetNameSuccess">Votre pseudonyme a été modifié pour le prochain match : [name].</string>
   <string name="WelcomeMessageBlurb">Bienvenue sur Town of Us Mira v[modVersion]!
- Utilisez le wiki (icône de globe) pour avoir plus d'informations sur les roles ou modificateurs, où vous pourrez utiliser la barre de recherche. Sinon, utilisez /help dans le chat pour avoir la liste des commandes.
+ Utilisez le wiki (icône de globe) pour avoir plus d'informations sur les rôles ou modificateurs, où vous pourrez utiliser la barre de recherche. Sinon, utilisez /help dans le chat pour avoir la liste des commandes.
  Vous pouvez désactiver ce message dans vos paramètres.</string>
   <string name="InfoCommandList">info</string>
   <string name="InfoCommandDescription">/info - Réaffiche le dernier message d'information de rôle reçu</string>
@@ -494,7 +494,7 @@ Fausses tâches :</string>
   <string name="SummaryCommandDescription">/summary - Affiche le résumé de la fin de partie précédente</string>
   <string name="RolesCommandDescription">/roles - Affiche la liste de tous les rôles activés dans la partie.</string>
   <string name="RulesCommandDescription">/rules - Affiche les règles du Lobby sauvegardées par l'hôte.</string>
-  <string name="UpCommandList">haut</string>
+  <string name="UpCommandList">up</string>
   <string name="UpCommandDescription">/up [Role] - Vous garantie l'assignation du rôle à la prochaine partie. Utilisez /up [Role] [PlayerName] pour assigner un rôle à un autre joueur. (Hôte et Dev Build uniquement)</string>
   <string name="UpCommandHostError">Vous devez être l'Hôte pour utiliser la commande /up.</string>
   <string name="UpCommandDevBuildError">La commande /up est uniquement disponible dans les Dev Builds.</string>
@@ -535,9 +535,9 @@ Fausses tâches :</string>
   <string name="RoundOfDeath">T[count]</string>
   <string name="RoundOfDeathLong">Tour [count]</string>
   <string name="FirstDeadText">(Mort T1)</string>
-  <string name="ExileTextConfirmA">[player] était [role].</string>
-  <string name="ExileTextConfirmAn">[player] était [role].</string>
-  <string name="ExileTextConfirmThe">[player] était [role].</string>
+  <string name="ExileTextConfirmA">[player] était un [role].</string>
+  <string name="ExileTextConfirmAn">[player] était un [role].</string>
+  <string name="ExileTextConfirmThe">[player] était le [role].</string>
   <string name="ExileTextConfirm">[player] était [role].</string>
   <string name="DiedByStringBasic">Par [player]</string>
   <string name="Alive">Vivant</string>
@@ -677,7 +677,7 @@ et faufilez-vous temporairement dans les conduits</string>
   <string name="RandomCrew.Colored">[color=#66FFFFFF]Équipage[/color] Aléatoire</string>
   <string name="CommonNeutral.Colored">[color=#999999FF]Neutre[/color] Commun</string>
   <string name="SpecialNeutral.Colored">[color=#999999FF]Neutre[/color] Spécial</string>
-  <string name="WildcardNeutral.Colored">[color=#999999FF]Neutre[/color] Wildcard</string>
+  <string name="WildcardNeutral.Colored">[color=#999999FF]Neutre[/color] Chaotique</string>
   <string name="RandomNeutral.Colored">[color=#999999FF]Neutre[/color] Aléatoire</string>
   <string name="NonImp.Colored">Non-[color=#FF0000FF]Imposteur[/color]</string>
   <string name="CommonImp.Colored">[color=#FF0000FF]Imposteur[/color] Commun</string>
@@ -731,7 +731,7 @@ et faufilez-vous temporairement dans les conduits</string>
   <string name="TownOfUsMira.BetterMaps.Option.DoorsNoneChance">Chance pour « Sans portes »</string>
   <string name="TownOfUsMira.BetterMaps.Option.DoorsSkeldChance">Chance pour les portes de Skeld</string>
   <string name="TownOfUsMira.BetterMaps.Option.DoorsPolusChance">Chance pour les portes de Polus</string>
-  <string name="TownOfUsMira.BetterMaps.Option.DoorsAirshipChance">Chance pour les portes de Airship</string>
+  <string name="TownOfUsMira.BetterMaps.Option.DoorsAirshipChance">Chance pour les portes d'Airship</string>
   <string name="TownOfUsMira.BetterMaps.Option.DoorsFungleChance">Chance pour les portes de Fungle</string>
   <string name="TownOfUsMira.BetterMaps.Option.DoorsSubmergedChance">Chance pour les portes de Submerged</string>
   <string name="TownOfUsMira.Options.Groups.GlobalBetterMaps">Cartes globales améliorées</string>
@@ -811,14 +811,14 @@ et faufilez-vous temporairement dans les conduits</string>
   <string name="ShowFpsCounter">Afficher le compteur FPS</string>
   <string name="ProsecutorProsToggling">La poursuite nécessite une confirmation</string>
   <string name="ExclusiveRolesList">Ne peuvent pas apparaître ensemble</string>
-  <string name="DiedToHunter">Sniper</string>
+  <string name="DiedToHunter">Snipé</string>
   <string name="DiedToWraith">Terrifié</string>
-  <string name="TownOfUsMira.BetterMaps.Option.MapsCooldownOffset">Ajuster le temps de recharge</string>
-  <string name="TownOfUsMira.BetterMaps.Option.MapsOffsetShortTasks">Ajuster les tâches courtes</string>
-  <string name="TownOfUsMira.BetterMaps.Option.MapsOffsetLongTasks">Ajuster les tâches longues</string>
-  <string name="TownOfUsMira.BetterMaps.Option.MapsChangeSaboTimers">Modifier les minuteries de sabotage</string>
-  <string name="TownOfUsMira.BetterMaps.Option.MapsChangeOxygenSaboTimer">Modifier la minuterie de sabotage Oxygène</string>
-  <string name="TownOfUsMira.BetterMaps.Option.MapsChangeReactorSaboTimer">Modifier la minuterie de sabotage Réacteur</string>
+  <string name="TownOfUsMira.BetterMaps.Option.MapsCooldownOffset">Ajustement du temps de recharge</string>
+  <string name="TownOfUsMira.BetterMaps.Option.MapsOffsetShortTasks">Ajustement des tâches courtes</string>
+  <string name="TownOfUsMira.BetterMaps.Option.MapsOffsetLongTasks">Ajustement des tâches longues</string>
+  <string name="TownOfUsMira.BetterMaps.Option.MapsChangeSaboTimers">Modifier les durées de sabotage</string>
+  <string name="TownOfUsMira.BetterMaps.Option.MapsChangeOxygenSaboTimer">Modifier la durée de sabotage Oxygène</string>
+  <string name="TownOfUsMira.BetterMaps.Option.MapsChangeReactorSaboTimer">Modifier la durée de sabotage Réacteur</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsChangeMixUpSaboTimer">Modifier la durée du sabotage Mélange</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsSaboCountdownOxygen">Compte à rebours du sabotage Oxygène</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsSaboCountdownReactor">Compte à rebours du sabotage Réacteur</string>
@@ -826,8 +826,8 @@ et faufilez-vous temporairement dans les conduits</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsSaboCountdownCrashCourse">Compte à rebours du sabotage Crash Course</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsSaboCountdownWaterLevelStabilizer">Compte à rebours du sabotage Stabilisateur du niveau d'eau</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsSaboCountdownOxygenMask">Compte à rebours du sabotage Masque à oxygène</string>
-  <string name="TownOfUsMira.TownOfPolus.Role.Swooper.IntroBlurb">Utilisez la capacité Swoop pour devenir invisible</string>
-  <string name="TownOfUsMira.TownOfPolus.Role.Swooper.TabDescription">Sabotez et tuez les coéquipiers.[nl]Utilisez la capacité Swoop pour devenir invisible.</string>
+  <string name="TownOfUsMira.TownOfPolus.Role.Swooper.IntroBlurb">Utilisez votre capacité pour devenir invisible</string>
+  <string name="TownOfUsMira.TownOfPolus.Role.Swooper.TabDescription">Sabotez et tuez les coéquipiers.[nl]Utilisez votre capacité pour devenir invisible.</string>
   <string name="TownOfUsMira.TownOfPolus.Role.Swooper.MedDescription">Devenez invisible à tout moment pour fuir ou vous cacher.</string>
   <string name="TownOfUsMira.TownOfPolus.Role.Swooper.WikiDescription">Le Fantômas est un Imposteur qui peut devenir invisible à tout moment pour se cacher ou fuir les meurtres. Il ne peut toutefois pas emprunter les conduits.</string>
   <string name="TownOfUsMira.TownOfPolus.Role.SerialKiller">Tueur en série</string>
@@ -852,10 +852,10 @@ et faufilez-vous temporairement dans les conduits</string>
   <string name="TownOfUsMira.HideAndSeek.Role.ChameleonSwoop">Disparaitre</string>
   <string name="TownOfUsMira.HideAndSeek.Role.ChameleonSwoop.WikiDescription">Devenez invisible aux yeux du chercheur.</string>
   <string name="TownOfUsMira.HideAndSeek.Role.ChameleonUnswoop">Réapparaître</string>
-  <string name="TownOfUsMira.HideAndSeek.Role.ChameleonUnswoop.WikiDescription">Annulez votre Swoop plus tôt, ou laissez-le se terminer complètement pour redevenir visible.</string>
-  <string name="TownOfUsMira.HideAndSeek.Role.Option.ChameleonSwoopUsesPerRound">Utilisations de Swoop au total</string>
+  <string name="TownOfUsMira.HideAndSeek.Role.ChameleonUnswoop.WikiDescription">Annulez votre invisibilité plus tôt, ou laissez la se terminer complètement pour redevenir visible.</string>
+  <string name="TownOfUsMira.HideAndSeek.Role.Option.ChameleonSwoopUsesPerRound">Utilisations d'invisibilité</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Option.ChameleonSwoopCooldown">Temps de recharge du Fantômas</string>
-  <string name="TownOfUsMira.HideAndSeek.Role.Option.ChameleonSwoopDuration">Durée du Fantômas</string>
+  <string name="TownOfUsMira.HideAndSeek.Role.Option.ChameleonSwoopDuration">Durée de l'invisibilité</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Mystic">Mystique</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Mystic.TabHint">Indice du Mystique</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Mystic.TabDescription">Comprenez où surviennent les meurtres.</string>
@@ -904,48 +904,48 @@ au risque de révéler votre position.</string>
 Faites-leur croire ce qui n'est pas.</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Camouflager.TabDescription">Semez la confusion chez les cacheurs en vous fondant dans la masse.</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Camouflager.WikiDescription">Le Camoufleur est un Imposteur qui peut temporairement faire apparaître tous les joueurs identiques à eux-mêmes.</string>
-  <string name="TownOfUsMira.HideAndSeek.Role.CamouflagerCamo">Camouflage</string>
+  <string name="TownOfUsMira.HideAndSeek.Role.CamouflagerCamo">Camo</string>
   <string name="TownOfUsMira.HideAndSeek.Role.CamouflagerCamo.WikiDescription">Déclenchez un camouflage global pour vous fondre dans la masse.</string>
-  <string name="TownOfUsMira.HideAndSeek.Role.Option.CamouflagerCamoUses">Utilisations de camouflage au total</string>
+  <string name="TownOfUsMira.HideAndSeek.Role.Option.CamouflagerCamoUses">Utilisations de camouflage</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Option.CamouflagerCamoCooldown">Temps de recharge du camouflage</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Option.CamouflagerCamoDuration">Durée du camouflage</string>
   <string name="TownOfUsMira.HideAndSeek.Role.Option.CamouflagerCamoDisablesProxBar">Le camouflage désactive la barre de proximité</string>
   <string name="TownOfUsMira.Cultist.Role.Necromancer">Nécromancien</string>
-  <string name="TownOfUsMira.Cultist.Role.Necromancer.IntroBlurb">Ranimez les morts pour qu'ils vous obéissent</string>
-  <string name="TownOfUsMira.Cultist.Role.Necromancer.MedDescription">Ranimez les morts consentants pour qu'ils rejoignent la secte.</string>
+  <string name="TownOfUsMira.Cultist.Role.Necromancer.IntroBlurb">Réanimez les morts pour qu'ils vous obéissent</string>
+  <string name="TownOfUsMira.Cultist.Role.Necromancer.MedDescription">Réanimez les morts consentants pour qu'ils rejoignent la secte.</string>
   <string name="TownOfUsMira.Cultist.Role.Necromancer.TabDescription">Tuez les coéquipiers et convertissez les croyants
 en rôles d'imposteurs équivalents !</string>
-  <string name="TownOfUsMira.Cultist.Role.Necromancer.WikiDescription">Le Nécromancien est un Imposteur Cultiste qui peut tuer les joueurs normalement, mais qui peut aussi ranimer les Coéquipiers Croyants en Imposteurs Suiveurs.</string>
-  <string name="TownOfUsMira.Cultist.Role.NecromancerRevive">Ranimer</string>
-  <string name="TownOfUsMira.Cultist.Role.NecromancerReviving">Ranimation</string>
-  <string name="TownOfUsMira.Cultist.Role.NecromancerRevive.WikiDescription">Ranimez le corps convertible le plus proche en imposteur.</string>
+  <string name="TownOfUsMira.Cultist.Role.Necromancer.WikiDescription">Le Nécromancien est un Imposteur Cultiste qui peut tuer les joueurs normalement, mais qui peut aussi réanimer les Coéquipiers Croyants en Imposteurs Suiveurs.</string>
+  <string name="TownOfUsMira.Cultist.Role.NecromancerRevive">Réanimer</string>
+  <string name="TownOfUsMira.Cultist.Role.NecromancerReviving">Réanimation</string>
+  <string name="TownOfUsMira.Cultist.Role.NecromancerRevive.WikiDescription">Réanimez le corps convertible le plus proche en imposteur.</string>
   <string name="TownOfUsMira.Role.Altruist">Altruiste</string>
-  <string name="TownOfUsMira.Role.Altruist.IntroBlurb">Ranimez les coéquipiers morts</string>
-  <string name="TownOfUsMira.Role.Altruist.MedDescription">Ranimez les coéquipiers morts.</string>
-  <string name="TownOfUsMira.Role.Altruist.TabDescription">Ranimez les coéquipiers morts par groupes.</string>
+  <string name="TownOfUsMira.Role.Altruist.IntroBlurb">Réanimez les coéquipiers morts</string>
+  <string name="TownOfUsMira.Role.Altruist.MedDescription">Réanimez les coéquipiers morts.</string>
+  <string name="TownOfUsMira.Role.Altruist.TabDescription">Réanimez les coéquipiers morts par groupes.</string>
   <string name="TownOfUsMira.Role.Altruist.TabDescription.GroupSacrifice">Sacrifiez-vous pour les coéquipiers morts par groupes,
 au prix de votre propre vie.</string>
   <string name="TownOfUsMira.Role.Altruist.TabDescription.Sacrifice">Sacrifiez-vous pour un coéquipier mort.</string>
-  <string name="TownOfUsMira.Role.Altruist.WikiDescription">L'Altruiste est un Coéquipier Protecteur qui peut ranimer les coéquipiers morts, mais qui empêche les réunions d'être convoquées par lui-même ou par les coéquipiers qu'il ranime.</string>
-  <string name="TownOfUsMira.Role.AltruistRevive">Ranimer</string>
-  <string name="TownOfUsMira.Role.AltruistReviving">Ranimation</string>
-  <string name="TownOfUsMira.Role.AltruistRevivedNotif">Vous avez été ranimé par un Altruiste !</string>
-  <string name="TownOfUsMira.Role.AltruistReviveSuccessNotif">Vous avez ranimé [player] avec succès !</string>
-  <string name="TownOfUsMira.Role.AltruistRevive.WikiDescription">Ranimez un groupe de cadavres proches de vous.</string>
-  <string name="TownOfUsMira.Role.AltruistRevive.GroupSacrifice.WikiDescription">Ranimez un groupe de cadavres proches de vous. Si la ranimation va à son terme, vous mourez sans laisser de corps.</string>
-  <string name="TownOfUsMira.Role.AltruistRevive.Sacrifice.WikiDescription">Ranimez le cadavre le plus proche. Si la ranimation va à son terme, vous mourez sans laisser de corps.</string>
-  <string name="TouOptionAltruistReviveType">Type de ranimation</string>
+  <string name="TownOfUsMira.Role.Altruist.WikiDescription">L'Altruiste est un Coéquipier Protecteur qui peut réanimer les coéquipiers morts. Les coéquipiers qu'il réanime ainsi que lui-même ne peuvent pas convoquer de réunions.</string>
+  <string name="TownOfUsMira.Role.AltruistRevive">Réanimer</string>
+  <string name="TownOfUsMira.Role.AltruistReviving">Réanimation</string>
+  <string name="TownOfUsMira.Role.AltruistRevivedNotif">Vous avez été réanimé par un Altruiste !</string>
+  <string name="TownOfUsMira.Role.AltruistReviveSuccessNotif">Vous avez réanimé [player] avec succès !</string>
+  <string name="TownOfUsMira.Role.AltruistRevive.WikiDescription">Réanimez un groupe de cadavres proches de vous.</string>
+  <string name="TownOfUsMira.Role.AltruistRevive.GroupSacrifice.WikiDescription">Réanimez un groupe de cadavres proches de vous. Si la réanimation va à son terme, vous mourez sans laisser de corps.</string>
+  <string name="TownOfUsMira.Role.AltruistRevive.Sacrifice.WikiDescription">Réanimez le cadavre le plus proche. Si la réanimation va à son terme, vous mourez sans laisser de corps.</string>
+  <string name="TouOptionAltruistReviveType">Type de réanimation</string>
   <string name="TouOptionAltruistReviveEnumSacrifice">Sacrifice</string>
   <string name="TouOptionAltruistReviveEnumGroupSacrifice">Sacrifice de groupe</string>
-  <string name="TouOptionAltruistReviveEnumGroupRevive">Ranimation de groupe</string>
-  <string name="TouOptionAltruistReviveDuration">Durée de la ranimation</string>
-  <string name="TouOptionAltruistReviveRange">Portée de la ranimation</string>
-  <string name="TouOptionAltruistMaxRevives">Utilisations de ranimation</string>
-  <string name="TouOptionAltruistKillOnStartRevive">Tuer l'Altruiste au début de la ranimation</string>
-  <string name="TouOptionAltruistFreezeDuringRevive">Figer l'Altruiste pendant la ranimation</string>
-  <string name="TouOptionAltruistHideAtBeginningOfRevive">Masquer les corps au début de la ranimation</string>
-  <string name="TouOptionAltruistKillersAlertedAtStart">Tueurs alertés avant la ranimation</string>
-  <string name="TouOptionAltruistKillersAlertedAtEnd">Tueurs alertés après la ranimation</string>
+  <string name="TouOptionAltruistReviveEnumGroupRevive">Réanimation de groupe</string>
+  <string name="TouOptionAltruistReviveDuration">Durée de la réanimation</string>
+  <string name="TouOptionAltruistReviveRange">Portée de la réanimation</string>
+  <string name="TouOptionAltruistMaxRevives">Utilisations de réanimation</string>
+  <string name="TouOptionAltruistKillOnStartRevive">Tuer l'Altruiste au début de la réanimation</string>
+  <string name="TouOptionAltruistFreezeDuringRevive">Figer l'Altruiste pendant la réanimation</string>
+  <string name="TouOptionAltruistHideAtBeginningOfRevive">Masquer les corps au début de la réanimation</string>
+  <string name="TouOptionAltruistKillersAlertedAtStart">Tueurs alertés avant la réanimation</string>
+  <string name="TouOptionAltruistKillersAlertedAtEnd">Tueurs alertés après la réanimation</string>
   <string name="TouOptionAltruistKillerEnumNobody">Personne</string>
   <string name="TouOptionAltruistKillerEnumNeutrals">Neutres</string>
   <string name="TouOptionAltruistKillerEnumImpostors">Imposteurs</string>
@@ -955,14 +955,14 @@ au prix de votre propre vie.</string>
   <string name="TownOfUsMira.Role.Aurial.MedDescription">Percevez précisément où des capacités sont utilisées dans votre zone.
 Si elles sont utilisées très près de vous, vous pouvez voir la couleur de leur source.</string>
   <string name="TownOfUsMira.Role.Aurial.TabDescription">Toute capacité de joueur utilisée dans votre aura sera perçue</string>
-  <string name="TownOfUsMira.Role.Aurial.WikiDescription">L'Capteur est un Coéquipier Investigatif qui est alerté dès qu'un joueur proche de lui utilisé l'une de ses capacités.</string>
+  <string name="TownOfUsMira.Role.Aurial.WikiDescription">Le Capteur est un Coéquipier Investigatif qui est alerté dès qu'un joueur proche de lui utilise l'une de ses capacités.</string>
   <string name="TouOptionAurialAuraInnerRadius">Portée de couleur du rayonnement</string>
   <string name="TouOptionAurialAuraOuterRadius">Portée maximale du rayonnement</string>
   <string name="TouOptionAurialSenseDuration">Durée de la perception</string>
   <string name="TownOfUsMira.Role.Cleric">Clerc</string>
   <string name="TownOfUsMira.Role.Cleric.IntroBlurb">Sauvez les coéquipiers</string>
-  <string name="TownOfUsMira.Role.Cleric.MedDescription">Barrez les coéquipiers pour empêcher les interactions.
-Purifiez-les pour éliminer les effets négatifs.</string>
+  <string name="TownOfUsMira.Role.Cleric.MedDescription">Appliquez une barrière aux coéquipiers pour empêcher les interactions.
+Purifiez les pour éliminer les effets négatifs.</string>
   <string name="TownOfUsMira.Role.Cleric.TabDescription">Purifiez les effets négatifs des coéquipiers et
 lancez des Barrières pour bloquer toute interaction</string>
   <string name="TownOfUsMira.Role.ClericTabProtecting">Barrière sur : [player]</string>
@@ -1288,7 +1288,7 @@ déchaînez l'attaque sur un autre joueur !</string>
   <string name="TownOfUsMira.Role.Monarch.IntroBlurb">Adouber des Coéquipiers pour leur donner des voix supplémentaires</string>
   <string name="TownOfUsMira.Role.Monarch.MedDescription">Adoubez des Coéquipiers pour leur donner des voix supplémentaires en réunion. Choisissez vos chevaliers avec soin.</string>
   <string name="TownOfUsMira.Role.Monarch.TabDescription">Adoubez des Coéquipiers pour les aider en réunion, mais
-	évitez d'adouber des Malfaisants.</string>
+évitez d'adouber des Malfaisants.</string>
   <string name="TownOfUsMira.Role.MonarchTabDescriptionEgo">Adoubez des malfaisants pour les aider en réunion.</string>
   <string name="TownOfUsMira.Role.MonarchTabVoteInfo">Les joueurs adoubés gagnent chacun [amount] voix.</string>
   <string name="TownOfUsMira.Role.MonarchTabDefenseInfoEgo">Les chevaliers vivants vous protègent.</string>
@@ -3142,7 +3142,7 @@ Il reste [time] secondes !</string>
   <string name="TownOfUsMira.Achievement.IronWall.Name">Mur de fer</string>
   <string name="TownOfUsMira.Achievement.IronWall.Description">Faites bloquer 3 attaques par votre bouclier lors d'une même partie en tant que Médecin.</string>
   <string name="TownOfUsMira.Achievement.MassResurrection.Name">Résurrection de masse</string>
-  <string name="TownOfUsMira.Achievement.MassResurrection.Description">Ranimez 2 joueurs ou plus avec une seule Réanimation.</string>
+  <string name="TownOfUsMira.Achievement.MassResurrection.Description">Réanimez 2 joueurs ou plus avec une seule Réanimation.</string>
   <string name="TownOfUsMira.Achievement.Undo.Name">Annuler</string>
   <string name="TownOfUsMira.Achievement.Undo.Description">Ramenez 2 joueurs ou plus avec un seul Rembobinage.</string>
   <string name="TownOfUsMira.Achievement.Poltergeist.Name">Poltergeist</string>
@@ -3182,7 +3182,7 @@ Il reste [time] secondes !</string>
   <string name="TownOfUsMira.Achievement.Nosferatu.Name">Nosferatu</string>
   <string name="TownOfUsMira.Achievement.Nosferatu.Description">Mordez 15 joueurs au fil des parties en tant que Vampire.</string>
   <string name="TownOfUsMira.Achievement.ButItRefused.Name">Mais il a refusé.</string>
-  <string name="TownOfUsMira.Achievement.ButItRefused.Description">Faites-vous ranimer en même temps que votre amant.</string>
+  <string name="TownOfUsMira.Achievement.ButItRefused.Description">Faites-vous réanimer en même temps que votre amant.</string>
   <string name="TownOfUsMira.Achievement.YoureSafeWithMe.Name">Tu es en sécurité avec moi</string>
   <string name="TownOfUsMira.Achievement.YoureSafeWithMe.Description">Protégez votre amant d'une attaque.</string>
   <string name="TownOfUsMira.Achievement.Injustice.Name">Injustice</string>
@@ -3244,7 +3244,7 @@ Il reste [time] secondes !</string>
   <string name="TownOfUsMira.Achievement.Sike.Name">Et bim</string>
   <string name="TownOfUsMira.Achievement.Sike.Description">Faites éjecter quelqu'un en échangeant les votes sur vous-même.</string>
   <string name="TownOfUsMira.Achievement.LostCause.Name">Cause perdue</string>
-  <string name="TownOfUsMira.Achievement.LostCause.Description">Ranimez un joueur, pour qu'il meure de nouveau aussitôt.</string>
+  <string name="TownOfUsMira.Achievement.LostCause.Description">Réanimez un joueur, pour qu'il meure de nouveau aussitôt.</string>
   <string name="TownOfUsMira.Achievement.HowDidWeGetHere.Name">Comment en sommes-nous arrivés là ?</string>
   <string name="TownOfUsMira.Achievement.HowDidWeGetHere.Description">Purifiez un joueur qui a 3 effets de statut ou plus.</string>
   <string name="TownOfUsMira.Achievement.Intact.Name">Intact</string>
@@ -3548,4 +3548,12 @@ Personne ne peut interagir avec vous.</string>
   <string name="TouRoleGroupCrewmate">Rôles Coéquipiers</string>
   <string name="TouRoleGroupNeutral">Rôles Neutres</string>
   <string name="TouRoleGroupImpostor">Rôles Imposteurs</string>
+  <string name="DiedToDeath">Mort</string>
+  <string name="TouStartDraftButton">Commencer le draft</string>
+  <string name="DryRed">Rouge sec</string>
+  <string name="CrewBasic">Équipage Basique</string>
+  <string name="ImpBasic">Imposteur Basique</string>
+  <string name="CrewBasic.Colored">[color=#66FFFFFF]Équipage[/color] Basique</string>
+  <string name="ImpBasic.Colored">[color=#FF0000FF]Imposteur[/color] Basique</string>
+  <string name="TouDraftNotEnoughRoles">Pas assez de rôles activés pour le mode Draft. Il faut au moins {0} rôles en plus, il y en a {1}.</string>
 </resources>
