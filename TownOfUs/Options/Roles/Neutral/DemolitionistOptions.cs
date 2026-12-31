@@ -7,7 +7,7 @@ using TownOfUs.Interfaces;
 
 namespace TownOfUs.Options;
 
-public class DemolitionistOptions : AbstractRoleOptionGroup<DemolitionistRole>, IWikiOptionsSummaryProvider
+public class DemolitionistOptions : AbstractRoleOptionGroup<DemolitionistRole>, IWikiSummaryProvider
 {
     public override string GroupName => MiraLocaleManager.Get("TownOfUsMira.Role.Demolitionist", "Demolitionist");
 
@@ -88,19 +88,23 @@ public class DemolitionistOptions : AbstractRoleOptionGroup<DemolitionistRole>, 
 
     public bool IsTimedSabotageStyle => SabotageStyle.Value is DemolitionistSabotageStyle.Timed;
 
-    public IReadOnlySet<StringNames> WikiHiddenOptionKeys =>
+    public IReadOnlyDictionary<StringNames, WikiSummaryGroup> SummaryGroups =>
         ShipStatus.Instance != null
-            ? new HashSet<StringNames>
+            ? new Dictionary<StringNames, WikiSummaryGroup>
             {
-                SabotageDurationSkeld.StringName,
-                SabotageDurationMiraHQ.StringName,
-                SabotageDurationPolus.StringName,
-                SabotageDurationFungle.StringName,
-                SabotageDurationAirship.StringName,
+                [SabotageDurationSkeld.StringName] = new(
+                    new HashSet<StringNames>
+                    {
+                        SabotageDurationMiraHQ.StringName,
+                        SabotageDurationPolus.StringName,
+                        SabotageDurationFungle.StringName,
+                        SabotageDurationAirship.StringName,
+                    },
+                    GetWikiOptionSummaryLines),
             }
-            : new HashSet<StringNames>();
+            : [];
 
-    public IEnumerable<string> GetWikiOptionSummaryLines()
+    private string[] GetWikiOptionSummaryLines()
     {
         if (ShipStatus.Instance == null)
         {
