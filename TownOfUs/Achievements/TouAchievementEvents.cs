@@ -50,6 +50,7 @@ public static class TouAchievementEvents
     private static byte _meetingReporterId = byte.MaxValue;
     private static byte _reportedKillerId = byte.MaxValue;
     private static byte _mysticSensedId = byte.MaxValue;
+    private static byte _pendingPursuedKillId = byte.MaxValue;
     private static float _mysticSenseTime;
     private static int _vetKillsThisAlert;
     private static int _vigilanteGuesses;
@@ -975,6 +976,29 @@ public static class TouAchievementEvents
         }
     }
 
+    [RegisterEvent]
+    public static void BeforeMurderEventHandler(BeforeMurderEvent @event)
+    {
+        if (!AchievementsAPIHelper.IsLoaded)
+        {
+            return;
+        }
+
+        var source = @event.Source;
+        var target = @event.Target;
+
+        if (!source || !target)
+        {
+            return;
+        }
+
+        // Capture pursued target before PlayerDeathEvent clears AmbusherRole.Pursued.
+        if (source.AmOwner && source.Data.Role is AmbusherRole role)
+        {
+            _pendingPursuedKillId = role.Pursued == target ? target.PlayerId : byte.MaxValue;
+        }
+    }
+
     [RegisterEvent(2)]
     public static void AfterMurderEventHandler(AfterMurderEvent @event)
     {
@@ -1141,11 +1165,12 @@ public static class TouAchievementEvents
             TouAchievements.FullMoon.Increment(1);
         }
 
-        // Are you stupid?: the ambushed player is the one being pursued.
-        if (source.AmOwner && source.Data.Role is AmbusherRole { Pursued: { } pursued } &&
-            pursued == target)
+        // Are you stupid?: the murdered player is the one being pursued.
+        if (source.AmOwner && source.Data.Role is AmbusherRole ambusher &&
+            (ambusher.Pursued == target || _pendingPursuedKillId == target.PlayerId))
         {
             TouAchievements.AreYouStupid.Unlock();
+            _pendingPursuedKillId = byte.MaxValue;
         }
 
         // Burst Fire: WarlockEvents (priority 0) already incremented Kills for this kill.
@@ -1389,6 +1414,7 @@ public static class TouAchievementEvents
         _meetingReporterId = byte.MaxValue;
         _reportedKillerId = byte.MaxValue;
         _mysticSensedId = byte.MaxValue;
+        _pendingPursuedKillId = byte.MaxValue;
         DoomsayerObservedRoleLists.Clear();
     }
 
