@@ -25,12 +25,6 @@ public sealed class MercenaryRole(IntPtr cppPtr)
     {
         TmpSpriteUtils.CreateSpriteAsset(TouNeutAssets.BribeSprite,
             "TouMira.Role.Neutral.Mercenary.Ui.Bribe", 1.45f);
-        TmpSpriteUtils.CreateSpriteAsset(TouNeutAssets.GuardSprite,
-            "TouMira.Role.Neutral.Mercenary.Ui.Guard", 1.45f);
-        TmpSpriteUtils.CreateSpriteAsset(TouAssets.MercBribeBad,
-            "TouMira.Role.Neutral.Mercenary.Ui.Bribe.Bad", 1.45f);
-        TmpSpriteUtils.CreateSpriteAsset(TouAssets.MercBribeGood,
-            "TouMira.Role.Neutral.Mercenary.Ui.Bribe.Good", 1.45f);
     }
     public override void SpawnTaskHeader(PlayerControl playerControl)
     {
@@ -110,10 +104,22 @@ public sealed class MercenaryRole(IntPtr cppPtr)
     public StringBuilder SetTabText()
     {
         var stringB = ITownOfUsRole.SetNewTabText(this);
-        var players = ModifierUtils.GetPlayersWithModifier<MercenaryBribedModifier>();
+        var players = ModifierUtils.GetPlayersWithModifier<MercenaryBribedModifier>(x => x.Mercenary.AmOwner);
+        var guarded = ModifierUtils.GetPlayersWithModifier<MercenaryGuardModifier>(x => x.Mercenary.AmOwner);
 
-        stringB.Append(TownOfUsPlugin.Culture, $"\n<b><sprite name=\"TouMira.Role.Neutral.Mercenary.Ui.Bribe\">{MiraLocaleManager.Get("TownOfUsMira.Role.MercenaryTabGoldCounter").Replace("<count>", $"{Gold}")}</b>");
+        stringB.Append(TownOfUsPlugin.Culture, $"\n<b>{MiscUtils.GetTmpIcon("TouMira.Role.Neutral.Mercenary.Ui.Bribe")}{MiraLocaleManager.Get("TownOfUsMira.Role.MercenaryTabGoldCounter").Replace("<count>", $"{Gold}")}</b>");
 
+        var guardedPlayers = players as PlayerControl[] ?? [.. guarded];
+        if (guardedPlayers.Length != 0)
+        {
+            stringB.Append(TownOfUsPlugin.Culture, $"\n<b>{TouSymbols.MercenaryGuardedText}{MiraLocaleManager.Get("TownOfUsMira.Role.MercenaryTabGuardedInfo")}</b>");
+
+            foreach (var player in guardedPlayers)
+            {
+                stringB.Append(TownOfUsPlugin.Culture, $"\n{player.Data.PlayerName}");
+            }
+        }
+        
         var playerControls = players as PlayerControl[] ?? [.. players];
         if (playerControls.Length != 0)
         {
@@ -121,7 +127,7 @@ public sealed class MercenaryRole(IntPtr cppPtr)
 
             foreach (var player in playerControls)
             {
-                stringB.Append(TownOfUsPlugin.Culture, $"\n<color=#{(CanWinWithBribedPlayer(player) ? "00FF00" : "FF0000")}>{player.Data.PlayerName}</color>");
+                stringB.Append(TownOfUsPlugin.Culture, $"\n<color=#{(CanWinWithBribedPlayer(player) ? "00FFFA" : "FF0000")}>{player.Data.PlayerName}</color>");
             }
         }
 

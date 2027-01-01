@@ -21,6 +21,9 @@ public static class PlayerRoleTextExtensions
     private static Func<GuardianAngelTargetModifier, bool> GuardianAngelPredicate { get; } =
         gaModifier => gaModifier.OwnerId == PlayerControl.LocalPlayer.PlayerId;
 
+    private static Func<MercenaryGuardModifier, bool> MercenaryGuardPredicate { get; } =
+        mercModifier => mercModifier.Mercenary.AmOwner;
+
     private static Func<MedicShieldModifier, bool> MedicShieldPredicate { get; } =
         msModifier => msModifier.AllMedics.Contains(PlayerControl.LocalPlayer);
 
@@ -44,6 +47,12 @@ public static class PlayerRoleTextExtensions
         etModifier => etModifier.OwnerId == PlayerControl.LocalPlayer.PlayerId;
     private static Func<HunterStalkedModifier, bool> HunterStalkedPredicate { get; } =
         hsModifier => hsModifier.Hunter.AmOwner;
+    private static Func<DeputyCampedModifier, bool> DeputyCampedPredicate { get; } =
+        depModifier => depModifier.Deputy.AmOwner;
+    private static Func<LookoutWatchedModifier, bool> LookoutWatchedPredicate { get; } =
+        loModifier => loModifier.Lookout.AmOwner;
+    private static Func<JailedModifier, bool> JailorJailedPredicate { get; } =
+        jlModifier => jlModifier.JailorId == PlayerControl.LocalPlayer.PlayerId;
     private static Func<ReapedModifier, bool> ScReapedPredicate { get; } =
         scModifier => scModifier.OwnerId == PlayerControl.LocalPlayer.PlayerId && (scModifier.WasCollected || !MeetingHud.Instance);
     private static Func<BaseRevealModifier, bool> RevealVisibleRolePredicate { get; } =
@@ -137,21 +146,20 @@ public static class PlayerRoleTextExtensions
              PlayerControl.LocalPlayer.GetRoleWhenAlive() is MercenaryRole))
         {
             name +=
-                $" <sprite name=\"TouMira.Role.Neutral.Mercenary.Ui.Bribe.{(!player.HasDied() && MercenaryRole.CanWinWithBribedPlayer(player) ? "Good" : "Bad")}\">";
+                $" {(!player.HasDied() && MercenaryRole.CanWinWithBribedPlayer(player) ? TouSymbols.MercenaryGoodBribeText : TouSymbols.MercenaryBadBribeText)}";
         }
 
         if (player.HasModifier(PoliticianCampaignedPredicate) &&
             (PlayerControl.LocalPlayer.IsRole<PoliticianRole>() || PlayerControl.LocalPlayer.IsRole<MayorRole>()))
         {
-            name += " <sprite name=\"TouMira.Role.Crewmate.Politician.Ui.Campaign\">";
+            name += $" {TouSymbols.PoliticianCampaignedText}";
         }
 
         if ((player.HasModifier(ExecutionerTargetPredicate) &&
              PlayerControl.LocalPlayer.IsRole<ExecutionerRole>())
             || (player.HasModifier<ExecutionerTargetModifier>() && isDead))
         {
-            name += "<color=#643B1F> X</color>";
-            // name += " <sprite name=\"TouMira.Role.Neutral.Executioner.Ui.Target\">";
+            name += $" {TouSymbols.ExecutionerTargetText}";
         }
 
         if (player.HasModifier<InquisitorHereticModifier>() && (visibility is DataVisibility.Show ||
@@ -159,25 +167,45 @@ public static class PlayerRoleTextExtensions
                                                                 (PlayerControl.LocalPlayer.GetRoleWhenAlive() is
                                                                     InquisitorRole || genOpt.TheDeadKnow) && !hidden))
         {
-            name += "<color=#D94291> $</color>";
+            name += $" {TouSymbols.InquisitorHereticText}";
         }
 
-        if (PlayerControl.LocalPlayer.Data.Role is HunterRole &&
-            player.HasModifier(HunterStalkedPredicate))
+        if (PlayerControl.LocalPlayer.Data.Role is HunterRole { CaughtPlayers: var caught })
         {
-            name += "<color=#29AB87> &</color>";
+            if (player.HasModifier(HunterStalkedPredicate))
+            {
+                name += $" {TouSymbols.HunterStalkedText}";
+            }
+            else if (caught.Contains(player))
+            {
+                name += $" {TouSymbols.HunterCaughtText}";
+            }
+        }
+        
+        if (PlayerControl.LocalPlayer.Data.Role is DeputyRole &&
+            player.HasModifier(DeputyCampedPredicate))
+        {
+            name += $" {TouSymbols.DeputyCampedText}";
         }
 
+        if (PlayerControl.LocalPlayer.Data.Role is LookoutRole &&
+            player.HasModifier(LookoutWatchedPredicate))
+        {
+            name += $" {TouSymbols.LookoutWatchedText}";
+        }
+
+        if (PlayerControl.LocalPlayer.Data.Role is JailorRole &&
+            player.HasModifier(JailorJailedPredicate))
+        {
+            name += $" {TouSymbols.JailorJailedText}";
+        }
+        
         if (PlayerControl.LocalPlayer.Data.Role is SoulCollectorRole &&
             player.HasModifier(ScReapedPredicate))
         {
-            name += "<color=#99FFCC> ≠</color>";
+            name += $" {TouSymbols.SoulCollectorReapedText}";
         }
 
-        if (PlayerControl.LocalPlayer.Data.Role is HunterRole { CaughtPlayers: var caught } && caught.Contains(player))
-        {
-            name += "<color=#21453B> &</color>";
-        }
 
         return name;
     }
@@ -203,8 +231,8 @@ public static class PlayerRoleTextExtensions
         {
             name += (player.HasModifier<GuardianAngelProtectModifier>() &&
                      OptionGroupSingleton<FairyOptions>.Instance.ShowProtect is not ProtectOptions.Fairy)
-                ? "<color=#FFD900> ★</color>"
-                : "<color=#B3FFFF> ★</color>";
+                ? $" {TouSymbols.FairyBestowedText}"
+                : $" {TouSymbols.FairyTargetText}";
         }
 
         if ((player.HasModifier(MedicShieldPredicate) &&
@@ -213,7 +241,7 @@ public static class PlayerRoleTextExtensions
                 (isDead
                  || (player.AmOwner && player.HasModifier<MedicShieldModifier>(med => med.VisibleSymbol)))))
         {
-            name += "<color=#006600> +</color>";
+            name += $" {TouSymbols.MedicShieldText}";
         }
 
         if ((player.HasModifier(OracleBlessPredicate) &&
@@ -221,7 +249,14 @@ public static class PlayerRoleTextExtensions
             || (player.HasModifier<OracleBlessedModifier>() &&
                 isDead))
         {
-            name += "<color=#BF00BF> †</color>";
+            name += $" {TouSymbols.OracleBlessedText}";
+        }
+
+        if ((player.HasModifier(MercenaryGuardPredicate) &&
+             PlayerControl.LocalPlayer.IsRole<MercenaryRole>())
+            || (player.HasModifier<MercenaryGuardModifier>() && isDead))
+        {
+            name += $" {TouSymbols.MercenaryGuardedText}";
         }
 
         if ((player.HasModifier(MagicMirrorPredicate) &&
@@ -230,7 +265,7 @@ public static class PlayerRoleTextExtensions
                 (isDead
                  || (player.AmOwner && player.HasModifier<MagicMirrorModifier>(mm => mm.VisibleSymbol)))))
         {
-            name += "<color=#90A2C3>〚〛</color>";
+            name += $" {TouSymbols.MirrorcasterMagicMirrorText}";
         }
 
         if ((player.HasModifier(ClericBarrierPredicate) &&
@@ -239,7 +274,7 @@ public static class PlayerRoleTextExtensions
                 (isDead
                  || (player.AmOwner && player.HasModifier<ClericBarrierModifier>(cleric => cleric.VisibleSymbol)))))
         {
-            name += "<color=#00FFB3> Ω</color>";
+            name += $" {TouSymbols.ClericBarrierText}";
         }
 
         if ((player.HasModifier(HerbalistBarrierPredicate) &&
@@ -248,7 +283,7 @@ public static class PlayerRoleTextExtensions
                 (isDead
                  || (player.AmOwner && player.HasModifier<HerbalistProtectionModifier>(herbalist => herbalist.VisibleSymbol)))))
         {
-            name += "<color=#00FFB3> Ω</color>";
+            name += $" {(isDead || PlayerControl.LocalPlayer.IsImpostorAligned() ? TouSymbols.HerbalistBarrierText : TouSymbols.ClericBarrierText)}";
         }
 
         if ((player.HasModifier(WardenFortifiedPredicate) &&
@@ -257,7 +292,12 @@ public static class PlayerRoleTextExtensions
                 (isDead
                  || (player.AmOwner && player.HasModifier<WardenFortifiedModifier>(warden => warden.VisibleSymbol)))))
         {
-            name += "<color=#9900FF> π</color>";
+            name += $" {TouSymbols.WardenFortifiedText}";
+        }
+
+        if (player.protectedByGuardianId != -1 && isDead)
+        {
+            name += $" {TouSymbols.GuardianAngelProtectedText}";
         }
 
         return name;
@@ -309,13 +349,13 @@ public static class PlayerRoleTextExtensions
         if ((player.HasModifier(PbPredicate1) && PlayerControl.LocalPlayer.IsRole<PlaguebearerRole>())
             || (player.HasModifier(PbPredicate2) && isDead))
         {
-            name += "<color=#E6FFB3> ¥</color>";
+            name += $" {TouSymbols.PlaguebearerInfectedText}";
         }
 
         if ((player.HasModifier(ArsonistDousedPredicate) && PlayerControl.LocalPlayer.IsRole<ArsonistRole>())
             || (player.HasModifier<ArsonistDousedModifier>() && isDead))
         {
-            name += "<color=#FF4D00> Δ</color>";
+            name += $" {TouSymbols.ArsonistDousedText}";
         }
 
         // This doesn't check for the role itself incase external mods make use of these functions
@@ -323,36 +363,31 @@ public static class PlayerRoleTextExtensions
             || player.HasModifier(ParasiteOvertakenPredicate)
             || ((player.HasModifier<PuppeteerControlModifier>() || player.HasModifier<ParasiteInfectedModifier>()) && (isDead || isImp)))
         {
-            name += "<color=#FF2660> ⦿</color>";
+            name += $" {TouSymbols.ImpostorControlledText}";
         }
 
         if ((player.HasModifier(BlackmailedPredicate) &&
              PlayerControl.LocalPlayer.IsRole<BlackmailerRole>())
             || (player.HasModifier<BlackmailedModifier>() && (isDead || isImp)))
         {
-            name += "<color=#2A1119> M</color>";
+            name += $" {TouSymbols.BlackmailerBlackmailedText}";
         }
 
         if ((player.HasModifier(HypnotisedPredicate) &&
              PlayerControl.LocalPlayer.IsRole<HypnotistRole>())
             || (player.HasModifier<HypnotisedModifier>() && (isDead || isImp)))
         {
-            name += "<color=#D53F42> @</color>";
+            name += $" {TouSymbols.HypnotistHypnoText}";
         }
 
         if (player.HasModifier(SpellslingerHexedPredicate) &&
             PlayerControl.LocalPlayer.IsRole<SpellslingerRole>()
             || player.HasModifier<SpellslingerHexedModifier>() && (isDead || isImp))
         {
-            name += $" {TownOfUsColors.Impostor.ToTextColor()}乂</color>";
+            name += $" {TouSymbols.SpellslingerHexedText}";
         }
         if (player.HasModifier<KnightedModifier>() && (PlayerControl.LocalPlayer.HasDied() && genOpt.TheDeadKnow && !hidden || PlayerControl.LocalPlayer.IsRole<MonarchRole>()))
-            name += $" {TownOfUsColors.Monarch.ToTextColor()}♠</color>";
-
-        if (player.protectedByGuardianId != -1 && isDead)
-        {
-            name += "<color=#66AAF3> ☀</color>";
-        }
+            name += $" {TouSymbols.MonarchKnightedText}";
 
         return name;
     }

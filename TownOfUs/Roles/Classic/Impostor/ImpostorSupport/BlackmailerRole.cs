@@ -1,4 +1,5 @@
-﻿using AmongUs.GameOptions;
+﻿using System.Text;
+using AmongUs.GameOptions;
 using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.Events;
 using MiraAPI.GameOptions;
@@ -46,7 +47,21 @@ public sealed class BlackmailerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITown
         Icon = TouRoleIcons.Blackmailer
     };
 
+    [HideFromIl2Cpp]
+    public StringBuilder SetTabText()
+    {
+        var stringB = ITownOfUsRole.SetNewTabText(this);
+        var bmedPlayer = ModifierUtils
+            .GetPlayersWithModifier<BlackmailedModifier>(x => x.BlackMailerId == Player.PlayerId)
+            .FirstOrDefault();
+        if (bmedPlayer != null && !bmedPlayer.HasDied())
+        {
+            stringB.AppendLine(TownOfUsPlugin.Culture,
+                $"\n{TouSymbols.BlackmailerBlackmailedText}{MiraLocaleManager.Get("TownOfUsMira.Role.Blackmailer.TargetText").Replace("<player>", $"<b>{bmedPlayer.Data.PlayerName}</b>")}");
+        }
 
+        return stringB;
+    }
 
     public string RoleWikiDescription => GetAdvancedDescription();
     public string GetAdvancedDescription()

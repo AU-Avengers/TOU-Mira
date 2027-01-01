@@ -1,4 +1,5 @@
-﻿using Il2CppInterop.Runtime.Attributes;
+﻿using System.Text;
+using Il2CppInterop.Runtime.Attributes;
 using MiraAPI.GameOptions;
 using MiraAPI.Modifiers;
 using MiraAPI.Roles;
@@ -36,6 +37,25 @@ public sealed class LookoutRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUs
         OptionsScreenshot = TouBanners.LookoutRoleBanner,
         IntroSound = TouAudio.SuspenseIntro,
     };
+
+    [HideFromIl2Cpp]
+    public StringBuilder SetTabText()
+    {
+        var stringB = ITownOfUsRole.SetNewTabText(this);
+        PlayerControl[] targets =
+            [.. ModifierUtils.GetPlayersWithModifier<LookoutWatchedModifier>(x => x.Lookout.AmOwner)];
+        if (targets.Length != 0)
+        {
+            stringB.Append(TownOfUsPlugin.Culture, $"\n<b>{TouSymbols.LookoutWatchedText}{MiraLocaleManager.Get("TownOfUsMira.Role.Lookout.TabWatchedInfo")}</b>");
+
+            foreach (var player in targets)
+            {
+                stringB.Append(TownOfUsPlugin.Culture, $"\n{player.Data.PlayerName}");
+            }
+        }
+
+        return stringB;
+    }
 
     [HideFromIl2Cpp]
     public List<AdvancedWikiAbilityDescription> WikiAbilities

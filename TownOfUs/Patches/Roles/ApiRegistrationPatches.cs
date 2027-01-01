@@ -36,6 +36,7 @@ public static class ApiRegistrationPatches
         {
             role.InitialSetup();
         }
+        TouSymbols.InitAllSymbols();
 
         var newList2 = RoleManager.Instance.AllRoles.ToArray().Where(x =>
             !MiscUtils.IsBasicGhost(x.Role)).ToList();
