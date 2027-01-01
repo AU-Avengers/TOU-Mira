@@ -57,7 +57,7 @@ public sealed class BlackmailerRole(IntPtr cppPtr) : ImpostorRole(cppPtr), ITown
         if (bmedPlayer != null && !bmedPlayer.HasDied())
         {
             stringB.AppendLine(TownOfUsPlugin.Culture,
-                $"{TouSymbols.BlackmailerBlackmailedText} {MiraLocaleManager.Get("TownOfUsMira.Role.Blackmailer.TargetText").Replace("<player>", $"<b>{bmedPlayer.Data.PlayerName}</b>")}");
+                $"\n{TouSymbols.BlackmailerBlackmailedText} {MiraLocaleManager.Get("TownOfUsMira.Role.Blackmailer.TargetText").Replace("<player>", $"<b>{bmedPlayer.Data.PlayerName}</b>")}");
         }
 
         return stringB;
