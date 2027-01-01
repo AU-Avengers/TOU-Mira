@@ -106,7 +106,7 @@ public sealed class ArsonistRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUs
 
         if (allDoused.Any())
         {
-            stringB.Append(TownOfUsPlugin.Culture, $"\n<b>{TouSymbols.ArsonistDousedText} {MiraLocaleManager.Get("TownOfUsMira.Role.ArsonistTabDousedInfo")}</b>");
+            stringB.Append(TownOfUsPlugin.Culture, $"\n<b>{TouSymbols.ArsonistDousedText}{MiraLocaleManager.Get("TownOfUsMira.Role.ArsonistTabDousedInfo")}</b>");
             foreach (var plr in allDoused)
             {
                 stringB.Append(TownOfUsPlugin.Culture,

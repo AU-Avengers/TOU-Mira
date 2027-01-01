@@ -2487,6 +2487,7 @@ Once your quota is fed, leave in victory!</string>
   <string name="TownOfUsMira.Role.Mercenary.TabDescription">Guard players to get gold upon interaction,
 then bribe the winners!</string>
   <string name="TownOfUsMira.Role.MercenaryTabGoldCounter">Gold: [count]</string>
+  <string name="TownOfUsMira.Role.MercenaryTabGuardedInfo">Guarded:</string>
   <string name="TownOfUsMira.Role.MercenaryTabBribedInfo">Bribed:</string>
   <string name="TownOfUsMira.Role.Mercenary.WikiDescription">The Mercenary is a Neutral Benign role that can only win by bribing players, allowing them to gain multiple win conditions.</string>
   <string name="TownOfUsMira.Role.MercenaryGuard">Guard</string>

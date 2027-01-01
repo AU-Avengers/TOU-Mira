@@ -108,12 +108,12 @@ public sealed class HunterRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
             .FirstOrDefault();
         if (stalkedPlayer != null && !stalkedPlayer.HasDied() && !CaughtPlayers.Contains(stalkedPlayer))
         {
-            stringB.AppendLine(TownOfUsPlugin.Culture, $"{TouSymbols.HunterStalkedText} {MiraLocaleManager.Get("TownOfUsMira.Role.HunterStalking")}: <b>{stalkedPlayer.Data.PlayerName}</b>");
+            stringB.AppendLine(TownOfUsPlugin.Culture, $"\n{TouSymbols.HunterStalkedText}{MiraLocaleManager.Get("TownOfUsMira.Role.HunterStalking")}: <b>{stalkedPlayer.Data.PlayerName}</b>");
         }
         if (CaughtPlayers.Count != 0)
         {
             stringB.AppendLine(TownOfUsPlugin.Culture,
-                $"<b>{TouSymbols.HunterCaughtText} {MiraLocaleManager.Get("TownOfUsMira.Role.HunterCaughtPlayersText")}</b>");
+                $"\n<b>{TouSymbols.HunterCaughtText}{MiraLocaleManager.Get("TownOfUsMira.Role.HunterCaughtPlayersText")}</b>");
         }
 
         foreach (var player in CaughtPlayers)
