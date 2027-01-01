@@ -291,7 +291,7 @@
   <string name="TouOptionHunterStalkCooldown">巡猎者盯梢冷却</string>
   <string name="TouOptionHunterStalkDuration">巡猎者盯梢持续时间</string>
   <string name="TouOptionHunterStalkUses">初始盯梢次数</string>
-  <string name="TouOptionHunterRetributionOnVote">被投票出局时巡猎者击杀最后投票者</string>
+  <string name="TouOptionHunterRetributionOnVote">被投票出局时巡猎者击杀一位投票者</string>
   <string name="TouOptionHunterHunterBodyReport">巡猎者可报告其击杀对象</string>
   <string name="TownOfUsMira.Role.Imitator">效颦者</string>
   <string name="TownOfUsMira.Role.Imitator.IntroBlurb">利用死亡角色帮助船员</string>
@@ -1012,7 +1012,7 @@
   <string name="TouOptionMorphlingCanVent">化形者可使用通风口</string>
   <string name="TownOfUsMira.Role.Traitor.IntroBlurb">背叛船员！</string>
   <string name="TownOfUsMira.Role.Traitor.TabDescription">背叛船员，获得新伪装者身份！</string>
-  <string name="TownOfUsMira.Role.Traitor.WikiDescription">背叛者是一名伪装者强力型职业，会在会议后满足条件时生成。市长不会成为背叛者，背叛者也必须是船员。其目标是为已死伪装者赢得游戏并消灭船员，同时可以变更为更强力的职业。</string>
+  <string name="TownOfUsMira.Role.Traitor.WikiDescription">背叛者是一名伪装者强力型职业，会在会议后满足条件时生成。市长不会成为背叛者，背叛者也必须是船员。其目标是为已死伪装者赢得游戏并消灭船员，如果设置允许，同时可以变更为更强力的职业。</string>
   <string name="TownOfUsMira.Role.TraitorChangeRole">变更职业</string>
   <string name="TownOfUsMira.Role.TraitorChangeRole.WikiDescription">背叛者可以从提供的职业卡中选择变更，或随机抽取。选择后将一直保持该身份直到死亡，但仍需被猜中为背叛者。</string>
   <string name="TouOptionTraitorMinimumPeopleAlive">背叛者可生成时最少存活人数</string>
@@ -3232,4 +3232,81 @@
   <string name="TouRoleGroupCrewBeliever">船员信徒职业（邪教徒）</string>
   <string name="TouRoleGroupImpSeeker">搜寻者（躲猫猫）</string>
   <string name="TouRoleGroupCrewHider">躲藏者（躲猫猫）</string>
+  <string name="TouStartDraftButton">开始轮抽选角</string>
+  <string name="TouDraftNotEnoughRoles">轮抽选角模式启用的职业数量不足。至少需要 0 个职业栏位，目前只有 1 个。</string>
+  <string name="DryRed">干红</string>
+  <string name="CrewBasic">船员基础</string>
+  <string name="ImpBasic">伪装者基础</string>
+  <string name="CrewBasic.Colored">[color=#66FFFFFF]船员[/color]基础</string>
+  <string name="ImpBasic.Colored">[color=#FF0000FF]伪装者[/color]基础</string>
+  <string name="DiedToDeath">被判死刑</string>
+  <string name="TouOptionHunterRetributionOnVoteTarget">要击杀的投票者</string>
+  <string name="TouOptionHunterRetributionEnumFirst">第一位</string>
+  <string name="TouOptionHunterRetributionEnumLast">最后一位</string>
+  <string name="TouOptionHunterRetributionEnumRandom">随机</string>
+  <string name="TownOfUsMira.Role.Wraith">怨鬼</string>
+  <string name="TownOfUsMira.Role.Wraith.MedDescription">死后继续惊吓船员，直至将他们吓死。</string>
+  <string name="TownOfUsMira.Role.Wraith.IntroBlurb">将船员吓死！</string>
+  <string name="TownOfUsMira.Role.Wraith.TabDescription">多次惊吓一群船员（[amount]次），逐渐将他们吓死！
+所有伪装者死亡后，你将可以被点击。</string>
+  <string name="TownOfUsMira.Role.Wraith.TabDetails">剩余回合数：[roundCount]
+成功惊吓次数：[scareCount]/[scareTotal]</string>
+  <string name="TownOfUsMira.Role.Wraith.WikiDescription">怨鬼是一名伪装者幽灵职业。如果其并非因投票出局而死亡，便能在死后继续帮助队友。怨鬼只会存在固定回合数，或直到成功惊吓足够多的玩家为止。当一名玩家受到足够次数的惊吓后，便会被恐惧吞噬，并在某次会议结束时死亡。</string>
+  <string name="TownOfUsMira.Role.Wraith.Scare">惊吓</string>
+  <string name="TownOfUsMira.Role.Wraith.Scare.Description">惊吓一群玩家，积累足够的恐惧，使他们被标记为死亡目标。</string>
+  <string name="TouOptionTraitorCanChangeRole">背叛者可以更换职业</string>
+  <string name="TownOfUsMira.Role.SoulCollector.IntroBlurb">收集灵魂，成为[color=#4C4C54FF]死神[/color]</string>
+  <string name="TownOfUsMira.Role.SoulCollector.MedDescription">收割并收集灵魂，最终成为死神。</string>
+  <string name="TownOfUsMira.Role.SoulCollector.TabDescription">收割并收集船员的灵魂，成为[color=#4C4C54FF]死神[/color]</string>
+  <string name="TownOfUsMira.Role.SoulCollectorTabSoulCounter">已收集灵魂：[count]/[total]</string>
+  <string name="TownOfUsMira.Role.SoulCollectorTabReapInfo">本回合已收割的玩家：</string>
+  <string name="TownOfUsMira.Role.SoulCollector.WikiDescription">噬魂兽是一名中立邪恶职业，通过收割玩家来收集他们的灵魂，最终成为死神。如果启用了被动灵魂，收割存活玩家时也会获得被动灵魂。集齐所需灵魂后，将宣告死神降临，并且必须在会议中存活才能获胜。</string>
+  <string name="TownOfUsMira.Role.SoulCollectorReap">收割</string>
+  <string name="TownOfUsMira.Role.SoulCollectorReap.WikiDescription">收割附近的多名玩家，以便之后取回他们的灵魂。如果被收割的存活玩家达到一定数量，还会获得一个被动灵魂。</string>
+  <string name="TownOfUsMira.Role.SoulCollectorCollect">收集</string>
+  <string name="TownOfUsMira.Role.SoulCollectorCollect.WikiDescription">如果尸体生前曾被收割，即可从中收集灵魂。</string>
+  <string name="TownOfUsMira.Role.Death.Condemn">判处死刑</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.ReapCooldown">收割冷却</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.ReapUses">每回合收割次数</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.ReapRadius">收割范围</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.LivingReapsToGainPassiveSoul">获得被动灵魂所需的存活玩家收割数</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.SoulsNeededToWin">获胜所需灵魂数</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.CollectCooldown">收集冷却时间</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.CollectUses">每回合收集次数</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.AfterWin">获胜后</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumEndsGame">结束游戏</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumCondemns">判处玩家死刑</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.WinEnumNothing">无事发生</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.RoundsNeededForArmageddon">触发游戏结束所需的额外回合数</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.CanVent">可以使用通风管</string>
+  <string name="TownOfUsMira.Role.SoulCollector.Options.ImpVision">拥有伪装者视野</string>
+  <string name="TownOfUsMira.Role.Death">死神</string>
+  <string name="TownOfUsMira.Role.Death.IntroBlurb">天启四骑士之一！</string>
+  <string name="TownOfUsMira.Role.Death.TabDescription">存活足够长的时间，收集生者的灵魂。</string>
+  <string name="TownOfUsMira.Role.DeathYouAreText">你的身份是</string>
+  <string name="TownOfUsMira.Role.Death.WikiDescription">死神是一名中立邪恶职业。转变为死神后，必须在一场会议中存活才能获胜。</string>
+  <string name="TownOfUsMira.Role.DeathMessageTitle">死神警告</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage">死者的灵魂已被抽离。
+[role]已化身为天启四骑士之一！</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.Nothing">如果其能在本次会议中存活，便会直接获胜离场。</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.DrainSoul">如果其能在本次会议中存活，便会获胜离场，并判处一名自选玩家死刑。</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.InstaWin">如果其能在本次会议中存活，所有人都将为此付出代价，尽数灭亡。</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.OneRoundWin">如果其能在本次会议中存活，便会获胜离场，并在下一次会议结束后终结游戏。</string>
+  <string name="TownOfUsMira.Role.DeathAnnounceMessage.MultiRoundWin">如果其能在本次会议中存活，便会获胜离场，并在接下来的 [amount] 次会议结束后终结游戏。</string>
+  <string name="TownOfUsMira.Role.DeathVictoryMessage">[player]作为[role]成功收集了足够的灵魂，赢得了胜利！</string>
+  <string name="TownOfUsMira.Role.DeathVictoryMessageSelf">你作为[role]成功收集了足够的灵魂，赢得了胜利！</string>
+  <string name="TownOfUsMira.Role.DeathDrainFeedback">你有一回合的时间判处一名自选玩家死刑，请谨慎选择。</string>
+  <string name="TownOfUsMira.Role.DeathDrainNotif">[victim]被死神判处了死刑！</string>
+  <string name="TouOptionDoomsayerNeutralAlignmentGuessing">允许猜测中立阵营</string>
+  <string name="TouOptionDoomsayerImpostorAlignmentGuessing">允许猜测伪装者阵营</string>
+  <string name="TouOptionDoomsayerAlignmentGuessOff">关闭</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter1Round">1 回合后</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter2Rounds">2 回合后</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter3Rounds">3 回合后</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter4Rounds">4 回合后</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAfter5Rounds">5 回合后</string>
+  <string name="TouOptionDoomsayerAlignmentGuessAlways">始终</string>
+  <string name="TouOptionCrewpostorMinPlayers">伪船员生成所需的最少玩家数</string>
+  <string name="TouOptionEgotistMinPlayers">自大狂生成所需的最少玩家数</string>
+  <string name="TouOptionLoversMinPlayers">恋人生成所需的最少玩家数</string>
 </resources>
