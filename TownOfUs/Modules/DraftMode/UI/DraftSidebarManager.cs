@@ -96,9 +96,11 @@ namespace TownOfUs.Modules.DraftMode
             {
                 var s = DraftManager.GetStateForSlot(slot);
                 if (s == null) continue;
+                bool isDisconnected = s.IsDisconnected || DraftManager.IsPlayerDisconnected(s.PlayerId);
+                if (isDisconnected) disconnected++;
+                if (s.IsDisconnected || DraftManager.IsPlayerGone(s.PlayerId)) continue;
                 total++;
                 if (s.HasPicked) picked++;
-                if (DraftManager.IsPlayerDisconnected(s.PlayerId)) disconnected++;
             }
             if (draftActive == _cachedDraftActive && picked == _cachedPickedCount
                 && disconnected == _cachedDisconnectedCount && _cachedStaticContent != null)
@@ -169,7 +171,7 @@ namespace TownOfUs.Modules.DraftMode
             string you    = isMe ? $"  <color=#8BD5F9><b>({MiraLocaleManager.Get("TouDraftYouLabel", "YOU")})</b></color>" : string.Empty;
             string numCol = isMe ? "#8BD5F9" : "#ffee00";
 
-            if (DraftManager.IsPlayerDisconnected(state.PlayerId))
+            if (state.IsDisconnected || DraftManager.IsPlayerDisconnected(state.PlayerId))
             {
                 return $"<color={numCol}><b>{playerNumLabel}</b></color> <color=#FF5050>{MiraLocaleManager.Get("TouDraftDisconnectedLabel", "DISCONNECTED")}</color>{you}";
             }

@@ -66,7 +66,7 @@ public static class DraftManager
 
         CurrentTurnSlot = slot;
         var target = GetStateForSlot(slot);
-        if (target != null)
+        if (target != null && !target.IsDisconnected)
         {
             target.IsPickingNow = true;
             target.PendingPickIndex = 255;
@@ -153,11 +153,27 @@ public static class DraftManager
     public static bool IsPlayerDisconnected(byte playerId) => IsPlayerGone(playerId) || IsBot(playerId);
 
 
+    public static void MarkDisconnected(int slot)
+    {
+        var state = GetStateForSlot(slot);
+        if (state == null || state.IsDisconnected) return;
+
+        state.IsDisconnected = true;
+        state.IsPickingNow = false;
+        state.IsPickerReady = false;
+        state.PendingPickIndex = 255;
+        state.PendingPickRoleId = 0;
+        state.PendingPickTurnNumber = -1;
+
+        DraftSidebarManager.InvalidateCache();
+        DraftStatusOverlay.Refresh();
+    }
+
     public static void PruneDisconnectedSlots()
     {
-        foreach (var state in SlotStates.Where(s => IsPlayerImmediatelyGone(s.PlayerId)).ToList())
+        foreach (var state in SlotStates.Where(s => !s.IsDisconnected && IsPlayerImmediatelyGone(s.PlayerId)).ToList())
         {
-            Remove(state.SlotNumber);
+            MarkDisconnected(state.SlotNumber);
         }
     }
 
@@ -221,6 +237,7 @@ public class DraftSlotState
     public bool HasPicked;
     public bool IsPickingNow;
     public bool IsPickerReady;
+    public bool IsDisconnected;
     public byte PendingPickIndex = 255;
     public ushort PendingPickRoleId;
     public int PendingPickTurnNumber = -1;
