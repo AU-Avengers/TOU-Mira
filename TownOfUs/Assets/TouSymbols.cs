@@ -21,6 +21,11 @@ public static class TouSymbols
 
     public static readonly string ClericBarrierText = MiscUtils.GetTmpIcon("TouMira.Symbol.ClericBarrier");
 
+    public static LoadableAsset<Sprite> DeputyCamped { get; } =
+        new LoadableResourceAsset($"{ShortPath}.DeputyCamped.png", TownOfUsPlugin.TouAssembly);
+
+    public static readonly string DeputyCampedText = MiscUtils.GetTmpIcon("TouMira.Symbol.DeputyCamped");
+
     public static LoadableAsset<Sprite> ExecutionerTarget { get; } =
         new LoadableResourceAsset($"{ShortPath}.ExecutionerTarget.png", TownOfUsPlugin.TouAssembly);
 
@@ -75,6 +80,11 @@ public static class TouSymbols
         new LoadableResourceAsset($"{ShortPath}.JailorJailed.png", TownOfUsPlugin.TouAssembly);
 
     public static readonly string JailorJailedText = MiscUtils.GetTmpIcon("TouMira.Symbol.JailorJailed");
+
+    public static LoadableAsset<Sprite> LookoutWatched { get; } =
+        new LoadableResourceAsset($"{ShortPath}.LookoutWatched.png", TownOfUsPlugin.TouAssembly);
+
+    public static readonly string LookoutWatchedText = MiscUtils.GetTmpIcon("TouMira.Symbol.LookoutWatched");
 
     public static LoadableAsset<Sprite> MedicShield { get; } =
         new LoadableResourceAsset($"{ShortPath}.MedicShield.png", TownOfUsPlugin.TouAssembly);
@@ -146,6 +156,7 @@ public static class TouSymbols
         ArsonistDoused.CreateTmpSymbol("ArsonistDoused");
         BlackmailerBlackmailed.CreateTmpSymbol("BlackmailerBlackmailed");
         ClericBarrier.CreateTmpSymbol("ClericBarrier");
+        DeputyCamped.CreateTmpSymbol("DeputyCamped");
         ExecutionerTarget.CreateTmpSymbol("ExecutionerTarget");
         FairyBestowed.CreateTmpSymbol("FairyBestowed");
         FairyTarget.CreateTmpSymbol("FairyTarget");
@@ -157,6 +168,7 @@ public static class TouSymbols
         ImpostorControlled.CreateTmpSymbol("ImpostorControlled");
         InquisitorHeretic.CreateTmpSymbol("InquisitorHeretic");
         JailorJailed.CreateTmpSymbol("JailorJailed");
+        LookoutWatched.CreateTmpSymbol("LookoutWatched");
         MedicShield.CreateTmpSymbol("MedicShield");
         MercenaryBadBribe.CreateTmpSymbol("MercenaryBadBribe");
         MercenaryGoodBribe.CreateTmpSymbol("MercenaryGoodBribe");

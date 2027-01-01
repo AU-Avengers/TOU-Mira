@@ -21,6 +21,9 @@ public static class PlayerRoleTextExtensions
     private static Func<GuardianAngelTargetModifier, bool> GuardianAngelPredicate { get; } =
         gaModifier => gaModifier.OwnerId == PlayerControl.LocalPlayer.PlayerId;
 
+    private static Func<MercenaryGuardModifier, bool> MercenaryGuardPredicate { get; } =
+        mercModifier => mercModifier.Mercenary.AmOwner;
+
     private static Func<MedicShieldModifier, bool> MedicShieldPredicate { get; } =
         msModifier => msModifier.AllMedics.Contains(PlayerControl.LocalPlayer);
 
@@ -44,6 +47,12 @@ public static class PlayerRoleTextExtensions
         etModifier => etModifier.OwnerId == PlayerControl.LocalPlayer.PlayerId;
     private static Func<HunterStalkedModifier, bool> HunterStalkedPredicate { get; } =
         hsModifier => hsModifier.Hunter.AmOwner;
+    private static Func<DeputyCampedModifier, bool> DeputyCampedPredicate { get; } =
+        depModifier => depModifier.Deputy.AmOwner;
+    private static Func<LookoutWatchedModifier, bool> LookoutWatchedPredicate { get; } =
+        loModifier => loModifier.Lookout.AmOwner;
+    private static Func<JailedModifier, bool> JailorJailedPredicate { get; } =
+        jlModifier => jlModifier.JailorId == PlayerControl.LocalPlayer.PlayerId;
     private static Func<ReapedModifier, bool> ScReapedPredicate { get; } =
         scModifier => scModifier.OwnerId == PlayerControl.LocalPlayer.PlayerId && (scModifier.WasCollected || !MeetingHud.Instance);
     private static Func<BaseRevealModifier, bool> RevealVisibleRolePredicate { get; } =
@@ -172,8 +181,25 @@ public static class PlayerRoleTextExtensions
                 name += $" {TouSymbols.HunterCaughtText}";
             }
         }
+        
+        if (PlayerControl.LocalPlayer.Data.Role is DeputyRole &&
+            player.HasModifier(DeputyCampedPredicate))
+        {
+            name += $" {TouSymbols.DeputyCampedText}";
+        }
 
+        if (PlayerControl.LocalPlayer.Data.Role is LookoutRole &&
+            player.HasModifier(LookoutWatchedPredicate))
+        {
+            name += $" {TouSymbols.LookoutWatchedText}";
+        }
 
+        if (PlayerControl.LocalPlayer.Data.Role is JailorRole &&
+            player.HasModifier(JailorJailedPredicate))
+        {
+            name += $" {TouSymbols.JailorJailedText}";
+        }
+        
         if (PlayerControl.LocalPlayer.Data.Role is SoulCollectorRole &&
             player.HasModifier(ScReapedPredicate))
         {
@@ -224,6 +250,13 @@ public static class PlayerRoleTextExtensions
                 isDead))
         {
             name += $" {TouSymbols.OracleBlessedText}";
+        }
+
+        if ((player.HasModifier(MercenaryGuardPredicate) &&
+             PlayerControl.LocalPlayer.IsRole<MercenaryRole>())
+            || (player.HasModifier<MercenaryGuardModifier>() && isDead))
+        {
+            name += $" {TouSymbols.MercenaryGuardedText}";
         }
 
         if ((player.HasModifier(MagicMirrorPredicate) &&
