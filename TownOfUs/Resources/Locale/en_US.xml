@@ -1884,6 +1884,7 @@ If the player you ambush dies, then take their body with you.</string>
   <string name="TownOfUsMira.Role.Blackmailer.IntroBlurb">Silence Crewmates during meetings</string>
   <string name="TownOfUsMira.Role.Blackmailer.TabDescription">Silence a crewmate for the next meeting</string>
   <string name="TownOfUsMira.Role.Blackmailer.WikiDescription">The Blackmailer is an Impostor Support role that can stop a player from speaking (marked with [symbol]) in the next meeting</string>
+  <string name="TownOfUsMira.Role.Blackmailer.TargetText">Blackmailed: [player]</string>
   <string name="TownOfUsMira.Role.BlackmailerBlackmail">Blackmail</string>
   <string name="TownOfUsMira.Role.BlackmailerBlackmail.WikiDescription">Silence a player for the next meeting. They will be unable to speak. They also will not be able to vote until less or equal number of people are alive than the blackmailer settings allow. The blackmail will be visible to other players only if the setting is toggled</string>
   <!-- Blackmailer Options -->
