@@ -118,10 +118,10 @@ public sealed class DraftPlan
         var plan = new DraftPlan(seats, caps);
         if (totalHostile > 0 && players > 0)
         {
-            plan._scheduledOfferWindowSize = Math.Min(players, Math.Max(totalHostile, (players * 2 + 2) / 3));
+            var minWindowSize = Math.Min(players, Math.Max(totalHostile, (players * 2 + 2) / 3));
+            plan._scheduledOfferWindowSize = Random.RandomRangeInt(minWindowSize, players + 1);
             var maxWindowStart = players - plan._scheduledOfferWindowSize + 1;
-            var latestWindowStart = Math.Min(maxWindowStart, (players + 2) / 4);
-            plan._scheduledOfferWindowStart = Random.RandomRangeInt(1, latestWindowStart + 1);
+            plan._scheduledOfferWindowStart = Random.RandomRangeInt(1, maxWindowStart + 1);
         }
 
         return plan;
@@ -130,10 +130,12 @@ public sealed class DraftPlan
     public List<DraftSpreadOffer?> AssignSpreadOffers(
         IReadOnlyList<DraftCopy> picks,
         IReadOnlyList<int> turnPositions,
-        int totalPicks)
+        int totalPicks,
+        int alreadyScheduledImpostor = 0,
+        int alreadyScheduledNeutral = 0)
     {
-        var impostorDeficit = RemainingSpreadNeed(picks, RoleAlignment.Impostor);
-        var neutralDeficit = RemainingSpreadNeed(picks, RoleAlignment.Neutral);
+        var impostorDeficit = Math.Max(0, RemainingSpreadNeed(picks, RoleAlignment.Impostor) - alreadyScheduledImpostor);
+        var neutralDeficit = Math.Max(0, RemainingSpreadNeed(picks, RoleAlignment.Neutral) - alreadyScheduledNeutral);
         var requiredHostileSeats = ScheduledSeats(RoleAlignment.Impostor) + ScheduledSeats(RoleAlignment.Neutral);
         var offers = Enumerable.Repeat<DraftSpreadOffer?>(null, turnPositions.Count).ToList();
 
@@ -144,11 +146,12 @@ public sealed class DraftPlan
         }
 
         var completedHostileSeats = requiredHostileSeats - impostorDeficit - neutralDeficit;
+        var (windowStart, windowSize) = GetEffectiveWindow(totalPicks, requiredHostileSeats);
         var idealPositions = Enumerable.Range(completedHostileSeats + 1, remainingHostileSeats)
-            .Select(seat => _scheduledOfferWindowStart is { } windowStart
+            .Select(seat => _scheduledOfferWindowStart.HasValue
                 ? windowStart - 1 +
-                  (seat * _scheduledOfferWindowSize + requiredHostileSeats - 1) / requiredHostileSeats
-                : (seat * totalPicks + requiredHostileSeats - 1) / requiredHostileSeats)
+                  ((seat * 2 - 1) * windowSize + requiredHostileSeats) / (2 * requiredHostileSeats)
+                : ((seat * 2 - 1) * totalPicks + requiredHostileSeats) / (2 * requiredHostileSeats))
             .ToList();
         var availablePositions = Enumerable.Range(0, turnPositions.Count).ToList();
 
@@ -220,6 +223,52 @@ public sealed class DraftPlan
             .Where(copy => IsFaction(copy.Alignment, faction))
             .Sum(copy => copy.Weight);
         return Math.Max(0, ScheduledSeats(faction) - pickedWeight);
+    }
+
+    public int HostileSeatsRemaining(IReadOnlyList<DraftCopy> picks) =>
+        RemainingSpreadNeed(picks, RoleAlignment.Impostor) +
+        RemainingSpreadNeed(picks, RoleAlignment.Neutral);
+
+    private (int start, int size) GetEffectiveWindow(int totalSlots, int requiredHostileSeats)
+    {
+        if (_scheduledOfferWindowStart is not { } rawStart || _scheduledOfferWindowSize <= 0)
+        {
+            return (1, Math.Max(1, totalSlots));
+        }
+
+        var size = Math.Min(totalSlots, Math.Max(Math.Min(totalSlots, requiredHostileSeats), _scheduledOfferWindowSize));
+        var maxStart = Math.Max(1, totalSlots - size + 1);
+        var start = Math.Clamp(rawStart, 1, maxStart);
+        return (start, size);
+    }
+
+    public bool CanOfferHostileNow(
+        int turnPosition,
+        int totalSlots,
+        IReadOnlyList<DraftCopy> picks,
+        int reservedHostileOffers)
+    {
+        var totalHostile = ScheduledSeats(RoleAlignment.Impostor) + ScheduledSeats(RoleAlignment.Neutral);
+        if (totalHostile <= 0 || totalSlots <= 0)
+        {
+            return false;
+        }
+
+        var pickedHostile = picks
+            .Where(copy =>
+                IsFaction(copy.Alignment, RoleAlignment.Impostor) ||
+                IsFaction(copy.Alignment, RoleAlignment.Neutral))
+            .Sum(copy => copy.Weight);
+        var (windowStart, windowSize) = GetEffectiveWindow(totalSlots, totalHostile);
+        var turn = Math.Max(1, turnPosition);
+        if (turn < windowStart)
+        {
+            return false;
+        }
+
+        var progress = Math.Min(windowSize, turn - windowStart + 1);
+        var unlockedByTurn = (progress * totalHostile + windowSize / 2) / windowSize;
+        return pickedHostile + reservedHostileOffers < Math.Min(totalHostile, unlockedByTurn);
     }
 
     public int RemainingFactionAllowance(IReadOnlyList<DraftCopy> picks, RoleAlignment faction)
