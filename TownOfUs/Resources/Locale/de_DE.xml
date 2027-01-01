@@ -973,4 +973,6 @@ Fake-Aufgaben:</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsSpeedMultiplier">Geschwindigkeits Multiplikator</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsCrewVisionMultiplier">Besatzungs Sicht Multiplikator</string>
   <string name="TownOfUsMira.BetterMaps.Option.MapsNoLadderCooldown">Keine Leiter Abklingzeit</string>
+  <string name="TouStartDraftButton">Draft Beginnen</string>
+  <string name="TouDraftNotEnoughRoles">Nicht genug rollen für Draft eingeschlaten. Du brauchst mindestens {0} plätze für rollen, du hast {1}.</string>
 </resources>
