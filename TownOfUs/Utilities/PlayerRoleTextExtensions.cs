@@ -172,13 +172,13 @@ public static class PlayerRoleTextExtensions
 
         if (PlayerControl.LocalPlayer.Data.Role is HunterRole { CaughtPlayers: var caught })
         {
-            if (player.HasModifier(HunterStalkedPredicate))
-            {
-                name += $" {TouSymbols.HunterStalkedText}";
-            }
-            else if (caught.Contains(player))
+            if (caught.Contains(player))
             {
                 name += $" {TouSymbols.HunterCaughtText}";
+            }
+            else if (player.HasModifier(HunterStalkedPredicate))
+            {
+                name += $" {TouSymbols.HunterStalkedText}";
             }
         }
         
