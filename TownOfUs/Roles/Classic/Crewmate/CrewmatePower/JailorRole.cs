@@ -113,6 +113,11 @@ public sealed class JailorRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
             stringB.AppendLine(TownOfUsPlugin.Culture, $"{MiraLocaleManager.Get("TownOfUsMira.Role.JailorEvilTabInfo")}");
         }
 
+        if (Jailed)
+        {
+            stringB.AppendLine(TownOfUsPlugin.Culture, $"\n<b>{TouSymbols.JailorJailedText}{MiraLocaleManager.Get("TownOfUsMira.Role.Jailor.TabJailedInfo").Replace("<player>", Jailed.Data.PlayerName)}</b>");
+        }
+
         return stringB;
     }
 

@@ -26,7 +26,9 @@ public static class DraftEngine
     private static readonly Dictionary<int, int> ShufflesUsed = [];
     private static readonly Dictionary<int, float> AnnouncedAt = [];
     private static readonly HashSet<int> Resent = [];
+    private static readonly HashSet<int> DroppedSlots = [];
     private static readonly Dictionary<int, DraftSpreadOffer> SpreadOffers = [];
+    private static readonly Dictionary<int, List<RoleAlignment>> LockedOfferFactions = [];
     private static readonly Dictionary<ushort, RoleBehaviour?> Roles = [];
 
     private static List<DraftCopy> _basePool = [];
@@ -141,7 +143,7 @@ public static class DraftEngine
         if (Opts.ShufflesPerPlayer > 0 && ShufflesUsed.GetValueOrDefault(slot) >= Opts.ShufflesPerPlayer) return;
 
         ShufflesUsed[slot] = ShufflesUsed.GetValueOrDefault(slot) + 1;
-        if (DraftManager.TurnDuration <= MinShuffleWindow && DraftManager.TurnTimeLeft < MinShuffleWindow)
+        if (DraftManager.TurnTimeLeft < MinShuffleWindow)
         {
             DraftManager.TurnTimeLeft = MinShuffleWindow;
         }
@@ -159,7 +161,9 @@ public static class DraftEngine
         ShufflesUsed.Clear();
         AnnouncedAt.Clear();
         Resent.Clear();
+        DroppedSlots.Clear();
         SpreadOffers.Clear();
+        LockedOfferFactions.Clear();
         _doubleDraftCrewSlotsRemaining = 0;
     }
 
@@ -169,7 +173,7 @@ public static class DraftEngine
         while (Active(session))
         {
             PruneGone();
-            var pending = DraftManager.States.Where(s => !s.HasPicked).Select(s => s.SlotNumber).OrderBy(x => x).ToList();
+            var pending = DraftManager.States.Where(s => !s.HasPicked && !s.IsDisconnected).Select(s => s.SlotNumber).OrderBy(x => x).ToList();
             if (pending.Count == 0) break;
 
             _turn++;
@@ -193,6 +197,15 @@ public static class DraftEngine
 
     private static void ScheduleSpreadOffers(List<int> pending)
     {
+        var pendingSet = pending.ToHashSet();
+        var picks = Picked.Values.ToList();
+
+        // Keep previously scheduled hostile offers for slots that are still pending.
+        var existingHostile = SpreadOffers
+            .Where(pair => pendingSet.Contains(pair.Key) &&
+                           (pair.Value.Faction == RoleAlignment.Impostor || pair.Value.Faction == RoleAlignment.Neutral))
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+
         SpreadOffers.Clear();
 
         var crewCandidates = pending.ToList();
@@ -204,19 +217,52 @@ public static class DraftEngine
         foreach (var slot in forcedCrewSlots)
         {
             SpreadOffers[slot] = new DraftSpreadOffer(RoleAlignment.Crewmate, true);
+            existingHostile.Remove(slot);
+        }
+
+        // Trim any excess scheduled hostile offers (e.g. if an unscheduled pick took one).
+        var impNeed = _plan.RemainingSpreadNeed(picks, RoleAlignment.Impostor);
+        var neutNeed = _plan.RemainingSpreadNeed(picks, RoleAlignment.Neutral);
+        var keptImp = 0;
+        var keptNeut = 0;
+        foreach (var (slot, offer) in existingHostile.OrderBy(pair => pair.Key))
+        {
+            if (offer.Faction == RoleAlignment.Impostor && keptImp < impNeed)
+            {
+                SpreadOffers[slot] = offer;
+                keptImp++;
+            }
+            else if (offer.Faction == RoleAlignment.Neutral && keptNeut < neutNeed)
+            {
+                SpreadOffers[slot] = offer;
+                keptNeut++;
+            }
+        }
+
+        if (keptImp >= impNeed && keptNeut >= neutNeed)
+        {
+            return;
         }
 
         var assignableSlots = pending
-            .Where(slot => !forcedCrewSlots.Contains(slot))
+            .Where(slot => !forcedCrewSlots.Contains(slot) && !SpreadOffers.ContainsKey(slot))
             .ToList();
-        var completedPicks = DraftManager.States.Count(state => state.HasPicked);
+        if (assignableSlots.Count == 0)
+        {
+            return;
+        }
+
+        var completedPicks = DraftManager.States.Count(state => state.HasPicked && !state.IsDisconnected);
+        var activeSlots = DraftManager.States.Count(state => !state.IsDisconnected);
         var turnPositions = assignableSlots
             .Select(slot => completedPicks + pending.IndexOf(slot) + 1)
             .ToList();
         var offers = _plan.AssignSpreadOffers(
-            Picked.Values.ToList(),
+            picks,
             turnPositions,
-            DraftManager.States.Count);
+            activeSlots,
+            keptImp,
+            keptNeut);
         for (var i = 0; i < assignableSlots.Count; i++)
         {
             if (offers[i] is { } offer)
@@ -270,11 +316,11 @@ public static class DraftEngine
         }
     }
 
-    private static bool IsOpen(int slot) => DraftManager.GetStateForSlot(slot) is { HasPicked: false };
+    private static bool IsOpen(int slot) => DraftManager.GetStateForSlot(slot) is { HasPicked: false, IsDisconnected: false };
 
     private static void PruneGone()
     {
-        foreach (var state in DraftManager.States.Where(s => DraftManager.IsPlayerGone(s.PlayerId)).ToList())
+        foreach (var state in DraftManager.States.Where(s => !DroppedSlots.Contains(s.SlotNumber) && (s.IsDisconnected || DraftManager.IsPlayerGone(s.PlayerId))).ToList())
         {
             Drop(state.SlotNumber);
         }
@@ -282,6 +328,8 @@ public static class DraftEngine
 
     private static void Drop(int slot)
     {
+        if (!DroppedSlots.Add(slot)) return;
+
         if (Picked.Remove(slot, out var pickedCopy) && pickedCopy.Weight > 1)
         {
             var extraSeats = pickedCopy.Weight - 1;
@@ -291,7 +339,8 @@ public static class DraftEngine
 
         Offers.Remove(slot);
         SpreadOffers.Remove(slot);
-        DraftManager.Remove(slot);
+        LockedOfferFactions.Remove(slot);
+        DraftManager.MarkDisconnected(slot);
         _plan.DropSeat([.. Picked.Values]);
         RebuildPool();
         Revalidate();
@@ -366,41 +415,171 @@ public static class DraftEngine
             (copy.RoleId == (ushort)RoleTypes.Impostor ? needImpFallback : needCrewFallback)).ToList();
     }
 
-    private static List<DraftCopy> Offerable(int slot)
+    private static int ReservedHostileOffers(int slot)
+    {
+        return Offers
+            .Where(pair => pair.Key != slot && IsOpen(pair.Key))
+            .Count(pair => pair.Value.Any(roleId =>
+                IsRoleInFaction(roleId, RoleAlignment.Impostor) ||
+                IsRoleInFaction(roleId, RoleAlignment.Neutral)));
+    }
+
+    private static List<DraftCopy> Offerable(int slot, HashSet<ushort> seen)
     {
         var legal = Legal(slot, true);
         var picks = Picked.Values.ToList();
+        var targetCount = Math.Max(1, Opts.OfferedRolesCount);
         var spreadOffer = SpreadOffers.GetValueOrDefault(slot);
-        var factionChoices = spreadOffer == null
-            ? []
-            : legal.Where(copy => DraftPlan.IsFaction(copy.Alignment, spreadOffer.Faction)).ToList();
+        var impostorsLeft = RemainingFactionOffers(slot, RoleAlignment.Impostor);
+        var neutralsLeft = RemainingFactionOffers(slot, RoleAlignment.Neutral);
+
+        var activePending = DraftManager.States.Count(s => !s.HasPicked && !s.IsDisconnected);
+        var hostileRemaining = _plan.HostileSeatsRemaining(picks);
+        var mustFillHostile = hostileRemaining > 0 && activePending <= hostileRemaining;
+
+        var crewChoices = legal
+            .Where(copy => DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Crewmate))
+            .ToList();
+        var impChoices = impostorsLeft > 0
+            ? legal.Where(copy => DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor)).ToList()
+            : [];
+        var neutChoices = neutralsLeft > 0
+            ? legal.Where(copy => DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Neutral)).ToList()
+            : [];
+
+        if (spreadOffer != null && spreadOffer.Faction == RoleAlignment.Crewmate)
+        {
+            if (crewChoices.Count > 0)
+            {
+                return crewChoices;
+            }
+
+            SpreadOffers.Remove(slot);
+            return UnscheduledOfferable(legal, picks, slot, seen, targetCount, crewChoices, impChoices, neutChoices);
+        }
+
+        if (mustFillHostile)
+        {
+            var neededFactions = new[] { RoleAlignment.Impostor, RoleAlignment.Neutral }
+                .Where(faction => _plan.RemainingSpreadNeed(picks, faction) > 0 && RemainingFactionOffers(slot, faction) > 0)
+                .OrderByDescending(faction => _plan.RemainingSpreadNeed(picks, faction))
+                .ToList();
+            var forcedChoices = legal
+                .Where(copy => neededFactions.Any(faction => DraftPlan.IsFaction(copy.Alignment, faction)))
+                .ToList();
+            if (forcedChoices.Count > 0)
+            {
+                return forcedChoices;
+            }
+        }
 
         if (spreadOffer != null)
         {
-            if (factionChoices.Count == 0)
+            var guaranteedChoices = spreadOffer.Faction == RoleAlignment.Impostor
+                ? impChoices
+                : neutChoices;
+            if (guaranteedChoices.Count > 0)
             {
-                SpreadOffers.Remove(slot);
-                return UnscheduledOfferable(legal, picks);
+                var offer = new List<DraftCopy>();
+                var otherHostileFaction = spreadOffer.Faction == RoleAlignment.Impostor
+                    ? RoleAlignment.Neutral
+                    : RoleAlignment.Impostor;
+                var otherHostileChoices = spreadOffer.Faction == RoleAlignment.Impostor
+                    ? neutChoices
+                    : impChoices;
+                var hasVariety = crewChoices.Count > 0 || otherHostileChoices.Count > 0;
+                var guaranteedCount = targetCount <= 2
+                    ? 1
+                    : Math.Max(2, (targetCount + 1) / 2);
+                if (hasVariety)
+                {
+                    guaranteedCount = Math.Min(guaranteedCount, targetCount - 1);
+                }
+
+                var unseenGuaranteed = guaranteedChoices.Where(x => !seen.Contains(x.RoleId)).ToList();
+                offer.AddRange(Choose(unseenGuaranteed, guaranteedCount));
+                TopUp(offer, guaranteedChoices, guaranteedCount);
+
+                var varietyLimit = targetCount - offer.Count;
+                var completedPicks = DraftManager.States.Count(state => state.HasPicked && !state.IsDisconnected);
+                var activeSlots = DraftManager.States.Count(state => !state.IsDisconnected);
+                if (varietyLimit > 0 && otherHostileChoices.Count > 0 &&
+                    _plan.RemainingSpreadNeed(picks, otherHostileFaction) > 0 &&
+                    _plan.CanOfferHostileNow(completedPicks + 1, activeSlots, picks, ReservedHostileOffers(slot) + 1) &&
+                    (crewChoices.Count == 0 || Random.value < 0.35f))
+                {
+                    var unseenOther = otherHostileChoices.Where(x => !seen.Contains(x.RoleId)).ToList();
+                    offer.AddRange(Choose(unseenOther.Count > 0 ? unseenOther : otherHostileChoices, 1));
+                }
+
+                var unseenCrew = crewChoices.Where(x => !seen.Contains(x.RoleId)).ToList();
+                TopUp(offer, unseenCrew, targetCount);
+                TopUp(offer, crewChoices, targetCount);
+                if (offer.Count < targetCount)
+                {
+                    TopUp(offer, unseenGuaranteed, targetCount);
+                    TopUp(offer, guaranteedChoices, targetCount);
+                }
+
+                return offer;
             }
 
-            var otherForcedOffers = SpreadOffers
-                .Count(pair => pair.Key != slot &&
-                    pair.Value.Faction == spreadOffer.Faction && !Offers.ContainsKey(pair.Key) && IsOpen(pair.Key));
-            var maxOptions = Math.Max(1, factionChoices.Count - otherForcedOffers);
-            return Choose(factionChoices, Math.Min(Opts.OfferedRolesCount, maxOptions));
+            SpreadOffers.Remove(slot);
         }
 
-        return UnscheduledOfferable(legal, picks);
+        return UnscheduledOfferable(legal, picks, slot, seen, targetCount, crewChoices, impChoices, neutChoices);
     }
 
-    private static List<DraftCopy> UnscheduledOfferable(List<DraftCopy> legal, List<DraftCopy> picks)
+    private static List<DraftCopy> UnscheduledOfferable(
+        List<DraftCopy> legal,
+        List<DraftCopy> picks,
+        int slot,
+        HashSet<ushort> seen,
+        int targetCount,
+        List<DraftCopy> crewChoices,
+        List<DraftCopy> impChoices,
+        List<DraftCopy> neutChoices)
     {
-        var candidates = legal.Where(copy =>
-            !DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Impostor) &&
-            !DraftPlan.IsFaction(copy.Alignment, RoleAlignment.Neutral)).ToList();
-        if (candidates.Count > 0 || legal.Count == 0)
+        if (legal.Count == 0)
         {
-            return candidates;
+            return legal;
+        }
+
+        var completedPicks = DraftManager.States.Count(state => state.HasPicked && !state.IsDisconnected);
+        var activeSlots = DraftManager.States.Count(state => !state.IsDisconnected);
+        var canOfferHostile = targetCount > 1 &&
+            _plan.CanOfferHostileNow(completedPicks + 1, activeSlots, picks, ReservedHostileOffers(slot));
+
+        if (canOfferHostile && (impChoices.Count > 0 || neutChoices.Count > 0))
+        {
+            var impNeed = impChoices.Count > 0 ? _plan.RemainingSpreadNeed(picks, RoleAlignment.Impostor) : 0;
+            var neutNeed = neutChoices.Count > 0 ? _plan.RemainingSpreadNeed(picks, RoleAlignment.Neutral) : 0;
+            var totalNeed = impNeed + neutNeed;
+            if (totalNeed > 0)
+            {
+                var hostileChoices = Random.RandomRangeInt(0, totalNeed) < impNeed ? impChoices : neutChoices;
+                var maxHostileCards = crewChoices.Count > 0 ? Math.Max(1, targetCount - 1) : targetCount;
+                var hostileCount = targetCount >= 3 && hostileChoices.Count >= 2 && Random.value < 0.5f
+                    ? Math.Min(maxHostileCards, Math.Max(2, (targetCount + 1) / 2))
+                    : 1;
+                var offer = new List<DraftCopy>();
+                var unseenHostile = hostileChoices.Where(x => !seen.Contains(x.RoleId)).ToList();
+                offer.AddRange(Choose(unseenHostile, hostileCount));
+                TopUp(offer, hostileChoices, hostileCount);
+
+                var unseenCrew = crewChoices.Where(x => !seen.Contains(x.RoleId)).ToList();
+                TopUp(offer, unseenCrew, targetCount);
+                TopUp(offer, crewChoices, targetCount);
+                if (offer.Count > 0)
+                {
+                    return offer;
+                }
+            }
+        }
+
+        if (crewChoices.Count > 0)
+        {
+            return crewChoices;
         }
 
         var neededFaction = new[] { RoleAlignment.Impostor, RoleAlignment.Neutral }
@@ -500,6 +679,44 @@ public static class DraftEngine
         return Legal(slot, respectReserved).Where(x => DraftRolePool.Impostor.Contains(x.Alignment)).ToList();
     }
 
+    private static RoleAlignment FactionOf(RoleAlignment alignment)
+    {
+        if (DraftPlan.IsFaction(alignment, RoleAlignment.Impostor)) return RoleAlignment.Impostor;
+        if (DraftPlan.IsFaction(alignment, RoleAlignment.Neutral)) return RoleAlignment.Neutral;
+        return RoleAlignment.Crewmate;
+    }
+
+    private static List<DraftCopy> ShuffleWithLockedFactions(
+        int slot,
+        HashSet<ushort> seen,
+        List<RoleAlignment> lockedFactions,
+        int impostorsLeft,
+        int neutralsLeft)
+    {
+        var legal = Legal(slot, true);
+        var chosen = new List<DraftCopy>();
+
+        foreach (var group in lockedFactions.GroupBy(f => f))
+        {
+            var faction = group.Key;
+            var needed = group.Count();
+            if (faction == RoleAlignment.Impostor && impostorsLeft <= 0) continue;
+            if (faction == RoleAlignment.Neutral && neutralsLeft <= 0) continue;
+
+            var candidates = legal.Where(x => FactionOf(x.Alignment) == faction).ToList();
+            var unseen = candidates.Where(x => !seen.Contains(x.RoleId) && chosen.All(c => c.RoleId != x.RoleId)).ToList();
+            chosen.AddRange(Choose(unseen, needed));
+
+            if (chosen.Count(c => FactionOf(c.Alignment) == faction) < needed)
+            {
+                var remaining = candidates.Where(x => chosen.All(c => c.RoleId != x.RoleId)).ToList();
+                chosen.AddRange(Choose(remaining, needed - chosen.Count(c => FactionOf(c.Alignment) == faction)));
+            }
+        }
+
+        return chosen;
+    }
+
     private static void Offer(int slot, bool isShuffle = false)
     {
         var seen = Seen.TryGetValue(slot, out var known) ? known : Seen[slot] = [];
@@ -507,13 +724,21 @@ public static class DraftEngine
 
         var impostorsLeft = RemainingFactionOffers(slot, RoleAlignment.Impostor);
         var neutralsLeft = RemainingFactionOffers(slot, RoleAlignment.Neutral);
-        var preferred = Offerable(slot)
-            .Where(x =>
-                (impostorsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor)) &&
-                (neutralsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Neutral)))
-            .ToList();
-        var chosen = Choose(preferred.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
-        TopUp(chosen, preferred, count);
+        List<DraftCopy> chosen;
+        if (isShuffle && LockedOfferFactions.TryGetValue(slot, out var lockedFactions) && lockedFactions.Count > 0)
+        {
+            chosen = ShuffleWithLockedFactions(slot, seen, lockedFactions, impostorsLeft, neutralsLeft);
+        }
+        else
+        {
+            var preferred = Offerable(slot, seen)
+                .Where(x =>
+                    (impostorsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Impostor)) &&
+                    (neutralsLeft > 0 || !DraftPlan.IsFaction(x.Alignment, RoleAlignment.Neutral)))
+                .ToList();
+            chosen = Choose(preferred.Where(x => !seen.Contains(x.RoleId)).ToList(), count);
+            TopUp(chosen, preferred, count);
+        }
         if (chosen.Count < count)
         {
             var crewFallback = RandomCrewBucket(slot, true);
@@ -592,6 +817,7 @@ public static class DraftEngine
         }
 
         DraftPlan.Shuffle(chosen);
+        LockedOfferFactions[slot] = chosen.Select(c => FactionOf(c.Alignment)).ToList();
         seen.UnionWith(chosen.Select(x => x.RoleId));
         Offers[slot] = chosen.Select(x => x.RoleId).ToList();
         Announce(slot);
@@ -662,6 +888,7 @@ public static class DraftEngine
         state.HasPicked = true;
         Offers.Remove(slot);
         SpreadOffers.Remove(slot);
+        LockedOfferFactions.Remove(slot);
 
         if (fulfillsCrewSeat)
         {
@@ -688,7 +915,11 @@ public static class DraftEngine
         TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
 
         var mode = Opts.DraftRecap;
-        var entries = DraftManager.States.OrderBy(s => s.SlotNumber).Select(s => Recap(s, mode)).ToList();
+        var entries = DraftManager.States
+            .Where(s => !s.IsDisconnected && s.HasPicked)
+            .OrderBy(s => s.SlotNumber)
+            .Select(s => Recap(s, mode))
+            .ToList();
 
         DraftApplier.StorePendingDraftStates(DraftManager.States);
         DraftNetworkHelper.BroadcastRecap(entries, mode);
@@ -746,6 +977,7 @@ public static class DraftEngine
         TownOfUs.Patches.CancelCountdownStart.HideStartButtons();
 
         manager.ResetStartState();
+        TownOfUs.Patches.BetterMaps.MapPatches.ApplySelectedMap();
         manager.MinPlayers = 1;
         manager.startState = GameStartManager.StartingStates.Countdown;
 

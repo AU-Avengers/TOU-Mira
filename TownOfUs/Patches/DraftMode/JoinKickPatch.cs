@@ -24,6 +24,15 @@ public static class KickOnJoinWhileLockedPatch
         Coroutines.Start(KickWithReason(__instance, client.Id, reason));
     }
 
+    [HarmonyPrefix]
+    private static bool Prefix(ClientData client)
+    {
+        // Skip the game's join handling (including the joining sound) while the lobby is locked for draft.
+        // Everyone in the lobby would otherwise hear the joining sound of a player who is about to be kicked.
+        // The postfix above still kicks the joining client on the host.
+        return !DraftManager.IsDraftActive && DraftApplier.PendingDraftStates.Count == 0;
+    }
+
     private static IEnumerator KickWithReason(InnerNetClient innerNetClient, int targetClientId, string reason)
     {
         var writer = MessageWriter.Get(SendOption.Reliable);

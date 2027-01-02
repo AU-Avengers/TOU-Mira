@@ -44,7 +44,7 @@ public sealed class ClericRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITownOfUsR
         var barrieredPlayer = ModifierUtils.GetPlayersWithModifier<ClericBarrierModifier>(x => x.Cleric.AmOwner).FirstOrDefault();
         if (barrieredPlayer != null)
         {
-            stringB.AppendLine(TownOfUsPlugin.Culture, $"\n<b>{ProtectionString.Replace("<player>", barrieredPlayer.Data.PlayerName)}</b>");
+            stringB.AppendLine(TownOfUsPlugin.Culture, $"\n<b>{TouSymbols.ClericBarrierText}{ProtectionString.Replace("<player>", barrieredPlayer.Data.PlayerName)}</b>");
         }
 
         return stringB;

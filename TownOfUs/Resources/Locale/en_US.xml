@@ -902,6 +902,7 @@ cast Barriers to stop any interactions altogether</string>
   <string name="TownOfUsMira.Role.Deputy.IntroBlurb">Camp crewmates to catch their killer</string>
   <string name="TownOfUsMira.Role.Deputy.MedDescription">Camp crewmates. After their death, attempt to blast their killer.</string>
   <string name="TownOfUsMira.Role.Deputy.TabDescription">Camp crewmates, then shoot their killer in the meeting!</string>
+  <string name="TownOfUsMira.Role.Deputy.TabCampedInfo">Camped: [player]</string>
   <string name="TownOfUsMira.Role.Deputy.WikiDescription">The Deputy is a Crewmate Killing role that can camp other players. Once a camped player dies, the Deputy is alerted to their death. The following meeting, the Deputy may then attempt to shoot the killer of the camped player. If successful the killer dies and if not nothing happens.</string>
   <string name="TownOfUsMira.Role.DeputyCamp">Camp</string>
   <string name="TownOfUsMira.Role.DeputyCamp.WikiDescription">Camp a player to be alerted once they die. After their death, you may attempt to shoot the killer. If your shot is successful, the killer dies, if not, nothing will happen.</string>
@@ -1104,6 +1105,7 @@ Discuss with them privately before judging.</string>
 execute them if they are an evildoer</string>
   <string name="TownOfUsMira.Role.Jailor.TabDescriptionEvil">Jail crewmates to private talk to them, and
 execute them if you so desire</string>
+  <string name="TownOfUsMira.Role.Jailor.TabJailedInfo">Jailed: [player]</string>
   <string name="TownOfUsMira.Role.Jailor.WikiDescription">The Jailor is a Crewmate Power role that can jail other players. During a meeting, the Jailor can choose to execute their jailed player. (Unless the Jailor is an Imitator)</string>
   <string name="TownOfUsMira.Role.JailorJail">Jail</string>
   <string name="TownOfUsMira.Role.JailorJail.WikiDescription">Jail a player. During the meeting everyone will see who is jailed. You can privately talk with your detained player using the private chatbox toggle.</string>
@@ -1129,6 +1131,7 @@ execute them if you so desire</string>
   <string name="TownOfUsMira.Role.Lookout.MedDescription">Watch other crewmates to see who or what interacts with them.</string>
   <string name="TownOfUsMira.Role.Lookout.TabDescription">Watch other crewmates to see what roles interact with them</string>
   <string name="TownOfUsMira.Role.Lookout.AltTabDescription">Watch other crewmates to see who interacts with them</string>
+  <string name="TownOfUsMira.Role.Lookout.TabWatchedInfo">Watching:</string>
   <string name="TownOfUsMira.Role.Lookout.WikiDescription">The Lookout is a Crewmate Investigative role that can watch other players during rounds. During meetings, they will see all roles or players who interact with each watched player.</string>
   <string name="TownOfUsMira.Role.LookoutWatch">Watch</string>
   <string name="TownOfUsMira.Role.LookoutWatch.WikiDescription">Watch a player or multiple, the next meeting you will know which players interacted with the watched ones.</string>
@@ -1886,6 +1889,7 @@ If the player you ambush dies, then take their body with you.</string>
   <string name="TownOfUsMira.Role.Blackmailer.IntroBlurb">Silence Crewmates during meetings</string>
   <string name="TownOfUsMira.Role.Blackmailer.TabDescription">Silence a crewmate for the next meeting</string>
   <string name="TownOfUsMira.Role.Blackmailer.WikiDescription">The Blackmailer is an Impostor Support role that can stop a player from speaking (marked with [symbol]) in the next meeting</string>
+  <string name="TownOfUsMira.Role.Blackmailer.TargetText">Blackmailed: [player]</string>
   <string name="TownOfUsMira.Role.BlackmailerBlackmail">Blackmail</string>
   <string name="TownOfUsMira.Role.BlackmailerBlackmail.WikiDescription">Silence a player for the next meeting. They will be unable to speak. They also will not be able to vote until less or equal number of people are alive than the blackmailer settings allow. The blackmail will be visible to other players only if the setting is toggled</string>
   <!-- Blackmailer Options -->
@@ -2580,6 +2584,7 @@ Once your quota is fed, leave in victory!</string>
   <string name="TownOfUsMira.Role.Mercenary.TabDescription">Guard players to get gold upon interaction,
 then bribe the winners!</string>
   <string name="TownOfUsMira.Role.MercenaryTabGoldCounter">Gold: [count]</string>
+  <string name="TownOfUsMira.Role.MercenaryTabGuardedInfo">Guarded:</string>
   <string name="TownOfUsMira.Role.MercenaryTabBribedInfo">Bribed:</string>
   <string name="TownOfUsMira.Role.Mercenary.WikiDescription">The Mercenary is a Neutral Benign role that can only win by bribing players, allowing them to gain multiple win conditions.</string>
   <string name="TownOfUsMira.Role.MercenaryGuard">Guard</string>

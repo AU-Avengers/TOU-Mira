@@ -49,14 +49,6 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
         TmpSpriteUtils.CreateSpriteAsset(TouAssets.ChefProgressFedRainbow,
             "TouMira.Role.Neutral.Chef.Ui.PlayerRainbow", 1.45f);
     }
-    private static string GetIcon(string name)
-    {
-        return $"<sprite name=\"{name}\">";
-    }
-    private static string GetIconColored(string name, string color)
-    {
-        return $"<sprite name=\"{name}\" color=#{color}>";
-    }
     public string GetBodyTally()
     {
         var count = OptionGroupSingleton<ChefOptions>.Instance.ServingsNeeded;
@@ -66,11 +58,11 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
             count--;
             if (PaletteManager.IsVariable(pair.Value))
             {
-                tally.Append(GetIcon(_uxIcons[6]));
+                tally.Append(MiscUtils.GetTmpIcon(_uxIcons[6]));
             }
             else
             {
-                tally.Append(GetIconColored(_uxIcons[5], Palette.TextColors[pair.Value].ToHtmlStringRGBA()));
+                tally.Append(MiscUtils.GetTmpIconColored(_uxIcons[5], Palette.TextColors[pair.Value].ToHtmlStringRGBA()));
             }
         }
         var fedPlayers = ModifierUtils.GetPlayersWithModifier<ChefServedModifier>().ToList();
@@ -79,23 +71,23 @@ public sealed class ChefRole(IntPtr cppPtr) : NeutralRole(cppPtr), ITownOfUsRole
             count--;
             if (PaletteManager.IsVariable(plr.Data.DefaultOutfit.ColorId))
             {
-                tally.Append(GetIcon(_uxIcons[6]));
+                tally.Append(MiscUtils.GetTmpIcon(_uxIcons[6]));
             }
             else
             {
-                tally.Append(GetIconColored(_uxIcons[5], Palette.TextColors[plr.Data.DefaultOutfit.ColorId].ToHtmlStringRGBA()));
+                tally.Append(MiscUtils.GetTmpIconColored(_uxIcons[5], Palette.TextColors[plr.Data.DefaultOutfit.ColorId].ToHtmlStringRGBA()));
             }
         }
         foreach (var body in StoredBodies)
         {
             count--;
-            tally.Append(GetIcon(_uxIcons[(int)body.Value]));
+            tally.Append(MiscUtils.GetTmpIcon(_uxIcons[(int)body.Value]));
         }
 
         while (count > 0)
         {
             count--;
-            tally.Append(GetIcon(_uxIcons[0]));
+            tally.Append(MiscUtils.GetTmpIcon(_uxIcons[0]));
         }
 
         return $"({tally})";
