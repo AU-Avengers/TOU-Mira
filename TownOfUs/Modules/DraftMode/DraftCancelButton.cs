@@ -92,3 +92,16 @@ public static class ShowCancelButtonOnPlayerLeft
         }
     }
 }
+
+[HarmonyPatch(typeof(AmongUsClient), nameof(AmongUsClient.OnPlayerLeft))]
+public static class DraftPruneDisconnectedOnPlayerLeft
+{
+    [HarmonyPostfix]
+    public static void Postfix()
+    {
+        if (DraftManager.IsDraftActive)
+        {
+            DraftManager.PruneDisconnectedSlots();
+        }
+    }
+}

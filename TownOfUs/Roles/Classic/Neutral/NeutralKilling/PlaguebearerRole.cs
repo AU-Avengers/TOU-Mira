@@ -104,7 +104,7 @@ public sealed class PlaguebearerRole(IntPtr cppPtr)
 
         if (allInfected.Any())
         {
-            stringB.Append(TownOfUsPlugin.Culture, $"\n<b>{MiraLocaleManager.Get("TownOfUsMira.Role.PlaguebearerTabInfectedInfo")}</b>");
+            stringB.Append(TownOfUsPlugin.Culture, $"\n<b>{TouSymbols.PlaguebearerInfectedText}{MiraLocaleManager.Get("TownOfUsMira.Role.PlaguebearerTabInfectedInfo")}</b>");
             foreach (var plr in allInfected)
             {
                 stringB.Append(TownOfUsPlugin.Culture, $"\n{Color.white.ToTextColor()}{plr.Data.PlayerName}</color>");

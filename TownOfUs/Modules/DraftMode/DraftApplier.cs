@@ -13,7 +13,7 @@ public static class DraftApplier
 
     public static void StorePendingDraftStates(IReadOnlyList<DraftSlotState> slotStates)
     {
-        PendingDraftStates = [.. slotStates.Where(state => state != null && MiscUtils.PlayerById(state.PlayerId) != null)];
+        PendingDraftStates = [.. slotStates.Where(state => state != null && !state.IsDisconnected && state.HasPicked && MiscUtils.PlayerById(state.PlayerId) != null)];
     }
 
     public static void ApplyDraftResults(IReadOnlyList<DraftSlotState> slotStates)

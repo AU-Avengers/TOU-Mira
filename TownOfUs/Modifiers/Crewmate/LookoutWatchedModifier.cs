@@ -62,7 +62,7 @@ public sealed class LookoutWatchedModifier(PlayerControl lookout) : BaseModifier
             {
                 foreach (var role in roleList)
                 {
-                    message.Append(TownOfUsPlugin.Culture, $"{role.GetRoleName()}, ");
+                    message.Append(TownOfUsPlugin.Culture, $"{MiscUtils.GetReliableHyperlinkText(role)}, ");
                 }
             }
             else

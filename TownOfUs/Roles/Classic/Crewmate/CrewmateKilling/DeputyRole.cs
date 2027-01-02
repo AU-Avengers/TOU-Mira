@@ -1,4 +1,5 @@
 ﻿using System.Collections;
+using System.Text;
 using AmongUs.GameOptions;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Attributes;
@@ -234,5 +235,19 @@ public sealed class DeputyRole(IntPtr cppPtr) : CrewmateRole(cppPtr), ITouCrewRo
     {
         return voteArea?.PlayerId == Player.PlayerId || Player.Data.IsDead || voteArea!.AmDead ||
                voteArea.GetPlayer()?.HasModifier<JailedModifier>() == true;
+    }
+
+    [HideFromIl2Cpp]
+    public StringBuilder SetTabText()
+    {
+        var stringB = ITownOfUsRole.SetNewTabText(this);
+
+        var campedPlayer = ModifierUtils.GetPlayersWithModifier<DeputyCampedModifier>(x => x.Deputy.AmOwner).FirstOrDefault();
+        if (campedPlayer != null)
+        {
+            stringB.AppendLine(TownOfUsPlugin.Culture, $"\n<b>{TouSymbols.DeputyCampedText}{MiraLocaleManager.Get("TownOfUsMira.Role.Deputy.TabCampedInfo").Replace("<player>", campedPlayer.Data.PlayerName)}</b>");
+        }
+
+        return stringB;
     }
 }

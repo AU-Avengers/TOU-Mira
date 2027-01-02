@@ -46,6 +46,14 @@ namespace TownOfUs.Utilities;
 
 public static class MiscUtils
 {
+    public static string GetTmpIcon(string name)
+    {
+        return $"<sprite name=\"{name}\">";
+    }
+    public static string GetTmpIconColored(string name, string color)
+    {
+        return $"<sprite name=\"{name}\" color=#{color}>";
+    }
     public static bool HasPlayerWon(this PlayerControl player, GameOverReason gameOverReason)
     {
         var didWin = player.Data.Role.DidWin(gameOverReason);
